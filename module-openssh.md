@@ -2,7 +2,7 @@
 
 OpenSSH serverを有効化する最小のpresetです。scope: NixOS。依存なし。SSH client設定は別の [ssh](module-ssh)です。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -53,7 +53,5 @@ port、bind address、認証policy、firewallは標準 `services.openssh.{ports,
 - port・認証を変更する前に別の管理接続を確保し、lockoutを防いでください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/openssh/default.nix)

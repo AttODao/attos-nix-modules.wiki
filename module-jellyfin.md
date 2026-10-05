@@ -2,10 +2,6 @@
 
 JellyfinメディアサーバーをDocker OCI containerで配置し、consumer所有の音楽・動画とytdl-subの取得済みmediaをmountします。NixOS scopeのみ、HMユーザー不要です。local配置で[Docker](module-docker)・[Swarm](module-swarm)・[ytdl-sub](module-ytdl-sub)を自動有効化します。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記載しています。`git ls-tree HEAD modules/jellyfin/default.nix`に登録はなく、mainのsourceリンクは本体のcommit・pushまで利用できません。
-
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |

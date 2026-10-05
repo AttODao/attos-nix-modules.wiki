@@ -2,10 +2,6 @@
 
 Bitwarden互換のパスワード管理サーバーをDocker OCI containerとして配置します。NixOS scopeのみで、Home Managerユーザーは不要です。local deploymentで[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。入口のimportは[共通設定](Home)、hostname・proxy・DNSの連携は[公開サービス](module-public-services)を参照してください。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記載しています。`git ls-tree HEAD modules/vaultwarden/default.nix`に登録はなく、下記mainのsourceリンクは本体のcommit・pushまで利用できません。
-
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |

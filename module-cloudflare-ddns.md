@@ -2,7 +2,7 @@
 
 consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します。scope: NixOS。共通DNS同期scriptを使用します。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -53,7 +53,5 @@ timerは標準 `systemd.timers.cloudflare-ddns.timerConfig` で調整可。共�
 - 公開CNAMEの登録は別の [cloudflare-public-cnames](module-cloudflare-public-cnames)です。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-ddns/default.nix)

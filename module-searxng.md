@@ -2,10 +2,6 @@
 
 複数の検索エンジンをまとめるSearXNGをDocker OCI containerとして配置します。NixOS scopeのみ、HMユーザー不要です。local配置では[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。[Open WebUI](module-open-webui)のweb searchからも利用できます。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記載しています。`git ls-tree HEAD modules/searxng/default.nix`に登録はなく、mainのsourceリンクは本体のcommit・pushまで利用できません。
-
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |

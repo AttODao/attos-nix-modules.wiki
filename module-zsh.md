@@ -2,7 +2,7 @@
 
 Zshのautosuggestion・syntax highlightingとStarshipのGruvbox風promptをNixOS / Home Manager（HM）の両scopeで有効化します。別moduleの依存はなく、Starshipを同梱します。ログインシェルの選択は利用側です。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。**現在の作業ツリーの`nixos.nix`未コミット変更を含みます**。NixOS側にもHMと同じStarship設定を置く状態を記載し、公開branchとの差に注意してください。
+[共通設定](Home)の共有flake import・HM設定が前提です。NixOS側にもHMと同じStarship設定を適用します。
 
 ## Packageとバージョン
 
@@ -68,6 +68,6 @@ NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です�
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/default.nix): enable、静的NixOS import、HM接続。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/nixos.nix): system側plugin・Starship（作業ツリー変更はpushまでWeb未反映）。
+- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/nixos.nix): system側plugin・Starship。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/home.nix): HM側plugin・Starship。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/zsh.nix): 両scopeのsettings一致、Zsh integration、default shellを変更しないことを検証（作業ツリー変更を含む）。
+- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/zsh.nix): 両scopeのsettings一致、Zsh integration、default shellを変更しないことを検証。

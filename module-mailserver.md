@@ -2,10 +2,6 @@
 
 simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要（[Traefik](module-traefik)をgatewayに使う場合はgateway側のDocker・Swarmが必要）。共有importは[共通設定](Home)、hostname登録は[公開サービス](module-public-services)を参照。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記述している。以下のmainブランチの実装・新規テストへのリンクは、本体をcommit・pushするまで利用できない。
-
 ## Packageとバージョン
 
 - upstream moduleはrevision `2c3a8c4e36ab8190010f9f104e48d042cc65b05f`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/2c3a8c4e36ab8190010f9f104e48d042cc65b05f/nixos-mailserver-2c3a8c4e36ab8190010f9f104e48d042cc65b05f.tar.gz`、NAR hash `sha256-jnU8wDRoMIUxuT0AgGYxqPucIf3cOAwWrmB23xarCXI=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。

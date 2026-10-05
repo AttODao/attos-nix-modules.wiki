@@ -2,9 +2,7 @@
 
 OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登録したFQDNから導出し、利用側が指定する保存root内の既存`config/`・`data/`を維持します。ローカル配備では[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。Home Manager設定やログインユーザー作成はなく、デスクトップ用の[OpenCloud client](module-opencloud-client)とは別機能です。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-このページは現在の作業ツリーを記録しています。mainソースリンクは本体のcommit・pushまで利用できません。共有moduleの入口は[共通設定](Home)、公開名・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
+共有moduleの入口は[共通設定](Home)、公開名・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 

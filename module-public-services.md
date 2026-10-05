@@ -2,7 +2,7 @@
 
 FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local PaseoはHM）。別のホスト台帳は使いません。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[対象範囲](Home)を確認してください。
+[対象範囲](Home)を確認してください。
 
 ## Packageとバージョン
 
@@ -79,8 +79,6 @@ local Vaultwarden等の例は各ページ、gatewayは [Traefik](module-traefik)
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
 ## 実装
-
-本体未公開のため、以下のリンクは実装push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix)
 - [lib.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix)

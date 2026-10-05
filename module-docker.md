@@ -2,7 +2,7 @@
 
 Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし。他のcontainerサービスから自動有効化されます。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -46,8 +46,6 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 - image tag・volume・保存先変更は標準optionで行い、既存stateを自動移行するものではありません。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix)

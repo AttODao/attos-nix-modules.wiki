@@ -2,9 +2,7 @@
 
 ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SSHの案内先・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-このページは現在の作業ツリーを記録しています。下記のmainソースリンクは本体のcommit・pushまで利用できません。共有moduleのimportは[共通設定](Home)、公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
+共有moduleのimportは[共通設定](Home)、公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 

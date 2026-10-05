@@ -2,7 +2,7 @@
 
 Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerとして有効化します。scopeはHM。依存する[pi](module-pi)を自動有効化します。公開登録は[公開サービス](module-public-services)のnamespaceへ置き、既存`modules.paseo` APIとの互換bridgeを保持しています。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。**現在の作業ツリーの未コミット変更を含む説明**です。公開namespaceとpath検証のsourceは未公開のため、pushされるまでWebリンク先に今回の実装がない場合があります。
+[共通設定](Home)の共有flake import・HM設定が前提です。
 
 ## Packageとバージョン
 
@@ -90,5 +90,5 @@ gateway等でのremote登録なら`enable=true; deploy=false;`とします。loc
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、npx wrapper、user unit。
-- [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 作業ツリーの新規source（push前は参照不可）。
+- [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 公開namespaceとruntime path型。
 - [Paseo評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/paseo.nix) / [公開サービス評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix)。評価成功はruntime npm版の実動作保証ではありません。

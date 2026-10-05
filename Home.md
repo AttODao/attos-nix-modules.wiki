@@ -4,7 +4,7 @@ NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ペ�
 
 ## このWikiの対象
 
-2026-10-05時点の作業ツリーを参照しています。本体の基準commitは `ce9119f` です。既存の未コミット変更も調べているため、新規サーバーmoduleなどは各ページで **本体未コミット** と明記しています。Wikiの公開だけでは、それらを本体の `main` から利用できるようにはなりません。本体未公開の実装リンクは、実装のcommit・push後に有効になります。
+2026-10-05時点の本体 `main`（基準commit [f7a38da](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/commit/f7a38da)）を参照しています。デスクトップ・SSH client・サーバーを含む全50 moduleが対象です。実装リンクは本体の `main` を指します。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・rebuildは行われません。
 
 - [本体リポジトリ](https://forgejo.attodao.cc/AttODao/attos-nix-modules)
 - [README](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
@@ -98,4 +98,4 @@ git commit -m "docs: update module wiki"
 git push
 ```
 
-実装変更時は、対応ページのoption・package/tag・例・注意も更新します。本体の未公開状態が解消したら、各ページの公開状態表示も更新してください。
+実装変更時は、対応ページのoption・package/tag・例・注意と、このページの基準commitも更新してください。

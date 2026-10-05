@@ -2,7 +2,7 @@
 
 公開service namespaceからdnsmasqのlocal hostsを生成します。private hostnameもlocal DNSに登録します。scope: NixOS。依存: 標準dnsmasq。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -59,7 +59,5 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ing
 - 別のDNS daemonとの53番port競合、複数addressとquery interfaceの対応を確認してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/dns/default.nix)

@@ -2,7 +2,7 @@
 
 [公開サービスAPI](module-public-services)からHTTP/HTTPSとMineOS/mailのTCP/UDP gatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -68,8 +68,6 @@ imageは標準 `virtualisation.oci-containers.containers.traefik.image`（mkDefa
 - privateはIP allowlistであって認証ではありません。upstream直通経路も閉じてください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)

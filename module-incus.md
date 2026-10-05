@@ -2,7 +2,7 @@
 
 Incusを有効化し、consumer定義から不足するinstanceだけを作成します。scope: NixOS。標準Incus / nftablesを使用し、独自のguest/host台帳は持ちません。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -87,8 +87,6 @@ bootstrapは標準 `virtualisation.incus.preseed`。権限・pool/device・netwo
 - Incusの管理権限は強いhost権限です。一般ユーザーのgroup・管理API公開は利用側で安全に設定してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/nixos.nix)

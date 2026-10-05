@@ -2,10 +2,6 @@
 
 MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保存先と公開endpointを構成するNixOS専用module。Home Manager設定はなく、HMユーザーなしで使える。local有効化で[Docker](module-docker)・[Swarm](module-swarm)を自動有効化するが、Swarmのrole・network入力は利用側で必須。HTTPとゲームportのgateway公開には別途[Traefik](module-traefik)を使う。共有importは[共通設定](Home)、登録規則は[公開サービス](module-public-services)を参照。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記述している。以下のmainブランチの実装・新規テストへのリンクは、本体をcommit・pushするまで利用できない。
-
 ## Packageとバージョン
 
 | コンテナ | 実装のOCI image | 固定状態 |

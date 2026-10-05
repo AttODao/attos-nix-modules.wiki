@@ -2,8 +2,6 @@
 
 OpenSSH **client**の共通接続先・多重化・keepaliveを全Home Manager（HM）ユーザーへ適用します。scopeはNixOS + HMですが、client enableはsshdやfirewallを有効化しません。server presetは[openssh](module-openssh)、endpoint登録は[公開サービス](module-public-services)の別APIです。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。`git ls-tree HEAD modules/ssh/default.nix`に存在しません。以下は現在の作業ツリーを記載し、sourceリンクはpushされるまで参照できません。
-
 [共通設定](Home)の共有flake import・HM設定が前提です。client経路に依存moduleはありません。
 
 ## Packageとバージョン
@@ -111,11 +109,9 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 - 共通Host、追加Hostは全HMユーザーへ配布します。ユーザー別の鍵配置・接続権限は利用側の責務です。
 - 多重化した接続は最大10分残ります。接続先や権限の変更時は古いcontrol connectionも確認してください。
 - endpointの`private`は掲載方針であり、SSH serverそのもののACLではありません。VPN・firewall・sshdの認証設定でアクセスを制限してください。
-- 新規sourceはGit管理flake評価にまだ含まれない場合があります。公開前の作業ツリー説明と実際の共有input revisionを混同しないでください。
+- 利用する共有input revisionが、このページで説明するAPIを含むことを確認してください。
 
 ## 実装
-
-以下のリンクは本体が未コミットのためpush前は参照不可です。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): freeform Host APIとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host、mkDefault、実ファイルactivation。

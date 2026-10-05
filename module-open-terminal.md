@@ -2,7 +2,7 @@
 
 Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -54,8 +54,6 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 - capabilityは原則dropしSETGIDのみ追加、no-new-privilegesを使用します。container内コードも無条件に安全とはみなさず、信頼境界を確認してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix)

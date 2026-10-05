@@ -2,9 +2,7 @@
 
 Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・全文検索・アーカイブを提供するNixOS専用moduleです。既存保存先・コンテナー用UID/GID・私設bridgeのnetwork値を利用側から受け取ります。ローカルでは[Docker](module-docker)・[Swarm](module-swarm)を自動有効化し、`attopkgs.karakeep-monolith`の静的binaryとホストのCJK fontをmountします。Home Manager設定はありません。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記録しています。mainの新規ソースリンクはcommit・pushまで利用できません。共有importは[共通設定](Home)、公開名・gatewayの規約は[公開サービス](module-public-services)を参照してください。
+共有importは[共通設定](Home)、公開名・gatewayの規約は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 

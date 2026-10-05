@@ -2,7 +2,7 @@
 
 有効かつ非privateな [公開サービス](module-public-services)からCloudflare CNAMEを同期します。scope: NixOS。DDNSと同じscriptを再利用します。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -54,7 +54,5 @@
 - 生成設定は `/etc/cloudflare/public-cnames.json`。privateへの切替時はDNS伝播とbackendアクセス制御も確認してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-public-cnames/default.nix)

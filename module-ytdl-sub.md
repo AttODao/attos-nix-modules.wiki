@@ -2,7 +2,7 @@
 
 既存レイアウトとcron動作を維持するDocker版ytdl-subです。scope: NixOS。依存: [Docker](module-docker)。[Jellyfin](module-jellyfin)からも自動有効化されます。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -61,8 +61,6 @@ subscription YAMLを実際に用意し、秘密を含めないでください。
 - UID/GID・既存mediaのownership・Jellyfin側mediaDirとの対応を確認してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix)

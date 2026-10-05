@@ -2,10 +2,6 @@
 
 native WireGuard interfaceにruntime keyからpeerを同期し、client設定とQR表示コマンドを生成するNixOS専用module。Home Manager・Docker・Swarmの依存はなく、HMユーザーなしで使える。interfaceのIP・listener・firewall・NAT・DNSとkey供給は利用側が設定する。共有importは[共通設定](Home)、hostname登録は[公開サービス](module-public-services)を参照。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記述している。以下のmainブランチの実装・新規テストへのリンクは、本体をcommit・pushするまで利用できない。
-
 ## Packageとバージョン
 
 - `networking.wireguard`のnative script backend、`pkgs.wireguard-tools`・`python3`・`iproute2`・`qrencode`を使う。共有scriptを包む`wireguard-peer-sync`・`wireguard-client-config-sync`・`wg-qr`を生成する。OCI image・独自取得version・`attopkgs`はない。

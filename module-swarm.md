@@ -2,7 +2,7 @@
 
 Docker Swarmのmanager初期化 / worker参加とattachableな `traefik` overlayを準備します。scope: NixOS。依存: [Docker](module-docker)。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。[共通設定と対象範囲](Home)を参照してください。
+[共通設定と対象範囲](Home)を参照してください。
 
 ## Packageとバージョン
 
@@ -79,8 +79,6 @@ worker（別ホストの設定）:
 - 2377/TCP、7946/TCP+UDP、4789/UDP、任意readiness portをLAN/VPNだけに許可します。interface名/IP/subnetは実機に合わせて変更してください。
 
 ## 実装
-
-本体未公開のため、実装リンクは本体push後に有効になります。
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/nixos.nix)

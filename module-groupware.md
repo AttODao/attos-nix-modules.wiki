@@ -2,10 +2,6 @@
 
 Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、メールaccountのruntime bcrypt hashからRadicale認証を生成する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。共有importは[共通設定](Home)、hostnameの規則は[公開サービス](module-public-services)を参照。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記述している。以下のmainブランチの実装・新規テストへのリンクは、本体をcommit・pushするまで利用できない。
-
 ## Packageとバージョン
 
 - `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHP・認証生成用Pythonもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。

@@ -2,10 +2,6 @@
 
 Ollama向けのチャットUI・RAG・web search・コード実行をOpen WebUI OCI containerで提供します。NixOS scopeのみ、HMユーザー不要です。local配置で[Docker](module-docker)・[Swarm](module-swarm)・[Ollama](module-ollama)・[Open Terminal](module-open-terminal)を自動有効化します。SearXNG moduleはimportしますが自動enableはしません。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)参照。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記載しています。`git ls-tree HEAD modules/open-webui/default.nix`に登録はなく、mainのsourceリンクは本体のcommit・pushまで利用できません。
-
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |

@@ -2,9 +2,7 @@
 
 写真・動画管理のImmichを、server・machine-learning・PostgreSQL・Valkeyの4つのDockerコンテナーで動かすNixOS専用moduleです。既存の保存レイアウトを維持し、利用側から公開名・保存先・runtime envを受け取ります。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
-**公開状態:** 作業ツリーの新規module（本体未コミット）。
-
-現在の作業ツリーを記録したページです。mainソースリンクは本体のcommit・pushまで利用できません。共有importは[共通設定](Home)、公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
+共有importは[共通設定](Home)、公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
