@@ -1,0 +1,80 @@
+# pi
+
+Pi coding agentにcontext-mode、session連携、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHMのみ。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
+
+[共通設定](Home)の共有flake import・HM設定が前提です。現在の作業ツリーのpackageと設定を記載します。
+
+## Packageとバージョン
+
+| Package・取得物 | 固定version / revision |
+| --- | --- |
+| `attopkgs.pi` | **1.0.2**、upstream `earendil-works/pi`の`v1.0.2`。source・npm dependencies・model dataをhash固定 |
+| `attopkgs.context-mode` | **1.0.169**、npm tarballをhash固定。Pi adapterを含むoverride |
+| context-modeのHTML依存 | `turndown` **7.2.4**、`turndown-plugin-gfm` **1.0.2**、`@mixmark-io/domino` **2.2.0**（hash固定） |
+| `thurstonsand/pi-sessions` | `3f7cd305414e95f9350541a5f95cd286a06e3705` |
+| `DietrichGebert/ponytail` | **v4.10.3** |
+| `vercel-labs/skills` | `18f96ea131dab3b0fcc9b27cf7c6f6cbb6174680`（find-skills） |
+| `mattpocock/skills` | `006a52be23e0178375e083e30535fa8224471f3e`（grilling / improve-codebase-architecture） |
+| `pkgs.bun` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+
+GitHub取得物にもhashを指定します。OCI imageはありません。ホスト側tool versionの例（利用側flake、`HOST`は構成名）:
+
+```sh
+nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.bun.version'
+nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.version'
+```
+
+## 設定項目
+
+| 独自option | 型 | 既定値 | 必須条件 |
+| --- | --- | --- | --- |
+| `modules.pi.enable` | boolean | `false` | 使用時に`true` |
+
+関連するHM標準optionと共有設定:
+
+- `programs.pi-coding-agent.enable=true`、`package=attopkgs.pi`。
+- `extraPackages`: Bun、tmux、context-mode。tmux/context-modeは`home.packages`にも追加します。
+- `configDir`: 標準HM optionで変更できます。settings・extension配置先に追従します。
+- `settings.packages`: context-modeの`lib/context-mode`。`settings.defaultTools`: `read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`, `codemode`。
+- `settings.sessions.autoTitle.refreshTurns=4`。
+- `home.file`: configDir配下の`extensions/pi-sessions`・`extensions/ponytail`、共通探索先`~/.agents/skills/{find-skills,grilling,improve-codebase-architecture}`。
+
+共有のpackage・設定値は通常優先度です。重複するscalarの変更は`lib.mkForce`、listは必要に応じて`mkAfter` / `mkForce`で調整します。API認証はこのmoduleの独自optionではありません。
+
+## 設定例
+
+共有flakeをimportしたホスト:
+
+```nix
+{ lib, ... }:
+{
+  users.users.alice.isNormalUser = true;
+  modules.home-manager.users = [ "alice" ];
+  nixpkgs.config.allowUnfreePredicate =
+    pkg: lib.getName pkg == "context-mode";
+  modules.pi.enable = true;
+
+  home-manager.users.alice = {
+    home.stateVersion = "25.11"; # 既存の値を保持
+    programs.pi-coding-agent.configDir = "/home/alice/custom-pi";
+    programs.pi-coding-agent.settings.sessions.autoTitle.refreshTurns =
+      lib.mkForce 6;
+  };
+}
+```
+
+Piの認証は各ユーザーがruntimeで行います。API keyをNix式や`home.file`へ書き込まないでください。
+
+## 設定の注意
+
+- **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
+- Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。nixpkgs更新時はoverride互換性も検証します。
+- extensionのsource・settingsはHM管理です。既存の同名ファイルや手編集設定は移行前に確認してください。`auth.json`、session履歴、その他可変データは管理しません。
+- Ponytailのskillsはextensionのmanifestから読み、別のskillsコピーを登録しません。context-modeもgeneric agent skills導入を抑制して重複を避けます。
+- 有効な設定は直接`home-manager.users`へ追加したユーザーにも適用されます。provider/model・秘密・実行権限・ネットワークアクセスの運用は各利用側で管理します。
+
+## 実装
+
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定skills取得。
+- [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pi.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/context-mode.nix): version/hashとadapter依存のoverride。
+- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix): settings、version、skills、configDir移動、auth非管理を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。

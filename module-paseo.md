@@ -1,0 +1,94 @@
+# paseo
+
+Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerとして有効化します。scopeはHM。依存する[pi](module-pi)を自動有効化します。公開登録は[公開サービス](module-public-services)のnamespaceへ置き、既存`modules.paseo` APIとの互換bridgeを保持しています。
+
+[共通設定](Home)の共有flake import・HM設定が前提です。**現在の作業ツリーの未コミット変更を含む説明**です。公開namespaceとpath検証のsourceは未公開のため、pushされるまでWebリンク先に今回の実装がない場合があります。
+
+## Packageとバージョン
+
+| Package | バージョン・供給元 |
+| --- | --- |
+| `paseo` wrapper | `npx --yes --prefer-online @getpaseo/cli@latest`を実行。**`latest`は未固定**、実行時npm取得 |
+| Pi / context-mode | [pi](module-pi)経由で**1.0.2 / 1.0.169** |
+| Node.js、Bash、Git、OpenSSH、ripgrep等 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+
+OCI imageは使いません。Node.jsの実versionは利用側flakeで確認できます（`HOST`は構成名）。
+
+```sh
+nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.nodejs.version'
+```
+
+## 設定項目
+
+### 公開namespace（新しい登録経路）
+
+以下のprefixは`modules.public-services."<FQDN>".paseo`です。
+
+| option | 型 | 既定値 | 必須条件・意味 |
+| --- | --- | --- | --- |
+| `enable` | boolean | `false` | 登録時`true` |
+| `deploy` | boolean | `true` | `false`はremote登録のみ。local daemon・Pi依存を作らない |
+| `private` | boolean | `false` | public CNAMEへの掲載可否。hostname内の有効サービスで揃える |
+| `environmentFile` | null または絶対runtime path文字列 | `null` | localでは既存envが必要。nullは各ユーザーの`~/paseo/daemon.env` |
+
+hostnameは小文字の有効なFQDNをnamespace keyに指定します。local deploymentは1件までで、**標準`home-manager.users`全体のユーザー数が正確に1名**であることを要求します。Paseoには`backendUrl` optionがなく、HTTP Traefik routeは自動生成しません。
+
+### 既存API（互換bridgeの接続先）
+
+| option | 型 | 既定値 | 必須条件 |
+| --- | --- | --- | --- |
+| `modules.paseo.enable` | boolean | `false` | legacyで直接起動する場合`true` |
+| `modules.paseo.hostname` | 空でない文字列 | なし | legacy enable時に必須 |
+| `modules.paseo.environmentFile` | null または絶対runtime path文字列 | `null` | nullはユーザーの`~/paseo/daemon.env` |
+
+公開登録で`enable=true; deploy=true;`の場合、bridgeが上記3項目を通常代入します。**逆方向のbridgeではありません**。legacy enableだけでは公開namespaceへ登録しません。両経路を別々の値で指定すると競合します。
+
+pathは引用符付き文字列で指定します。store内・colon・改行・Nixパスリテラルは拒否されます。HM標準`programs.pi-coding-agent.configDir`はdaemonの`PI_CODING_AGENT_DIR`へ反映されます。調整には`systemd.user.services.paseo-daemon`を使います。
+
+## 設定例
+
+共有flakeをimportしたホストにHMユーザー1名とruntime envを用意します。Piのcontext-modeに対するunfree許可も必要です。
+
+```nix
+{ lib, ... }:
+{
+  users.users.dev.isNormalUser = true;
+  modules.home-manager.users = [ "dev" ];
+  home-manager.users.dev.home.stateVersion = "25.11";
+  nixpkgs.config.allowUnfreePredicate =
+    pkg: lib.getName pkg == "context-mode";
+
+  modules.public-services."dev.example.org".paseo = {
+    enable = true;
+    environmentFile = "/run/secrets/paseo.env";
+  };
+}
+```
+
+`/run/secrets/paseo.env`は利用側で復号・配置し、`dev`が読める権限にします。secretの内容はNixに書きません。legacyのみ使うなら公開登録の代わりに次を指定します。
+
+```nix
+modules.paseo = {
+  enable = true;
+  hostname = "dev.example.org";
+  # environmentFile未指定: ~/paseo/daemon.env
+};
+```
+
+gateway等でのremote登録なら`enable=true; deploy=false;`とします。local HMユーザー・env・Piはその登録には不要です。DNS/CNAMEを実際に運用する場合は[公開サービス](module-public-services)のinfrastructure設定を別途用意します。
+
+## 設定の注意
+
+- listenerは固定`127.0.0.1:6767`です。legacy経路は全HMユーザーへ配布するため、複数daemonの同時起動は競合します。公開local経路は1ユーザーassertionで防ぎます。
+- `relay.enabled=true`、Piのみ有効。MCP/injection・dictation・voiceMode・webUiと他agent providerは無効です。hostname指定だけでHTTP UIが公開されるわけではありません。
+- envがないと`ConditionPathExists`により起動しません。unitは`default.target`で起動し`Restart=on-failure`、5秒後再試行、起動timeoutは5分です。
+- 起動前に`~/paseo`を0700で作成し、**`config.json`を0600で置き換えます**。手編集のconfigは維持されません。npm cacheは`~/paseo/npm-cache`、`UMask=0077`。
+- 初回・更新時のnpm通信とfloating版の変更を考慮してください。認証・履歴・可変データを宣言的管理しません。ログアウト後の常駐に必要なlinger、secret producerの順序・再起動は利用側の責務です。
+- `modules.pi.enable=false`を通常代入すると依存と競合します。
+
+## 実装
+
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、npx wrapper、user unit。
+- [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 作業ツリーの新規source（push前は参照不可）。
+- [Paseo評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/paseo.nix) / [公開サービス評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix)。評価成功はruntime npm版の実動作保証ではありません。

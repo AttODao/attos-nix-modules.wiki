@@ -1,0 +1,109 @@
+# hyprland
+
+HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・ターミナル・ファイル管理をまとめて設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+
+**Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[PCManFM](module-pcmanfm)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。flake・HMの前提は[共通設定](Home)を参照してください。
+
+## Packageとバージョン
+
+Hyprland、UWSM、XWayland、portal、dconf、GVFSと各依存moduleのpackageは利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
+
+利用ホストのflakeで`HOST`を置換します。HM側でpackageを変更した場合はそちらも確認してください。
+
+```sh
+nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.hyprland.package.version'
+```
+
+## 設定項目
+
+独自optionはすべてNixOS側です。
+
+| Option | 型 | 既定値・必須条件 |
+| --- | --- | --- |
+| `modules.hyprland.enable` | bool | `false` |
+| `modules.hyprland.monitors` | list of submodule | `[ {} ]`（下記の要素既定値を適用）。追加必須項目なし |
+| `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
+| `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
+
+`monitors`の各要素:
+
+| Field | 型 | 既定値 |
+| --- | --- | --- |
+| `output` | string | `""`（汎用出力） |
+| `mode` | string | `"preferred"` |
+| `position` | string | `"auto"` |
+| `scale` | 正の数 | `1` |
+| `bitdepth` | null または enum（8 / 10） | `null` |
+| `cm` | null または string | `null` |
+
+nullのfieldはLuaへ出力しません。指定リストで既定レイアウトを置換します。
+
+関連する標準option:
+
+- NixOS: `programs.hyprland.enable = true`、`withUWSM = true`、`programs.dconf.enable = true`、`services.gvfs.enable = true`。
+- NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。
+- HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`、`xwayland.enable = true`。`settings`でLua設定を調整します。独自の`modules.hyprland.extraConfig`はありません。
+- HM: `xdg.userDirs.pictures`がスクリーンショット先の基準です。
+
+### 主な操作・起動設定
+
+起動hookでFcitx5とGTK/Hyprland portalをuser systemdから開始し、`uwsm app -t service -- noctalia`を実行します。neowallも同じ方式で起動します。
+
+| キー | 操作 |
+| --- | --- |
+| `SUPER + Return` / `E` | footclient / PCManFM |
+| `SUPER + Space` / `S` / `Comma` | launcher / control-center / Noctalia settings |
+| `SUPER + V` / `Period` | clipboard / emoji launcher |
+| `SUPER + K` / `M` | calendar / system panel |
+| `SUPER + Escape` / `L` | session panel / lock |
+| `SUPER + Shift + D` | 録画切替（Noctaliaの録画を別途有効化） |
+| `SUPER + Q` / `F` / `Shift + F` | 閉じる / 最大化 / fullscreen |
+| `SUPER + C` / `R` | 中央配置 / float切替 |
+| `SUPER + 矢印` / `Shift + 矢印` | focus / window移動 |
+| `SUPER + 1..9` / `Shift + 1..9` | workspace切替 / windowを移動 |
+| `SUPER + Shift + S` | 領域スクリーンショット |
+| 上記に`Alt` / `Ctrl`追加 | window / outputスクリーンショット |
+| `SUPER + Shift + R` / `Shift + E` | 設定reload / Hyprland終了 |
+
+`SUPER + mouse`の左右buttonはdrag/resize、wheelはworkspace切替。3本指の水平gestureもworkspace切替です。音量・輝度・media keyはNoctaliaへ送ります。電源buttonはlock、1秒待ち、monitors off。蓋bindは1秒待ってmonitors off/onを送るだけで、サスペンドではありません。
+
+## 設定例
+
+共有moduleを[共通設定](Home)に従いimportしたNixOS設定です。
+
+```nix
+{
+  users.users.alice.isNormalUser = true;
+  modules.home-manager.users = [ "alice" ];
+  home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
+  modules.hyprland = {
+    enable = true;
+    monitors = [
+      { output = "eDP-1"; mode = "preferred"; position = "0x0"; scale = 1; }
+      { output = "DP-1"; mode = "preferred"; position = "1920x0"; scale = 1; }
+    ];
+    lidSwitch.enable = true; # ノートPCなど、必要な場合のみ
+    neowall.enable = true;
+  };
+  modules.noctalia.screenRecorder.enable = true; # 録画キーを使用する場合
+}
+```
+
+モニター名・positionは`hyprctl monitors`と実際の配置から決めてください。greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
+
+## 設定の注意
+
+- 依存先へ通常代入で`false`を書くと競合します。機能選択はNixOS側に集約し、HMを別にimportしません。
+- UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaの別service起動とhookを重ねないでください。
+- Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
+- `Custom-Cursors`・size 48の環境変数を設定しますが、ユーザー側cursor themeの導入はconsumerの責任です。greeter用の生成packageはユーザーへ自動導入されません。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、freeze preview付きですがcursorは写りません。このmoduleに同directoryのactivation作成処理はありません。
+- HDR（`bitdepth = 10; cm = "hdr";`）、GPU、hardware cursor無効化、画面ロック、電源・蓋動作は実機で確認してください。logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
+- 共有の通常優先度設定変更には`lib.mkForce`等が必要です。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
+
+## 実装
+
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/default.nix): 公開option・依存・HM接続。
+- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/nixos.nix): UWSM・logind・GVFS。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/home.nix): Lua、bind、装飾、起動hook、shader。
+- [docs/hyprland.md](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/hyprland.md)、[tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター型・置換、蓋、neowall、greeter、activationとNixOS derivationを評価。実機ログインや描画の検証ではありません。
