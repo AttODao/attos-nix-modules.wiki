@@ -1,5 +1,7 @@
 # attos-nix-modules Wiki
 
+test
+
 NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ページにはpackageのバージョン、設定項目、設定例、設定の注意を記載しています。
 
 ## このWikiの対象
