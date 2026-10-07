@@ -14,6 +14,8 @@
 - [Greeter](module-greeter)
 - [Login PIN](module-login-pin)
 - [Fonts](module-fonts)
+- [Desktop theme](module-desktop-theme)
+- [Limine](module-limine)
 - [Fcitx5](module-fcitx5)
 - [User directories](module-userDirs)
 - [Wallpaper Engine](module-linux-wallpaperengine)
@@ -35,6 +37,7 @@
 - [Zsh / Starship](module-zsh)
 - [SSH client](module-ssh)
 - [VS Code](module-vscode)
+- [AtCoder](module-atcoder)
 - [Pi](module-pi)
 - [Paseo](module-paseo)
 
@@ -53,6 +56,7 @@
 - [Cloudflare public CNAMEs](module-cloudflare-public-cnames)
 - [OpenSSH server](module-openssh)
 - [WireGuard server](module-wireguard-server)
+- [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 
@@ -63,6 +67,8 @@
 - [OpenCloud](module-opencloud)
 - [Mailserver](module-mailserver)
 - [Groupware](module-groupware)
+- [code-server](module-code-server)
+- [Sunshine](module-sunshine)
 
 ## メディア・ゲーム・保存
 
@@ -71,6 +77,7 @@
 - [ytdl-sub](module-ytdl-sub)
 - [Karakeep](module-karakeep)
 - [MineOS](module-mineos)
+- [Steam](module-steam)
 
 ## AI・検索・実行環境
 

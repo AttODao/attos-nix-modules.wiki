@@ -4,6 +4,9 @@ NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ペ�
 
 ## このWikiの対象
 
+2026-10-06の追加7 module、公開サービスのhost指定、server-dotfilesへのguest統合設計は、現行作業ツリーを記述する更新案です。
+本体・Wikiともこの追加分のcommit/pushは未実施であり、公開済みmainへの適用は別作業です。
+
 2026-10-05時点の本体 `main`（基準commit [f7a38da](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/commit/f7a38da)）を参照しています。デスクトップ・SSH client・サーバーを含む全50 moduleが対象です。実装リンクは本体の `main` を指します。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・rebuildは行われません。
 
 - [本体リポジトリ](https://forgejo.attodao.cc/AttODao/attos-nix-modules)
@@ -69,6 +72,7 @@ nix eval --no-write-lock-file --raw \
 - HMの共通設定は、標準 `home-manager.users` に直接宣言したユーザーも含む全HMユーザーへ適用されます。固定メールアカウントやデバイス設定を確認してください。
 - 調整は標準NixOS / HM optionを使います。`mkDefault` は通常代入で上書きでき、通常優先度の共通値を変えるときだけ `lib.mkForce` が必要です。
 - hardware、ユーザー・権限、ログインシェル、linger、secrets、保存先、stateVersion、unfree許可、機器固有値は利用側が所有します。
+- 公開サービスは有効時に `host` で所有OSの `networking.hostName` を必ず指定します。物理ホストとguestが同じ一覧を共有し、通常はenableとhostだけで配置を決めます。deployは全種既定true、falseは管理外endpoint専用です。
 - 秘密はruntime fileを参照し、Nix式・storeへ内容を入れません。runtime pathは引用符付き文字列です。実際のsecret配置・権限・起動順は利用側で設定してください。
 - 設定例のhostname、IP、UID/GID、pathは例です。既存データのバックアップ・ownership確認と、評価・ビルド・実機テストをしてから移行してください。
 
