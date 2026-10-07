@@ -64,6 +64,22 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.services.
 
 通常の機器調整とloopback定義にはpublic `modules.pipewire.alsaDevices` / `loopbacks`を推奨します。hardware識別子・latencyの測定/校正はconsumerが所有し、共有moduleは固定の機器名・調整値を持ちません。package、`alsa.support32Bit`、session managerやAPIにない調整には標準`services.pipewire.*`（`wireplumber.extraConfig` / `extraConfig`等）をescape hatchとして使えます。
 
+### Virtual stereo sinks
+
+`modules.pipewire.virtualSinks`はtyped submoduleのattrset、既定`{}`です。各`<key>`に必須のnon-empty string `name`と`description`を渡します。`pipewire.enable`時だけ`extraConfig.pipewire."99-<key>-sink"."context.objects"`へadapterを生成します。
+
+```nix
+modules.pipewire = {
+  enable = true;
+  virtualSinks.sunshine = {
+    name = "sink-sunshine-stereo";
+    description = "Sunshine Stereo";
+  };
+};
+```
+
+生成値は`factory = "adapter"`、`factory.name = "support.null-audio-sink"`、指定node.name/description、`media.class = "Audio/Sink"`、`object.linger = true`、`audio.position = [ "FL" "FR" ]`です。既存ALSA/WirePlumber/loopback設定と共存し、hardware/device IDs・`/dev/snd` passthroughは変更しません。無効時にはsinkを作りません。Sunshineの`settings.audio_sink`へ同じnameを渡せます。
+
 ### 生成する設定
 
 - `services.pipewire.wireplumber.extraConfig."20-<key>"."monitor.alsa.rules"`に、`matches = [ { "device.name" = deviceName; } ]`と`actions."update-props"`を生成。fieldsは順に`disableBatch` → `api.alsa.disable-batch`、`disableMmap` → `api.alsa.disable-mmap`、`periodNum` → `api.alsa.period-num`、`periodSize` → `api.alsa.period-size`、`headroom` → `api.alsa.headroom`へ対応し、nullは省略します（falseや0は保持）。

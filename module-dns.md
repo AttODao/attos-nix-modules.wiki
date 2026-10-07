@@ -21,10 +21,11 @@ nix eval --no-write-lock-file --raw --expr '(import /path/to/nixpkgs {}).dnsmasq
 | option | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `modules.dns.enable` | bool、false | dnsmasqとhosts生成 |
+| `modules.dns.listenAddresses` | 非空文字列のlist、`[ "127.0.0.1" ]` | dnsmasqのbind address。firewallは別途consumerが管理 |
 | `modules.dns.ingressAddresses` | 非空文字列のlist、`[]` | 通常serviceのaddress。service登録がある場合は非空必須 |
 | `modules.dns.wireguardAddress` | null / 非空文字列、null | WireGuard登録がある場合必須 |
 
-SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ingressAddresses` を使います。listener/upstreamは標準 `services.dnsmasq.settings` で調整します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
+SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ingressAddresses` を使います。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
 
 ## 設定例
 
@@ -40,8 +41,8 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ing
   modules.dns = {
     enable = true;
     ingressAddresses = [ "192.168.0.100" "10.250.0.1" ];
+    listenAddresses = [ "127.0.0.1" "10.250.0.1" ];
   };
-  services.dnsmasq.settings.listen-address = [ "127.0.0.1" "10.250.0.1" ];
   # 必要なinterfaceにだけ53/TCP+UDPを許可
   networking.firewall.interfaces."wg0" = {
     allowedTCPPorts = [ 53 ];
@@ -53,7 +54,7 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ing
 ## 設定の注意
 
 - `/etc/dnsmasq-public-services` に生成します。serviceの登録変更でdnsmasqを再起動します。
-- hostname登録があれば、SSH/WireGuardのみの場合でも現実装は `ingressAddresses` の非空指定を要求します。
+- 通常serviceの登録には `ingressAddresses` が必要です。SSH/WireGuardだけの登録ならそれぞれ専用addressを使います。
 - listenerとfirewallは利用側で設定します。外部へ再帰DNSを無制限に公開しないでください。
 - `private` はlocal DNSから除外する指定ではありません。アクセス制御はgateway/backendで行います。
 - 別のDNS daemonとの53番port競合、複数addressとquery interfaceの対応を確認してください。

@@ -22,6 +22,8 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `enable` | bool、false | runner |
 | `dataDir` | null / runtime絶対path文字列、null | 有効時必須。専用の登録state directory |
 | `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`TOKEN=...` を含むnative登録env |
+| `dynamicUser` | bool、false | trueはnative DynamicUser/StateDirectoryを維持。dataDirは`/var/lib/gitea-runner/forgejo`に限定し、static user・tmpfiles・bindを作らない |
+| `requiresMountsFor` | runtime絶対path文字列のlist、[] | 登録・起動前に待つ追加mount |
 
 標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels`は`mkDefault`。`name`は`networking.hostName`、`url`は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
 
@@ -60,8 +62,9 @@ services.gitea-actions-runner.instances.forgejo = {
 ## 設定の注意
 
 - `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。secretの配置・rotation・起動順はconsumerで設定してください。
-- 既存 `.runner` / `.labels` / `.token-hash` をまとめて専用dataDirへ移行してください。別runnerのstateを混ぜません。
-- static system user `gitea-runner` を使い、dataDirを `/var/lib/gitea-runner/forgejo` へbindします。親directoryのアクセスと既存file ownershipを確認します。
+- 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。別runnerのstateを混ぜず、dataDirを変える場合は別途移行手順を決めます。共有moduleはデータを移動しません。
+- 既定はstatic system user `gitea-runner` とdataDirからnative保存先へのbind。既存native登録を保つ場合は`dynamicUser=true; dataDir="/var/lib/gitea-runner/forgejo";`を選び、推測UIDへのchown・static-user移行をしません。
+- local Forgejo登録がある場合は`docker-forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
 - registration envがなければunitの `ConditionPathExists` で起動をskipします。
 - Dockerは通常優先度で必須依存として有効になります。Docker groupへの所属・socketアクセスはhost root相当の権限です。不特定のPR等、信頼できないjobをそのまま実行しないでください。
 

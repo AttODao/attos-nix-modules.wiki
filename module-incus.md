@@ -21,6 +21,10 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `modules.incus` のoption | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `enable` | bool、false | Incus有効化 |
+| `preseed` | native Incus preseed型、null | network/storage/profileの初回bootstrap入力 |
+| `initrdKernelModules` | kernel module名のlist、`[]` | enable時のinitrd preload |
+| `preseedKernelModules` | 非空文字列のlist、`[]` | pool guardがskipしないpreseed直前のmodprobe |
+| `provisionKernelModules` | 非空文字列のlist、`[]` | container provision直前のmodprobe |
 | `stateDir` | null / runtime絶対path文字列、null | containersが非空なら必須。image source stamp保存先 |
 | `containers` | instance名をキーにしたattrs、`{}` | create-only instance定義 |
 | `containers.<name>.metadata` | Nix path、既定なし | metadata archive、または `tarball/*.tar.xz` を含むimage output |
@@ -28,7 +32,7 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `containers.<name>.launchConfig` | JSON値のattrs、既定なし | native Incus launch stdin設定。profiles/config/devices等 |
 | `containers.<name>.managedDeviceNames` | 非空文字列のlist、`[]` | launchConfig.devices内のdeviceを継続upsertするopt-in list |
 
-bootstrapは標準`virtualisation.incus.preseed`です。指定時は`storage_pools`に名前付きpoolが正確に1件必要で、存在判定にその名前を使います。空・複数・名前のないpoolはfail closed、preseed=nullならguardを作りません。image aliasは現行sourceと同じ`server-dotfiles-${name}`へ固定します。権限・pool/device・network等はconsumerの設定です。`networking.nftables.enable` は共有既定true。
+bootstrap入力は公開 `modules.incus.preseed` です。native preseed型を再利用してbootstrap処理へ接続します。指定時は`storage_pools`に名前付きpoolが正確に1件必要で、存在判定にその名前を使います。空・複数・名前のないpoolはfail closed、preseed=nullならguardを作りません。image aliasは現行sourceと同じ`server-dotfiles-${name}`へ固定します。権限・pool/device・network等はconsumerの設定です。`networking.nftables.enable` は共有既定true。
 
 ## 設定例
 
@@ -38,9 +42,7 @@ bootstrapは標準`virtualisation.incus.preseed`です。指定時は`storage_po
 {
   modules.incus = {
     enable = true;
-  };
-  virtualisation.incus.preseed = {
-    storage_pools = [ { name = "default"; driver = "dir"; } ];
+    preseed.storage_pools = [ { name = "default"; driver = "dir"; } ];
   };
 }
 ```
@@ -80,6 +82,8 @@ bootstrapは標準`virtualisation.incus.preseed`です。指定時は`storage_po
 - `managedDeviceNames` だけは毎回upsertします。既存deviceでは指定された非type propertyだけ更新し、type・省略property・listから消えたdeviceは再構成/削除しません。
 - image cacheはsource path基準です。同じpathのfile内容変更は検出せず、image更新で既存guestをrebuildしたり旧imageを削除したりしません。
 - privileged、root disk容量、physical storage、WireGuard、image供給元はconsumerの責務です。image pathには秘密を含めません。
+- LVMの既存構成では必要に応じて `initrdKernelModules = [ "dm_thin_pool" ]; preseedKernelModules = [ "dm_thin_pool" ]; provisionKernelModules = [ "dm_snapshot" "dm_thin_pool" ];` を指定します。共有側がpreload処理を所有し、consumerは必要なmodule名だけを渡します。既存pool/VG/diskを再初期化する機能ではありません。
+- `stateDir` は永続stamp保存先でbackupではありません。保存先の変更で既存cacheの記録を失わないよう、現行pathを保持します。
 - Incusの管理権限は強いhost権限です。一般ユーザーのgroup・管理API公開は利用側で安全に設定してください。
 
 ## 実装

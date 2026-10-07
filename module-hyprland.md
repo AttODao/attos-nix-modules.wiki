@@ -46,7 +46,7 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
 
 ### 主な操作・起動設定
 
-起動hookでFcitx5とGTK/Hyprland portalをuser systemdから開始し、`uwsm app -t service -- noctalia`を実行します。neowallも同じ方式で起動します。
+起動hookでFcitx5とGTK/Hyprland portalをuser systemdから開始します。Noctaliaの実効HM `programs.noctalia.systemd.enable` がfalseの場合だけ `uwsm app -t service -- noctalia`を実行し、trueならserviceに任せます。neowallもUWSMで起動します。
 
 | キー | 操作 |
 | --- | --- |
@@ -92,10 +92,42 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
 
 確認した移行元（`.dotfiles` `68c1ab04de84`）のattodeskは、HDMI-A-2 `1920x1080@100` / `0x0`、DP-1 `2560x1440@143.999` / `1920x260`、HDMI-A-1 `1920x1080@60` / `4480x394`。前二つだけ`bitdepth = 10; cm = "hdr";`です。attolapは既定monitor・HDRなしで、`lidSwitch`と`neowall`を有効にします。hardware/GPU設定はconsumerに残します。
 
+## Headless container API
+
+`modules.hyprland.headless`:
+
+| option | 型 | 既定値 |
+| --- | --- | --- |
+| `enable` | bool | false |
+| `outputName` | non-empty string | `"moonlight"` |
+| `seatGroup` | non-empty string | `"render"` |
+| `inputGroup` | non-empty string | `"input"` |
+
+`hyprland.enable && headless.enable`時だけ、共有moduleが以下を所有します。
+
+- seatd（指定group、`SEATD_VTBOUND=0`）、portal既定hyprland/gtk。
+- tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。
+- `container-udevd.service`（notify-reload、tmpfiles後、multi-user.target、FD store 512、on-failure）。
+- user `hyprland-bootstrap.service`（default.target、UWSM `start -F -e -D Hyprland`、seatd/seat0/headless/VTNR=1環境、always restart、2秒）。
+- user `hyprland-headless-output.service`（graphical-session.targetのoneshot/RemainAfterExit）。指定名をsystemdの引数としてescapeし、作成・停止時に削除します。Hyprlandの選択packageを使います。
+
+このAPIはcontainer向けです。ユーザー・linger・group membership/数値ID、GPU/input/uinput/audio device passthrough、monitor mode、firewallをconsumerが保持します。`/dev/snd`には触れません。複数のlingering HMユーザーで同時にbootstrapするとseat/outputを競合させ得るため、consumerが起動ユーザーを限定してください。
+
+```nix
+modules.hyprland.headless = { enable = true; outputName = "moonlight"; };
+modules.noctalia.systemd = {
+  enable = true;
+  requires = [ "hyprland-headless-output.service" ];
+  after = [ "hyprland-headless-output.service" ];
+};
+```
+
+Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput`を使い、consumerにunit実装やcompositor hookを複製しません。無効時はheadless group/出力設定を渡してもunit・tmpfilesを作りません。
+
 ## 設定の注意
 
 - 依存先へ通常代入で`false`を書くと競合します。機能選択はNixOS側に集約し、HMを別にimportしません。
-- UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaの別service起動とhookを重ねないでください。
+- UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaのsystemd launcherは共有hookと排他的に動作します。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
 - `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
 - スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。旧laptopの空 `.keep` は不要です。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。

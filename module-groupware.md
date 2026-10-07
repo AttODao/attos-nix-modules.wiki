@@ -28,6 +28,7 @@ nix-instantiate --eval --strict --json --expr '
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP allowlist。backendへの直接アクセス制限は別途必要 |
 | `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。`collections`・`secrets/users`のroot |
+| `productName` | 非空文字列 | `"Mail"` | Roundcubeの表示名。PHP文字列として安全にescapeして生成 |
 
 runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・store内・colon・改行は禁止。型は無効な項目を含め常に検査されるが、local必須値はlocal構成の評価時に必要。
 

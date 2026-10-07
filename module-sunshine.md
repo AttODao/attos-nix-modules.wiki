@@ -25,7 +25,42 @@ prefix: `modules.public-services."<FQDN>".sunshine`。
 - `openFirewall = false`、`capSysAdmin = false`。
 - settings: sunshine_nameはnetworking.hostName、csrf_allowed_originsは `https://<FQDN>`、captureは `wlr`、keyboard/mouse/native_pen_touchは `enabled`。
 - applications.appsはDesktopとSteam Big Picture。後者はsetsidでSteam起動、終了時はBig Pictureを閉じます。
-- 既定値は通常代入で変更可能。package、autoStart、capture、audio_sink、output_name、applicationsも標準optionで調整します。
+- 通常のsettings・apps・headless待機は下記public APIを使います。package、autoStart、API外のfieldは標準optionで調整可能。public値も標準optionへ`mkDefault`で渡します。
+
+### Settings・apps・headless待機
+
+同じregistry recordへ次を指定します。
+
+| option | 型 | 既定値 |
+| --- | --- | --- |
+| `settings` | attrs of string/bool/int/float | {}（共有既定へmerge） |
+| `apps` | null or list of typed app | null（Desktop/Steam既定維持） |
+| `waitForHeadlessOutput` | bool | false |
+
+appsの各要素は必須non-empty string `name`、null or non-empty string `image-path` / `cmd`（既定null）、list of non-empty strings `detached`（既定[]）、typed list `prep-cmd`（既定[]）です。prep-cmdの`do` / `undo`はstring、各既定`""`。未知fieldは拒否し、native設定への転送時null/空listは省略します。`apps = []`は明示的な空リスト、nullは既定リストです。commandやmonitor modeはconsumer入力のまま保持します。
+
+`waitForHeadlessOutput = true`はlocal Sunshine unitへ`Requires/After=hyprland-headless-output.service`を追加し、所有OSで`modules.hyprland.headless.enable = true`を要求します（assertion）。headlessを暗黙に有効化しません。remote/disabled/deploy=false登録はunit・依存・local assertionを作りません。
+
+```nix
+modules.public-services."sun.example.org".sunshine = {
+  enable = true; host = "desktop"; backendUrl = "https://10.0.0.5:47990";
+  settings = { audio_sink = "sink-sunshine-stereo"; output_name = "moonlight"; };
+  waitForHeadlessOutput = true;
+  apps = [
+    { name = "Desktop"; image-path = "desktop.png"; }
+    {
+      name = "Low Res Desktop"; image-path = "desktop.png";
+      prep-cmd = [{
+        do = "${lib.getExe' pkgs.hyprland "hyprctl"} keyword monitor moonlight,1920x1080@60,auto,1";
+        undo = "${lib.getExe' pkgs.hyprland "hyprctl"} keyword monitor moonlight,1920x1200@60,auto,1";
+      }];
+    }
+  ];
+};
+modules.hyprland.headless.enable = true;
+```
+
+pairing/account/certificatesの可変stateは管理しません。秘密をsettings/appsへ埋め込まないでください。
 
 ## 設定例
 
@@ -52,7 +87,7 @@ IP/FQDNは例です。gatewayは別途 [Traefik](module-traefik) を設定し、
 
 ## 設定の注意
 
-- headless output・audio sink・GPU/capture driver・input/device/seat権限・実行ユーザー/session/linger・storage・access・system.stateVersionはconsumer所有です。headless unitや仮想音声を自動作成しません。
+- headless output実装は[Hyprland](module-hyprland)の明示的なheadless API、仮想sinkは[PipeWire](module-pipewire)のvirtualSinks APIで作成できます。Sunshine登録だけでは作成しません。GPU/capture driver・input/device/groupのIDとmembership・実行ユーザー/linger・storage・access・system.stateVersionはconsumer所有です。
 - pairing・Web UI login・証明書・既存認証stateはruntimeで管理します。Nixへplaintext passwordやsecret内容を入れず、既存stateを保護してください。
 - KMS等へのcapture変更やcapSysAdmin有効化は権限拡大を伴い得ます。native optionを実機条件に合わせ、無条件に有効化しないでください。
 - Traefikは**Sunshine routeだけ**内部TLS transportでupstream証明書検証を省略します。他サービスへ適用せず、公開insecureSkipVerify optionもありません。gateway–Sunshine間は信頼できるnetwork/VPNへ制限してください。

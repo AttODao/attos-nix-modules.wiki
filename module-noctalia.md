@@ -6,7 +6,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 
 ## Packageとバージョン
 
-- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
+- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（desktopの5.1.0を更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
 - `screenRecorder.convertToX.enable`時は`pkgs.ffmpeg-full`を使う`recording-to-x`と、`lib.hiPrio`の`gpu-screen-recorder` wrapperを追加。同名binaryの衝突を避け、wrapperは上記NixOS選択packageの絶対pathを呼びます。この分岐ではNixOSの`programs.gpu-screen-recorder.enable = true`も設定します（録画enableだけでは設定しません）。
 - すべて利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
 - EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
@@ -51,6 +51,32 @@ accountsはすべてのHMユーザーへ`programs.noctalia.settings.calendar.acc
 - `xdg.userDirs.videos`: 録画先の基準。既定は`${config.xdg.userDirs.videos}/Recordings`。標準`programs.noctalia.settings.plugin_settings."noctalia/screen_recorder".directory`で変更した場合、activationもその有効な保存先を`install -d -m 755`で作成します。既存の録画内容は削除・置換しません。変換scriptsも同じ保存先を使用します。
 - 録画時はplugin `noctalia/screen_recorder`、widget、bar項目、`gpu-screen-recorder`をまとめて追加。directory / source / codec、dockのpinned list、accountの各field、非nullのlocation addressは`mkDefault`です。標準HM設定への通常代入でユーザーごとに上書きできます。
 
+### Package・launcher・依存
+
+| option | 型 | 既定値 |
+| --- | --- | --- |
+| `modules.noctalia.package` | null or package | null（host package維持） |
+| `modules.noctalia.systemd.enable` | bool | false |
+| `modules.noctalia.systemd.requires` | list of non-empty strings | [] |
+| `modules.noctalia.systemd.after` | list of non-empty strings | [] |
+
+package/launcherは全HMユーザーの標準optionへ`mkDefault`で渡します。ユーザー別標準HMで上書き可能です。requires/afterは**実効HM systemd launcherがtrueの場合だけ**Noctalia unitへ追加し、upstreamのgraphical-session依存を保持します。unit名は`.service`等を含む完全名。依存先の作成はしません。Noctalia無効時はpackage/dependencyを指定してもserviceを作りません。
+
+Hyprlandの共有compositor hookは実効launcherを見て直接起動を省略するため、systemdとの二重起動を避けます。別inputのversion 5.1.0を維持する例:
+
+```nix
+modules.noctalia = {
+  package = inputs.desktop-noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  systemd = {
+    enable = true;
+    requires = [ "hyprland-headless-output.service" ];
+    after = [ "hyprland-headless-output.service" ];
+  };
+};
+```
+
+packageの取得元・pinはconsumerに残し、sourceの再取得やversion更新は行いません。calendar/passwordFileの契約は変わりません。
+
 ### 共有の見た目・挙動
 
 上bar（thickness 34・opacity 0.92・radius 10）にはlauncher、clock、sysmon、active window、workspaces、media、tray、notifications、clipboard、network、bluetooth、volume、brightness、battery、control-center、sessionを配置。録画有効時だけrecorderを追加します。
@@ -67,10 +93,10 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice = {
     home.stateVersion = "25.11"; # 既存値を保持
-    programs.noctalia.systemd.enable = true; # Hyprlandの共有起動hookを使わない場合
   };
   modules.noctalia = {
     enable = true;
+    systemd.enable = true;
     dock.pinned = [ "footclient" ];
     location.address = "Tokyo, Japan";
     calendar.accounts.work = {
@@ -92,7 +118,7 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 }
 ```
 
-この例のservice起動には別途Waylandセッションが必要です。[Hyprland](module-hyprland)を有効化する場合は`programs.noctalia.systemd.enable = true;`を削除してください（共有Hyprlandのhookが起動します）。録画時のXDG保存先を明示したい場合は[userDirs](module-userDirs)も選択します。
+この例のservice起動には別途Waylandセッションが必要です。[Hyprland](module-hyprland)の共有hookは実効 `programs.noctalia.systemd.enable` がtrueなら直接起動しません。共通のlauncher選択は `modules.noctalia.systemd.enable`を使えます。録画時のXDG保存先を明示したい場合は[userDirs](module-userDirs)も選択します。
 
 ユーザーごとに異なるaccount/locationを使う場合は、共有値を未指定のまま`home-manager.users.<user>.programs.noctalia.settings`で設定できます。共有の既定値をユーザーごとに上書きすることも可能です。public APIのない設定にも標準HM optionを使います。
 

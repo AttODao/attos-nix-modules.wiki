@@ -20,6 +20,8 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.discord.enable` | bool | `false`。有効時の追加必須値なし |
+| `modules.discord.commandLineArgs` | string | `""`。指定時、ホストのDiscord packageをこの引数でoverride |
+| `modules.discord.service.killMode` | enum | `"control-group"`。他に `"mixed"` / `"process"` / `"none"` |
 
 関連する標準HM option（`home-manager.users.<user>`以下）:
 
@@ -38,7 +40,11 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
   nixpkgs.config.allowUnfreePredicate = p: lib.getName p == "discord";
-  modules.discord.enable = true;
+  modules.discord = {
+    enable = true;
+    commandLineArgs = "--ozone-platform=wayland";
+    service.killMode = "mixed";
+  };
 }
 ```
 
@@ -49,6 +55,7 @@ Fcitx5のenableを別途指定する必要はありません。起動確認は`s
 - `modules.fcitx5.enable = false;`という通常代入は依存設定と競合します。
 - ユーザー作成、認証、Discordのデータは管理しません。設定は全HMユーザーに適用されます。
 - デスクトップ側にもDiscordの自動起動を登録すると二重起動し得ます。グラフィカルセッションとuser systemdの接続はホストで確認してください。
+- commandLineArgsは実行commandへの追記でなく、既存nixpkgsのpackage overrideへ渡します。KillMode/packageは標準HMで上書き可能な既定値です。無効時はどちらも設定しません。
 - 共有の通常優先度設定を置き換える際は`lib.mkForce`等が必要です。評価テストは実機の日本語入力・起動成功を保証しません。
 
 ## 実装

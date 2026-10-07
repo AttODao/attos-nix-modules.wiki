@@ -41,6 +41,7 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。Karakeep・Meilisearch共用env。secret・任意の推論/embedding設定 |
 | `dataUid` | null またはunsigned int（0以上） | `null` | ローカル必須。dataとMeilisearch directoryのowner |
 | `dataGid` | null またはunsigned int（0以上） | `null` | ローカル必須。上記directoryのgroup |
+| `environment` | string値のattrset | `{}` | 非秘密のinference/embedding endpoint・model等。共有既定より優先。credentialはenvironmentFileへ |
 
 ローカル必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効・remote時には要求されません。指定した値の型・path検査は無効時にも適用されます。私設bridgeは`172.20.0.0/24`・gateway `172.20.0.1`、Chromeは`172.20.0.3`です。LAN/VPN/他のDocker networkとの衝突は利用側で確認します。
 
@@ -98,7 +99,7 @@ modules.public-services."keep.example.org".karakeep = {
 - 保存先は`${dataDir}/data:/data`と`${dataDir}/meilisearch:/meili_data`。rootは0755/root:root、子directoryは0755/`dataUid:dataGid`です。これらの数値はコンテナーの実行userを自動変更するoptionではありません。imageのuserまたは標準OCI `user`と合わせ、既存データ・バックアップを確認してください。
 - Chromeには`--ip=172.20.0.3`を渡し、Karakeepは`http://172.20.0.3:9222`でDevToolsへ接続します。DevToolsはDNS名のHost headerを拒否するため固定IPを使用します。既存bridgeのsubnet/gatewayは再構成しません。既存networkの移行は利用側の別作業です。
 - bridgeはcreate-onlyで、各コンテナー起動前にもinspectし、prune後の欠落を補います。Karakeepのみ`traefik` overlayにも接続し、Meilisearch/Chromeは私設bridgeのみです。ChromeのDevTools portを外部公開しないでください。
-- `NEXTAUTH_URL`はFQDNからHTTPS URLへ導出、`MONOLITH_FRAGMENT_NAVIGATION_PREFIX`は同URLの`/api/assets/`。full-page archive・WAL・rate limitingを有効化、Monolith timeoutは300秒、crawler job timeoutは900秒、LOG_LEVELは`notice`です。標準OCI environmentで調整できます。
+- `NEXTAUTH_URL`はFQDNからHTTPS URLへ導出、`MONOLITH_FRAGMENT_NAVIGATION_PREFIX`は同URLの`/api/assets/`。full-page archive・WAL・rate limitingを有効化、Monolith timeoutは300秒、crawler job timeoutは900秒、LOG_LEVELは`notice`です。公開`environment`で調整できます。秘密はruntime `environmentFile`に置きます。
 - `:release`は未固定ですが`:latest`ではないため、共有Dockerのlatest向けactivation再起動の対象ではありません。image更新・rollbackは利用側で管理します。restart policyは3件とも`unless-stopped`、`autoRemoveOnStop = false`。
 - Docker/Swarm依存の通常優先度`true`は通常優先度`false`と競合します。HMユーザーは不要です。
 

@@ -30,6 +30,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.docker.vers
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。既存`vw-data`を含むroot |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
+| `extraHosts` | hostname→非空address文字列のattrset | `{}` | containerの追加host mapping。SMTPの専用リンク等 |
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。ただし指定した値の型検査は無効時にも適用されます。`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。ファイルの存在・内容・権限は実行時にconsumerが用意します。
 
@@ -75,7 +76,7 @@ modules.public-services."vault.example.org".vaultwarden = {
 - `dataDir`そのものではなく`${dataDir}/vw-data`がcontainerの`/data`です。rootは0755、`vw-data`は0700、root所有で作成されます。既存データ・認証・backup・ownershipの移行はconsumerの責務です。
 - secretをNix式へ埋め込まず、envはruntimeファイルで供給します。`RequiresMountsFor`はsecret producerの完了を保証しません。生成順序とrotation時のrestartを利用側で設定してください。
 - `:latest`は未固定です。Docker共通設定はactivation時に稼働中unitのみ`try-restart`し、再起動時にpullします。週次pruneも既定有効です。再現性・更新検証が必要ならimageをversion/digestで固定してください。
-- 参照実装の固定SMTP host mappingは共有moduleへ持ち込みません。SMTP名の解決が必要なら利用側でDNSまたは標準OCI `extraOptions`のhost mappingを用意します（list置換時はrestart設定等も保持してください）。
+- SMTP等の固定host mappingはconsumerが`extraHosts."mail.example.org"="10.250.0.2";`で選択します。共有側で`--add-host`へ変換し、restart設定を保持します。秘密の値を指定するoptionではありません。
 - containerは`traefik` overlayへ接続し、`--restart=unless-stopped`、`autoRemoveOnStop = false`を使用します。native NixOSの`services.vaultwarden`は有効化しません。
 - `private = true`はTraefik側の制限です。直接backendへ届く経路のfirewall、Swarm通信のLAN-only許可、管理権限はconsumerが管理します。依存のenableを通常代入で`false`にすると競合します。
 

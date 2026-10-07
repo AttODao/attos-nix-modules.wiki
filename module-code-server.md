@@ -23,11 +23,13 @@ prefix: `modules.public-services."<FQDN>".code-server`。
 | `deploy` | bool | **true**。falseは管理外endpointの登録のみ |
 | `private` | bool | false。公開CNAME除外・gateway allowlist制限 |
 | `backendUrl` | null or non-empty string | null。有効時必須、gatewayから到達可能なHTTP(S) URL |
+| `packageSource` | null or path | null。指定時は固定済み展開releaseを `attopkgs.code-server { src = …; }` で加工。未指定はホストpackage |
+| `user` / `group` | non-empty string | 各 `"code-server"`。既存のcustom account/groupはconsumerが用意 |
 | `environmentFile` | null or absolute runtime path string | null。localでpassword認証の場合必須（PASSWORDまたはHASHED_PASSWORD） |
 
 `enable && deploy && host == networking.hostName` のOSだけでnative serviceを有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。`modules.code-server.enable` 等の別aliasはありません。
 
-標準 `services.code-server.*` でpackage・user/group・userDataDir/extensionsDir・host/port/authを指定します。共有既定はlisten `0.0.0.0:4444`、auth `password`、telemetry/update check無効。`extraEnvironment.HOME` は実行ユーザーのNixOS homeへ追従します。
+共通package source・実行identityは上記公開optionで指定します。ユーザー固有のpackage override・userDataDir/extensionsDir・host/port/authは標準 `services.code-server.*` で調整できます。公開値は上書き可能な既定値です。共有既定はlisten `0.0.0.0:4444`、auth `password`、telemetry/update check無効。`extraEnvironment.HOME` は実行ユーザーのNixOS homeへ追従します。
 
 ## 設定例
 
@@ -43,10 +45,10 @@ prefix: `modules.public-services."<FQDN>".code-server`。
     private = true;
     backendUrl = "http://10.0.0.4:4444";
     environmentFile = "/run/secrets/code-server.env";
-  };
-  services.code-server = {
     user = "developer";
     group = "users";
+  };
+  services.code-server = {
     userDataDir = "/srv/code/data";
     extensionsDir = "/srv/code/extensions";
   };
@@ -60,10 +62,9 @@ IP/FQDNは例です。保存先のmount・作成・ownership、復号のrequires
 consumerが取得/hash固定した**展開済みrelease directory**を `nixosSystem.specialArgs.codeServerSource` に渡す追加moduleです。raw flake input（flake=false）や固定したfetchzip等を使い、未確認のupstream URL/hashは共有側で補いません。
 
 ```nix
-{ attopkgs, codeServerSource, ... }:
+{ codeServerSource, ... }:
 {
-  services.code-server.package =
-    attopkgs.code-server { src = codeServerSource; };
+  modules.public-services."code.example.org".code-server.packageSource = codeServerSource;
 }
 ```
 
@@ -79,6 +80,7 @@ helperの公開引数は**srcだけ**です。fontを変える場合は返され
 - 既定listenは全interfaceです。private proxyだけではbackend直通を守れません。host側firewall、VPN、TLS、ユーザー権限と開発環境のアクセスをconsumerで制限してください。
 - backendUrlはnative/guest/管理外endpointでも明示が必要です。gateway containerからの127.0.0.1は所有OSとは限りません。
 - HTTPS upstreamの証明書検証は維持します。公開optionにinsecureSkipVerifyはありません。
+- 無効・別host・`deploy = false` ではpackageSourceを読み取らず、local package・identity設定を作りません。
 - `deploy = false` ではlocal unit・environmentFileを要求せず、host/backendUrlは引き続き必須です。登録だけではserviceの稼働を保証しません。
 
 ## 実装・検証

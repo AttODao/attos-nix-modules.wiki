@@ -30,6 +30,11 @@ nix-instantiate --eval --strict --json --expr '
 | `tcpPorts` | portのlist | `[ 25 143 465 587 993 4190 ]` | gatewayの転送listener。native protocol設定とは別 |
 | `accounts` | null または upstream `mailserver.accounts`の型（account submoduleのattrset） | `null` | local必須。各accountはruntime credential fileを必須とし、inline hashは禁止 |
 | `stateVersion` | null または int | `null` | local必須。upstreamの正のstate versionと移行条件も満たすこと |
+| `systemName` | 非空文字列 | `"Mail system"` | メールシステムの表示名 |
+| `acme.dnsProvider` | null または非空文字列 | `null` | 指定時はmail hostnameのDNS-01証明書を構成。nullでは既存native ACME設定に介入しない |
+| `acme.environmentFile` | null またはruntime path文字列 | `null` | dnsProvider指定時に必須。provider認証envの復号済みpath |
+| `acme.email` | null または非空文字列 | `null` | DNS-01設定時のcontact。既存ACME defaultも利用可能 |
+| `acme.acceptTerms` | bool | `false` | DNS-01設定時の規約同意。利用者が明示する |
 | `dataDir` | null または runtime path文字列 | `null` | local必須。`vmail`・`index`・`dkim`のroot |
 | `dkimDomains` | null または upstream `mailserver.dkim.domains`の型（domain/selector submoduleのattrset） | `null` | local必須。指定するselectorの`keyFile`はruntime path文字列のみ |
 | `relayHost` | null または 非空文字列 | `null` | 任意。例`[smtp.example.org]:587`。nullなら直接送信 |
@@ -43,7 +48,7 @@ nix-instantiate --eval --strict --json --expr '
 - `mailserver.{enableImap,enableSubmission,enableManageSieve}`: 共有既定true。その他のprotocolやportはupstream標準optionで設定し、`tcpPorts`も合わせる。
 - `mailserver.openFirewall`: 共有既定false。直接公開する場合の`networking.firewall`は利用側。
 - `mailserver.storage.path` / `indexDir` / `dkim.keyDirectory`: 共有既定`<dataDir>/vmail` / `index` / `dkim`。owner/group等もupstream標準option。
-- `mailserver.x509.useACMEHost`: 選択したregistry FQDNを`mkDefault`で設定。通常代入で別の証明書名へ変更でき、ACME更新unitの`RequiresMountsFor`もこの標準optionの実効値から導出する。`security.acme.{acceptTerms,defaults.email,certs}`、DNS provider・runtime credentialsは利用側で用意し、選択した証明書名と合わせる。
+- `mailserver.x509.useACMEHost`: 選択したregistry FQDNを`mkDefault`で設定。通常代入で別の証明書名へ変更でき、ACME更新unitの`RequiresMountsFor`もこの標準optionの実効値から導出する。DNS provider・runtime env・contact・規約同意は公開`acme`で選択できる。envの復号・供給・権限は利用側で管理する。特殊なACME方式はnative optionも使用可能だが、公開APIのある入力をunit上書きで代用しない。
 - `services.postfix` / `services.dovecot2` / `services.rspamd`、`systemd.services`はnative設定の調整用。依存・生成設定との整合を確認する。
 
 ## 設定例
@@ -65,14 +70,11 @@ nix-instantiate --eval --strict --json --expr '
     dataDir = "/srv/mail";
     dkimDomains."example.org".selectors.mail.keyFile =
       "/run/secrets/mail-dkim";
-  };
-  security.acme = {
-    acceptTerms = true;
-    defaults.email = "ops@example.org";
-    certs."mail.example.org" = {
+    acme = {
       dnsProvider = "cloudflare";
-      credentialFiles.CF_DNS_API_TOKEN_FILE =
-        "/run/secrets/cloudflare-token";
+      environmentFile = "/run/secrets/acme.env";
+      email = "ops@example.org";
+      acceptTerms = true;
     };
   };
   # 直接公開する場合のみ。backendをgateway経由にするならLAN限定などへ変更。
@@ -80,7 +82,7 @@ nix-instantiate --eval --strict --json --expr '
 }
 ```
 
-secretの内容は例に含めない。利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare tokenを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
+secretの内容は例に含めない。利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare認証envを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
 
 共有moduleで管理しないメールendpointをgatewayへ登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)は別途設定）。共有管理するメールOSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。別hostであることだけを理由にfalseにしない:
 

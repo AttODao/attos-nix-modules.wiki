@@ -19,6 +19,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.fcitx5.enable` | bool | `false`。有効時の追加必須値なし |
+| `modules.fcitx5.keyboardLayout` | string | `""`。keyboard-us IMのLayout。空文字はgroup layoutを継承 |
 
 標準HM optionは`home-manager.users.<user>`以下です。
 

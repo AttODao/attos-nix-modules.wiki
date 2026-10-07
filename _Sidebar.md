@@ -38,6 +38,7 @@
 - [Zsh / Starship](module-zsh)
 - [SSH client](module-ssh)
 - [VS Code](module-vscode)
+- [Zed](module-zed)
 - [AtCoder](module-atcoder)
 - [Pi](module-pi)
 - [Paseo](module-paseo)

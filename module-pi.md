@@ -1,6 +1,6 @@
 # pi
 
-Pi coding agentにcontext-mode、session連携、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHMのみ。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
+Pi coding agentにcontext-mode、session連携、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHM、任意のCLI共通導入はNixOSです。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
 
 [共通設定](Home)の共有flake import・HM設定が前提です。
 
@@ -29,6 +29,9 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
 | 独自option | 型 | 既定値 | 必須条件 |
 | --- | --- | --- | --- |
 | `modules.pi.enable` | boolean | `false` | 使用時に`true` |
+| `modules.pi.settingsMode` | `"declarative"` / `"merge"` | `"declarative"` | mergeは全HMユーザーのsettingsをwritableに維持 |
+| `modules.pi.piSessionsSource` | null または package | `null` | nullは共有revision。指定時はconsumerがhash固定したextension source |
+| `modules.pi.systemWide` | boolean | `false` | Pi有効時だけPi/context-mode CLIをsystemPackagesにも導入 |
 
 関連するHM標準optionと共有設定:
 
@@ -52,7 +55,12 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
   modules.home-manager.users = [ "alice" ];
   nixpkgs.config.allowUnfreePredicate =
     pkg: lib.getName pkg == "context-mode";
-  modules.pi.enable = true;
+  modules.pi = {
+    enable = true;
+    settingsMode = "merge"; # 既存の手編集settingsを保持する場合
+    systemWide = true; # 全ユーザー向けCLIが必要な場合だけ
+    # piSessionsSource = pkgs.fetchFromGitHub { owner = ...; repo = "pi-sessions"; rev = ...; hash = ...; };
+  };
 
   home-manager.users.alice = {
     home.stateVersion = "25.11"; # 既存の値を保持
@@ -69,7 +77,9 @@ Piの認証は各ユーザーがruntimeで行います。API keyをNix式や`hom
 
 - **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
 - Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。nixpkgs更新時はoverride互換性も検証します。
-- extensionのsource・settingsはHM管理です。既存の同名ファイルや手編集設定は移行前に確認してください。`auth.json`、session履歴、その他可変データは管理しません。
+- extensionのsourceはHM管理です。settingsは既定のdeclarativeではHM symlink、`settingsMode = "merge"`ではactivationが既定設定に既存設定を再帰mergeし、**既存値を優先**します。provider/model・独自のnested設定を保持し、未指定の共有設定を追加します。
+- merge結果は各ユーザー所有の実ファイル（0600）へ同じdirectory内でatomicに置換します。旧symlinkもsourceを変更せず実ファイルへ移行します。旧generationのlink cleanupより前、HMのwriteBoundaryより後にmergeします。空ファイル・不正JSON・非object・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。dry-runでは書きません。
+- mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。activation前にbackupを取り、実機で確認してください。`auth.json`、session履歴、その他可変データは管理しません。
 - Ponytailのskillsはextensionのmanifestから読み、別のskillsコピーを登録しません。context-modeもgeneric agent skills導入を抑制して重複を避けます。
 - 有効な設定は直接`home-manager.users`へ追加したユーザーにも適用されます。provider/model・秘密・実行権限・ネットワークアクセスの運用は各利用側で管理します。
 
@@ -77,4 +87,5 @@ Piの認証は各ユーザーがruntimeで行います。API keyをNix式や`hom
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定skills取得。
 - [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pi.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/context-mode.nix): version/hashとadapter依存のoverride。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix): settings、version、skills、configDir移動、auth非管理を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。
+- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix) / [consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix): settings、version、skills、configDir移動、source選択、無効時・system-wide導入を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。
+- [merge sandboxテスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/test-merge-settings.py): `python3 modules/pi/test-merge-settings.py /path/to/nixpkgs /path/to/home-manager`。評価した実activationを一時directoryだけで実行し、再帰merge・0600/owner・不正入力・旧symlink・dry-runを検証します。

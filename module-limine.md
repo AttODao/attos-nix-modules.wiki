@@ -1,6 +1,6 @@
 # limine
 
-Limineと共通のquiet boot設定を有効にします。**Scope:** NixOS。自動依存なし。導入は[Home](Home)。
+Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自動依存なし。導入は[Home](Home)。
 
 ## Packageとバージョン
 
@@ -11,9 +11,10 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 | 独自option | 型 | 既定値・条件 |
 | --- | --- | --- |
 | `modules.limine.enable` | bool | `false`（実bootのhardware/storage設定はconsumer必須） |
+| `modules.limine.quietBoot` | bool | `true`。falseではPlymouth・静音console/initrd・quiet kernel引数を追加せずnative既定を維持 |
 | `modules.limine.splashImage` | null または path | `null`。consumer所有の公開可能な画像。指定時は汎用centered-logo theme |
 
-有効時の標準NixOS設定:
+有効時の標準NixOS設定（Plymouth・console/initrd・quiet引数はquietBoot=true時のみ）:
 
 | option | 共有設定 |
 | --- | --- |
@@ -36,6 +37,7 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
   modules.limine = {
     enable = true;
     splashImage = ./assets/boot-logo.png; # consumer画像。使わない場合は省略
+    # quietBoot = false; # server等で診断表示を維持する場合
   };
   boot.loader.limine.maxGenerations = 5;
 }
@@ -48,10 +50,11 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 
 - Zen/XanMod、GPU driver、mitigation、watchdog、consumer画像・ブランドは選択しません。画像はbuild入力としてstoreに入るため秘密や可変データを渡さないでください。安全性を下げるkernelParamsも追加しません。
 - 既存loaderとの競合、UEFI/BIOS、ESPのmountと空き容量、Secure Boot対応を実機で確認してください。loader変更前に復旧手段を確保します。
-- kernelParamsは通常優先度のlistとして追加されます。quiet設定を完全に置換する場合だけ `lib.mkForce` を使い、NixOS/Plymouthが追加する必要な引数も保持してください。
-- quiet bootは障害表示を減らします。トラブル時は標準consoleLogLevel/initrd.verbose/Plymouth/kernelParamsで診断します。評価成功はboot成功ではありません。
+- kernelParamsは通常優先度のlistとして追加されます。静音設定を使わない場合は `modules.limine.quietBoot = false;` を選びます。native kernelParamsを強制的に消す必要はありません。
+- quietBoot=falseでもLimine/EFI設定は維持します。splashImageはこの場合使いません。別moduleがPlymouth等を有効にしている場合は無効化しません。
+- quiet bootは障害表示を減らします。トラブル時はquietBootを無効にし、必要な追加診断設定を選びます。評価成功はboot成功ではありません。
 
 ## 実装・検証
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/nixos.nix)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/limine.nix): quiet既定値と標準上書き。system build・loader install・実機bootは別検証です。
+- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/limine.nix): quiet既定値と標準上書き。[consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix)はquietBoot=falseとnative kernel引数の保持も検証。system build・loader install・実機bootは別検証です。

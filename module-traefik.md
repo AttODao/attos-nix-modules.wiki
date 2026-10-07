@@ -22,13 +22,17 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `dataDir` | null / runtime絶対path文字列、null | 有効時必須。`acme/`を含むroot |
 | `environmentFile` | null / runtime絶対path文字列、null | 有効時必須。`CLOUDFLARE_API_TOKEN` |
 | `privateNetworks` | 非空文字列のlist、`[]` | private HTTP/TCP routeがあれば非空必須、CIDR allowlist |
+| `publishedPortRanges` | null / range submoduleのlist、null | nullはlistenerごとの個別publish。明示listは順序を保持しDocker rangeへ変換 |
+| `publishedPortRanges.*.start` | int 1–65535、必須 | host/container同一portの開始 |
+| `publishedPortRanges.*.end` | int 1–65535、startと同じ | inclusive終了port |
+| `publishedPortRanges.*.protocol` | enum tcp/udp、tcp | transport |
 | `certificateDomains` | submodule list、`[]` | 明示的なwildcard等のcertificate要求。空ならhostname ruleから要求 |
 | `certificateDomains.*.main` | 非空文字列、既定なし | certificate domain |
 | `certificateDomains.*.sans` | 非空文字列のlist、`[]` | 追加domain / wildcard |
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamはregistryから導出し、OCIサービスは内部DNS名・portが固定、native Groupware / code-server / Sunshineは到達可能な`backendUrl`を指定します。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 
-標準`virtualisation.oci-containers.containers.traefik`の`image` / `cmd` / `autoRemoveOnStop` / `extraOptions` / `ports` / `networks` / `environmentFiles` / `volumes`は各fieldの`mkDefault`。通常代入でscalar/listを置換でき、container全体を`mkForce`で包む必要はありません。`ports`は80/443と登録されたTCP/UDP listenerを含む**全list**が既定です。置換時は必要なlistener・config/state mount・runtime env・networkを保持し、生成設定とfirewallも整合させます。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
+Docker publicationは公開 `publishedPortRanges` で指定します。nullは80/443と登録TCP/UDP listenerを個別publishします。明示rangeは生成listenerの集合と正確に一致する必要があり、欠落・追加公開・重複・start>endを拒否します。host/containerのrangeは同一で、TCPはprotocol suffixなし、UDPは `/udp`、list順序を維持します。これはrouteやfirewallの別台帳ではなく、同じlistener集合のDocker表現だけを選ぶAPIです。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
 
 ## 設定例
 
@@ -67,6 +71,20 @@ virtualisation.oci-containers.containers.traefik.cmd = [
   "--certificatesresolvers.letsencrypt-wildcard.acme.email=operator@example.org"
 ];
 ```
+
+Minecraft/mailが既定portで登録されている場合、旧Docker rangeを維持する公開入力の例:
+
+```nix
+modules.traefik.publishedPortRanges = [
+  { start = 80; } { start = 443; }
+  { start = 19132; end = 19137; protocol = "udp"; }
+  { start = 25500; end = 25600; }
+  { start = 25; } { start = 143; } { start = 465; }
+  { start = 587; } { start = 993; } { start = 4190; }
+];
+```
+
+`tests/server-infra-options.nix` はこのpublish引数の完全一致と不正rangeを評価します。route/backend/TCP/UDP生成は既存の公開serviceテストで確認します。
 
 ## 設定の注意
 

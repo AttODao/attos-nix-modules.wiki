@@ -25,6 +25,7 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `enable` | bool、false | OCI serviceと設定stage |
 | `dataDir` | null / runtime絶対path文字列、null | 有効時必須、mutable root |
 | `cookieFile` | null / runtime絶対path文字列、null | 有効時必須、runtime cookie |
+| `startConditionFile` | null / runtime絶対path文字列、null | 指定時はcontainerのConditionPathExists。未作成configurationの起動をskip |
 | `subscriptionFiles.youtube` / `.twitch` | null / Nix path、null | 有効時両方必須、consumerの非秘密subscription YAML |
 | `uid` / `gid` | null / 非負整数、null | 有効時必須、所有者とcontainer PUID/PGID |
 
@@ -55,7 +56,7 @@ subscription YAMLを実際に用意し、秘密を含めないでください。
 ## 設定の注意
 
 - 保存レイアウトは `config/`、`YouTube/`、`Twitch/`、`.ytdl-sub-working-directory/`。設定だけをstageし、media・download archive・履歴・working directoryを削除しません。
-- consumerのsubscriptionと共有config/cronはNix storeに入るので、秘密の内容を含めません。cookieはruntime bind mountです。
+- consumerのsubscriptionと共有config/cronはNix storeに入るので、秘密の内容を含めません。cookieは**書込可能なruntime bind mount**で、containerが更新・UID/GID変更し得ます。SOPS再適用は暗号化元へ戻す場合があるため、必要な最新cookieを安全に退避します。
 - cookieをatomic交換するとcontainerが旧inodeを参照し続ける場合があり、container再起動が必要です。secret producer順序/rotation再起動はconsumerで管理します。
 - 既定cronは3時間ごとの15分、startup実行なし。YouTube→Twitchの順次実行で、最終commandの終了statusと重複実行の可能性を維持します。排他実行・fail-fastを保証しません。
 - Docker OCI backendが必須です。`:latest` はactivation時に稼働unitだけ再起動し、imageが変わり得ます。version固定が必要なら標準image optionを上書きします。
