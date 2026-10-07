@@ -49,7 +49,7 @@ port、bind address、認証policy、firewallは標準 `services.openssh.{ports,
 
 - moduleが行うのはsshdの有効化だけです。標準NixOS optionの既定を含め、認証と公開範囲は必ず確認してください。
 - authorized key・host key・secretの供給、ユーザー作成・権限は利用側に残ります。
-- [公開サービスAPI](module-public-services)の `ssh.port` / `ssh.user` はendpoint metadataであり、server port・ユーザーを変更しません。
+- [公開サービスAPI](module-public-services)の`ssh.user`はclient設定用で、serverのユーザー作成・権限付与は行いません。portは標準SSH client / OpenSSH optionへ指定します。
 - port・認証を変更する前に別の管理接続を確保し、lockoutを防いでください。
 
 ## 実装

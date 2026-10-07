@@ -17,10 +17,11 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 | `enable` | bool、false | container |
 | `dataDir` | null / runtime絶対path文字列、null | 有効時必須、workspaceを含むroot |
 | `environmentFile` | null / runtime絶対path文字列、null | 有効時必須、runtime認証等 |
-| `allowedOrigins` | null / 非空文字列、null | 有効時必須、CORS origins文字列 |
 | `uid` / `gid` | null / 非負整数、null | 有効時必須、workspace所有者とcontainer user対応 |
 
-標準OCI `containers.open-terminal` のimage/environment等で調整できます。共有既定: execute timeout30秒、max sessions4、memory4GiB、CPU2、pids256。Open WebUIのlocal deploymentからenableとoriginの既定を設定します。
+標準`virtualisation.oci-containers.containers.open-terminal`のimage/environment・environmentFiles・volumes・networks・extraOptions・autoRemoveOnStopはフィールドごとの`mkDefault`で、通常代入でscalar/listを置換できます。必要な依存enable・unit順序/mount要件は保持します。共有既定: execute timeout30秒、max sessions4、memory4GiB、CPU2、pids256。
+
+local [Open WebUI](module-open-webui)が自動enableし、CORSはその`https://<FQDN>`を既定にします。standaloneでは標準OCI environmentの`OPEN_TERMINAL_CORS_ALLOWED_ORIGINS`を指定し、実効値は非空が必須です。runtime pathは引用符付き絶対文字列とし、store内・Nix path literal・colon・改行を避けます。secret供給・rotation後の再起動は利用側で管理します。
 
 ## 設定例
 
@@ -32,10 +33,11 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
     enable = true;
     dataDir = "/srv/open-terminal";
     environmentFile = "/run/secrets/open-terminal.env";
-    allowedOrigins = "https://ai.example.org";
     uid = 1000; # 実imageのuser / user-namespace mappingに合わせる
     gid = 1000;
   };
+  virtualisation.oci-containers.containers.open-terminal.environment
+    .OPEN_TERMINAL_CORS_ALLOWED_ORIGINS = "https://ai.example.org";
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -48,12 +50,15 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 ## 設定の注意
 
 - `${dataDir}/workspace` を `/home/user` へmountします。host filesystem一般やDocker socketはmountしません（localtimeはread-only）。
-- root directoryはroot所有0700、workspaceは指定UID/GID所有0700。user namespaceを含め実環境の所有者を確認してください。
+- root directoryはroot所有0700、workspaceは指定UID/GID所有0700。UID/GIDはworkspace所有者の入力で、container userを自動変更しません。imageのuserまたは標準OCI `user`・user namespaceを含め実環境の所有者を確認してください。
 - `traefik` overlayにのみ接続し、host公開portはありません。外部アクセスを追加する際は認証とCORSを見直してください。
-- `allowedOrigins` は認証の代わりではありません。secretのAPI key等はruntime envで管理し、Nixへ書きません。
+- CORSは認証の代わりではありません。secretのAPI key等はruntime envで管理し、Nixへ書きません。
 - capabilityは原則dropしSETGIDのみ追加、no-new-privilegesを使用します。container内コードも無条件に安全とはみなさず、信頼境界を確認してください。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix)
+- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): WebUI連携・standalone CORS・標準option上書きの評価。
+
+評価成功はimageのbuild・コード実行の安全性・実機起動の保証ではありません。consumer移行・適用は別作業です。

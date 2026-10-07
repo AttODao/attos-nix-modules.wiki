@@ -22,25 +22,27 @@ nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in { docker = pkgs.doc
 
 ## 設定項目
 
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://opencloud:9200`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
 すべて`modules.public-services."<FQDN>".opencloud`以下に指定します。`modules.opencloud.enable`というglobal aliasはありません。
 
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `deploy` | bool | `true` | ローカル配備。`false`はremote登録のみ |
+| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `backendUrl` | nonEmptyStr | `"http://opencloud:9200"` | 有効な登録時にHTTP(S) URL検査。remoteでは到達可能な接続先を明示 |
-| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。`config/`・`data/`を含む保存root |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。credential等のruntime env |
-| `uid` | null またはunsigned int（0以上） | `null` | `enable && deploy`の評価時に必須。directory ownerとコンテナー実行UID |
-| `gid` | null またはunsigned int（0以上） | `null` | `enable && deploy`の評価時に必須。directory groupとコンテナー実行GID |
+| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
+| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。`config/`・`data/`を含む保存root |
+| `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。credential等のruntime env |
+| `uid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory ownerとコンテナー実行UID |
+| `gid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory groupとコンテナー実行GID |
 
 指定した値の型・path検査は無効時も適用されます。無効または`deploy = false`では保存先・secret・UID/GIDは不要で、local unit・依存も生成しません。
 
 関連する標準NixOS option:
 
-- `virtualisation.oci-containers.containers.opencloud.{image,pull,user,environment}`は`mkDefault`で通常代入による変更が可能です。既定userは`"${uid}:${gid}"`。
-- 同コンテナーの`entrypoint`、`cmd`、`environmentFiles`、`volumes`、`networks`、`extraOptions`、`autoRemoveOnStop`は通常優先度です。list型への通常代入は置換ではなく結合になる場合があるため、完全に置き換えるなら必要性を確認して`lib.mkForce`を使います。
+- `virtualisation.oci-containers.containers.opencloud`の`image`、`pull`、`user`、environment各値、`entrypoint`、`cmd`、`environmentFiles`、`volumes`、`networks`、`extraOptions`、`autoRemoveOnStop`はフィールドごとに`mkDefault`です。通常代入でscalar/listの既定値を置換でき、container全体のwrapperや`mkForce`は不要です。既定userは`"${uid}:${gid}"`。必要な依存enable・unit順序/mount要件は保持します。
 - `systemd.services.{opencloud-prepare,docker-opencloud}`、`systemd.tmpfiles.rules`、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`。保存先の準備scriptもownershipを設定するので、tmpfilesだけ変更しても起動時には元のuid/gid/modeで準備されます。
 
 ## 設定例
@@ -50,6 +52,7 @@ nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in { docker = pkgs.doc
 ```nix
 { ... }:
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -59,6 +62,7 @@ nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in { docker = pkgs.doc
 
   modules.public-services."cloud.example.org".opencloud = {
     enable = true;
+    host = "server";
     dataDir = "/srv/opencloud";
     environmentFile = "/run/secrets/opencloud.env";
     uid = 1400;
@@ -78,8 +82,8 @@ remote登録だけの場合:
 ```nix
 modules.public-services."cloud.example.org".opencloud = {
   enable = true;
+  host = "app-node";
   deploy = false;
-  backendUrl = "http://10.250.0.2:9200"; # remote側で公開済みのendpoint
 };
 ```
 
@@ -87,7 +91,7 @@ modules.public-services."cloud.example.org".opencloud = {
 
 - `dataDir/environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、store内、colon・改行入りのpathは拒否されます。存在・復号・permission・secret producerとの順序・rotation後の再起動は利用側が管理します。
 - FQDNは小文字の有効なDNS labelで指定し、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同一backendのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
-- ローカル配備はOpenCloud全体で1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・UID/GID・local unit・Docker/Swarm依存を要求しません。URLはTraefikから到達できる値にし、Docker loopbackとnative hostの接続先を混同しないでください。
+- OpenCloudのローカル配備は各所有hostで1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・UID/GID・local unit・Docker/Swarm依存を要求しません。
 - rootは0700/root:root、`config/`と`data/`は0700/指定uid:gidです。tmpfilesと`opencloud-prepare`がdirectoryを準備します。既存データ内部の再帰的ownership修正やmigrationは行いません。変更前にバックアップ・imageの実行user・親directoryのアクセスを確認します。
 - mountは`${dataDir}/config:/etc/opencloud`、`${dataDir}/data:/var/lib/opencloud`、localtimeのread-only mount。コンテナーは`/bin/sh -c`で`printf 'no\n' | opencloud init || true; exec opencloud server`を実行します。非対話初期化で既存設定の上書きを断りますが、initの失敗も無視するためserver起動成功を保証しません。
 - 既定`OC_URL`は登録FQDNのHTTPS URL、`PROXY_HTTP_ADDR = "0.0.0.0:9200"`、`PROXY_TLS = "false"`でgateway側のTLS終端を想定します。`OC_CONFIG_DIR = "/etc/opencloud"`、`OC_DATA_DIR = "/var/lib/opencloud"`、timezoneは`Asia/Tokyo`。

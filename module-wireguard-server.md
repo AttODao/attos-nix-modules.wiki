@@ -16,31 +16,29 @@ nix-instantiate --eval --strict --json --expr '
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".wireguard-server`以下。globalな`modules.wireguard-server.enable`はない。「local」は`enable = true; deploy = true;`のとき。HTTP `backendUrl` optionはない。
+すべて`modules.public-services."<FQDN>".wireguard-server`以下。globalな`modules.wireguard-server.enable`はない。「local」は`enable = true; deploy = true;`かつ`host`がそのOSの`networking.hostName`と一致するとき。HTTP `backendUrl` optionはない。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
-| `deploy` | bool | `true` | falseはremote登録のみ。local interface・unit・keyは不要 |
+| `host` | null / 非空文字列 | `null` | 有効時必須の所有OS名 |
+| `deploy` | bool | `true` | falseはendpoint登録のみ。local interface・unit・keyは不要 |
 | `private` | bool | `false` | 公開CNAMEからhostnameを除外。WireGuard UDP listenerへのallowlistは作らない |
-| `interface` | 検査付き文字列 | `"wg0"` | 英数字で始まり、英数字・`_`・`-`のみの1–15文字 |
-| `privateKeyFile` | null または runtime絶対パス文字列 | `null` | local必須。server private key |
 | `serverPublicKeyFile` | null または runtime絶対パス文字列 | `null` | local必須。client設定用server public key |
 | `clients` | client submoduleのattrset | `{}` | client名はlocal時に`[a-z0-9][a-z0-9_-]*`を検査 |
 | `clients.<name>.address` | 検査付きIPv4文字列 | 既定なし | clientを宣言したら必須。CIDRなし、0–255のoctet、不要な先頭ゼロなし。local client間で重複不可 |
 | `clients.<name>.publicKeyFile` | null または runtime絶対パス文字列 | `null` | localでそのclientがある場合に必須。server peer同期用 |
 | `clients.<name>.privateKeyFile` | null または runtime絶対パス文字列 | `null` | localでそのclientがある場合に必須。client設定生成用 |
 | `clientDns` | null または singleLineStr | `null` | local必須。runtimeでIPv4/IPv6のIP addressを検査。hostname/listではない |
-| `clientEndpoint` | null または singleLineStr | `null` | nullなら登録FQDNとnative `listenPort`から生成。明示時はruntimeで`host:port` / `[IPv6]:port`を検査（port 1–65535） |
 | `clientConfigsDirectory` | runtime絶対パス文字列 | `"/run/wireguard/client-configs"` | 秘密を含む生成client configの保存先。専用directoryを使用 |
 
 runtime pathは引用符付き文字列。Nix path・store内・colon・改行を拒否する。keyの内容は評価時には読まない。各fileはruntimeでBase64 decode後32 byteであることを検査する。対応するpublic/private key pairの用意は利用側。
 
 標準optionで必要・関連する設定:
 
-- `networking.wireguard.interfaces.<interface>.ips` / `listenPort`: 利用側で指定。`clientEndpoint = null`の場合、native `listenPort`は1–65535が必須。明示endpointはNAT等の外側endpointに使えるが、native listenerの構成は別途必要。
+- 対象は現行sourceと同じ`networking.wireguard.interfaces.wg0`です。`ips`は利用側で指定し、`listenPort`は`mkDefault 51820`で通常上書きできます。client endpointは登録FQDNと有効なnative listenPortから導出します。外側NATも同じportへ合わせてください。
 - `networking.wireguard.useNetworkd`: 共有既定false、trueは拒否。interface `type`は`"wireguard"`必須。`peers`は空必須（runtime同期が所有）。
-- native `privateKeyFile`は公開optionの値を`mkDefault`で設定する。native `privateKey`はnull、`generatePrivateKeyFile`はfalse、`privateKeyFile`は公開値と一致することが必要。
+- server private keyは標準`networking.wireguard.interfaces.wg0.privateKeyFile`へ引用符付きruntime絶対pathを指定します。共有moduleはmanifest生成前にpathを検査し、不正値・store path・path literal・colon・改行をthrowで拒否します。native `privateKey`はnull、`generatePrivateKeyFile`はfalse必須です。
 - `interfaceNamespace` / `socketNamespace`: peer同期のnamespaceをnative設定から導出する（interfaceNamespace優先）。namespace指定時は`ip netns exec`を使う。
 - `networking.firewall` / `networking.nat` / `boot.kernel.sysctl`: listener公開・forward・NATを利用側で設定する。DNS resolverも自動構成しない。[DNS](module-dns)を使う場合は登録用`wireguardAddress`とresolver listenerを別途設定する。
 - `systemd.services.{wireguard-peer-sync,wireguard-client-config-sync}`: 実行User/Group、読取権限、secret producerへの起動順、rotation後の再起動を標準optionで調整する。
@@ -54,7 +52,7 @@ runtime pathは引用符付き文字列。Nix path・store内・colon・改行�
 {
   modules.public-services."vpn.example.org".wireguard-server = {
     enable = true;
-    privateKeyFile = "/run/secrets/wg-server-private";
+    host = "vpn-host";
     serverPublicKeyFile = "/run/secrets/wg-server-public";
     clientDns = "1.1.1.1";
     clients.phone = {
@@ -63,7 +61,9 @@ runtime pathは引用符付き文字列。Nix path・store内・colon・改行�
       privateKeyFile = "/run/secrets/wg-phone-private";
     };
   };
+  networking.hostName = "vpn-host";
   networking.wireguard.interfaces.wg0 = {
+    privateKeyFile = "/run/secrets/wg-server-private";
     ips = [ "10.252.0.1/24" ];
     listenPort = 51820;
     # peers/privateKey/generatePrivateKeyFileは別途宣言しない
@@ -92,6 +92,7 @@ remote登録だけならlocal必須入力は不要:
 ```nix
 modules.public-services."vpn.example.org".wireguard-server = {
   enable = true;
+  host = "vpn-host";
   deploy = false;
 };
 ```

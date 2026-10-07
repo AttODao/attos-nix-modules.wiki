@@ -20,11 +20,9 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.openssh.ver
 
 | 独自option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
-| `modules.ssh` | submodule、freeformは`attrsOf (attrsOf anything)` | `{ }` | client用設定のroot |
-| `modules.ssh.enable` | boolean | `false` | 使用時に`true`。`enable`はHost名として使えない |
-| `modules.ssh.<Host>` | directive名をkeyとする属性集合 | 追加Hostは未指定 | 有効時に全HMユーザーの`programs.ssh.settings`へmerge |
+| `modules.ssh.enable` | boolean | `false` | 共通client設定を有効化 |
 
-`HostName`・`User`・`Port`・`IdentityFile`等の**OpenSSH directive名**で指定します。任意の入力値は最終的にHM標準schemaの検証も受けます。共通directiveは`mkDefault`なので通常代入で上書きできます。
+追加Host・`HostName`・`User`・`Port`・`IdentityFile`等は各ユーザーの標準`programs.ssh.settings`へ指定します。独自freeform Host aliasはありません。共通directiveは`mkDefault`なので通常代入で上書きできます。
 
 | Host | HostName | User | IdentityFile・補足 |
 | --- | --- | --- | --- |
@@ -56,13 +54,13 @@ prefixは`modules.public-services."<FQDN>".ssh`です。
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | boolean | `false` | endpoint登録時`true` |
-| `deploy` | boolean | `false` | `true`なら`modules.openssh.enable=true`を設定 |
+| `host` | null / 非空文字列 | `null` | 有効時必須の所有OS名 |
+| `deploy` | boolean | `true` | hostがlocal OS名と一致すれば`modules.openssh.enable=true` |
 | `private` | boolean | `true` | public CNAMEから除外 |
 | `address` | null または空でない文字列 | `null` | **enable時必須（remoteでも必要）**。local DNS用address |
-| `user` | null または空でない文字列 | `null` | endpoint metadataのみ。ユーザー作成・認可はしない |
-| `port` | port（1〜65535） | `22` | metadataのみ。sshdのlisten portは変更しない |
+| `user` | null または空でない文字列 | `null` | client有効時のFQDN Host blockに反映。ユーザー作成・認可はしない |
 
-登録はclientの`modules.ssh.<Host>`を自動生成しません。SSHには`backendUrl` optionがなく、HTTP routeは作りません。実際のserver port・鍵・アクセス許可は標準`services.openssh`と利用側firewallで管理します。
+client有効時は登録FQDNのHostName・User・IdentityFile既定値を生成し、OpenSSHのfirst-matchを考慮してlegacy aliasより前へDAG配置します。標準HMでユーザー別に上書きできます。SSHには`backendUrl` optionがなく、HTTP routeは作りません。実際のserver port・鍵・アクセス許可は標準`services.openssh`と利用側firewallで管理します。
 
 ## 設定例
 
@@ -73,8 +71,8 @@ prefixは`modules.public-services."<FQDN>".ssh`です。
   users.users.alice.isNormalUser = true;
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice.home.stateVersion = "25.11";
-  modules.ssh = {
-    enable = true;
+  modules.ssh.enable = true;
+  home-manager.users.alice.programs.ssh.settings = {
     extra = {
       HostName = "extra.example.org";
       User = "operator";
@@ -93,28 +91,29 @@ prefixは`modules.public-services."<FQDN>".ssh`です。
 ```nix
 modules.public-services."dev.example.org".ssh = {
   enable = true;
+  host = "development";
+  deploy = false;
   address = "10.88.0.10";
   user = "dev";
-  port = 2222;
-  # deploy=false / private=true が既定
+  # private=true が既定
 };
 ```
 
-DNSの実運用には[dns](module-dns)等を別途設定します。local serverを立てる場合は`deploy=true`に加え、利用側でserverの認証・`services.openssh.ports`等を設定してください。
+DNSの実運用には[dns](module-dns)等を別途設定します。local serverを立てる場合は`host`をlocalの`networking.hostName`へ一致させ、利用側でserverの認証・`services.openssh.ports`等を設定してください。
 
 ## 設定の注意
 
-- activationは`~/.ssh`を0700で作成し、configを**ユーザー所有の実ファイル0600**で置き換えます。store symlinkのowner check問題を避けますが、手編集は次回activationで失われます。追加設定は公開APIかHM標準optionへ書きます。
+- activationは`~/.ssh`を0700で作成し、configを**ユーザー所有の実ファイル0600**で置き換えます。store symlinkのowner check問題を避けますが、手編集は次回activationで失われます。追加設定は標準HM `programs.ssh.settings`へ書きます。
 - private key・known_hostsは配布・生成・上書きしません。新しいhost keyは自動登録し、変更されたkeyは拒否します。初回keyの正当性確認は別途行ってください。
-- 共通Host、追加Hostは全HMユーザーへ配布します。ユーザー別の鍵配置・接続権限は利用側の責務です。
+- 共通Hostとregistry由来のFQDNは全HMユーザーへ配布します。ユーザー別の追加Host・鍵配置・接続権限は標準HMと利用側で管理します。
 - 多重化した接続は最大10分残ります。接続先や権限の変更時は古いcontrol connectionも確認してください。
 - endpointの`private`は掲載方針であり、SSH serverそのもののACLではありません。VPN・firewall・sshdの認証設定でアクセスを制限してください。
 - 利用する共有input revisionが、このページで説明するAPIを含むことを確認してください。
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): freeform Host APIとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host、mkDefault、実ファイルactivation。
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): enable-only APIとHM接続。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host・registry FQDNのDAG順序、mkDefault、実ファイルactivation。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/nixos.nix): systemd SSH proxyの既定無効化。
 - [公開namespace](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存（これも新規source）。
 - [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/ssh.nix): server非有効化、設定上書き、実ファイル配置、複数HMユーザーを検証（新規source）。

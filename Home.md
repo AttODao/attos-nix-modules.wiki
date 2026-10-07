@@ -4,7 +4,11 @@ NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ペ�
 
 ## このWikiの対象
 
-2026-10-05時点の本体 `main`（基準commit [f7a38da](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/commit/f7a38da)）を参照しています。デスクトップ・SSH client・サーバーを含む全50 moduleが対象です。実装リンクは本体の `main` を指します。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・rebuildは行われません。
+2026-10-07時点の共有実装を記載しています。2026-10-05の基準commitは[f7a38da](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/commit/f7a38da)です。実装リンクは本体の`main`を指します。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・rebuildは行われません。
+
+baselineの50 moduleに7 moduleを追加し、静的importは57件です。公開APIの固定値・重複aliasを整理し、ユーザーごとの調整は標準NixOS/HMへ指定できるようにしています。
+
+- 追加ページ: [AtCoder](module-atcoder)、[code-server](module-code-server)、[Desktop theme](module-desktop-theme)、[Limine](module-limine)、[Steam](module-steam)、[Sunshine](module-sunshine)、[WireGuard client](module-wireguard-client)。
 
 - [本体リポジトリ](https://forgejo.attodao.cc/AttODao/attos-nix-modules)
 - [README](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)

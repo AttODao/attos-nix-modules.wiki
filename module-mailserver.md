@@ -17,11 +17,12 @@ nix-instantiate --eval --strict --json --expr '
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".mailserver`以下。globalな`modules.mailserver.enable`はない。「local」は`enable = true; deploy = true;`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
+すべて`modules.public-services."<FQDN>".mailserver`以下。globalな`modules.mailserver.enable`はない。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
+| `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
 | `deploy` | bool | `true` | `false`はremote登録のみ。localの必須入力・unitは不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gatewayでTCP allowlistを適用。直接backendへの通信は別途制限 |
 | `domains` | null または 非空文字列のlist | `null` | local必須。list自体も空不可。先頭がsystem domain |
@@ -30,7 +31,6 @@ nix-instantiate --eval --strict --json --expr '
 | `accounts` | null または upstream `mailserver.accounts`の型（account submoduleのattrset） | `null` | local必須。各accountはruntime credential fileを必須とし、inline hashは禁止 |
 | `stateVersion` | null または int | `null` | local必須。upstreamの正のstate versionと移行条件も満たすこと |
 | `dataDir` | null または runtime path文字列 | `null` | local必須。`vmail`・`index`・`dkim`のroot |
-| `acmeHost` | null または 非空文字列 | `null` | local必須。利用側で宣言する`security.acme.certs`の名前 |
 | `dkimDomains` | null または upstream `mailserver.dkim.domains`の型（domain/selector submoduleのattrset） | `null` | local必須。指定するselectorの`keyFile`はruntime path文字列のみ |
 | `relayHost` | null または 非空文字列 | `null` | 任意。例`[smtp.example.org]:587`。nullなら直接送信 |
 | `relayPasswordMap` | null または runtime path文字列 | `null` | localで`relayHost != null`の場合に必須。Postfix SASL map入力 |
@@ -43,7 +43,7 @@ nix-instantiate --eval --strict --json --expr '
 - `mailserver.{enableImap,enableSubmission,enableManageSieve}`: 共有既定true。その他のprotocolやportはupstream標準optionで設定し、`tcpPorts`も合わせる。
 - `mailserver.openFirewall`: 共有既定false。直接公開する場合の`networking.firewall`は利用側。
 - `mailserver.storage.path` / `indexDir` / `dkim.keyDirectory`: 共有既定`<dataDir>/vmail` / `index` / `dkim`。owner/group等もupstream標準option。
-- `mailserver.x509.useACMEHost`: `acmeHost`を使用。`security.acme.{acceptTerms,defaults.email,certs}`、DNS provider・credentialsは利用側で必須。
+- `mailserver.x509.useACMEHost`: 選択したregistry FQDNを`mkDefault`で設定。通常代入で別の証明書名へ変更でき、ACME更新unitの`RequiresMountsFor`もこの標準optionの実効値から導出する。`security.acme.{acceptTerms,defaults.email,certs}`、DNS provider・runtime credentialsは利用側で用意し、選択した証明書名と合わせる。
 - `services.postfix` / `services.dovecot2` / `services.rspamd`、`systemd.services`はnative設定の調整用。依存・生成設定との整合を確認する。
 
 ## 設定例
@@ -55,6 +55,7 @@ nix-instantiate --eval --strict --json --expr '
 {
   modules.public-services."mail.example.org".mailserver = {
     enable = true;
+    host = "mailhost"; # 所有OSのnetworking.hostName
     domains = [ "example.org" ];
     accounts."alice@example.org" = {
       hashedPasswordFile = "/run/secrets/mail-alice-bcrypt";
@@ -62,7 +63,6 @@ nix-instantiate --eval --strict --json --expr '
     };
     stateVersion = 5;
     dataDir = "/srv/mail";
-    acmeHost = "mail.example.org";
     dkimDomains."example.org".selectors.mail.keyFile =
       "/run/secrets/mail-dkim";
   };
@@ -87,6 +87,7 @@ gatewayで別ホストへ転送する登録例（gatewayの[Traefik](module-trae
 ```nix
 modules.public-services."mail.example.org".mailserver = {
   enable = true;
+  host = "mailhost";
   deploy = false;
   backendAddress = "10.250.0.2";
 };
@@ -94,7 +95,7 @@ modules.public-services."mail.example.org".mailserver = {
 
 ## 設定の注意
 
-- local deploymentはサービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
+- 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
 - 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。upstreamの移行手順、対応nixpkgs release、既存`stateVersion`を確認する。NixOSの`system.stateVersion`とは別物。
 - RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。resolverを標準optionで変える場合は、この依存も整合させる。
@@ -109,4 +110,4 @@ modules.public-services."mail.example.org".mailserver = {
 - [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): local/remote、Groupware依存、標準override、inline hash/store key拒否。
 - [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): gatewayのmail TCP転送。
 
-執筆時、上記2評価テストはホストnixpkgsと共有固定HM sourceで`true`。ビルド・実機適用・consumer移行は未実施。
+この文書更新ではテストを参照しただけで、評価・ビルド・実機適用・consumer移行は行っていない。

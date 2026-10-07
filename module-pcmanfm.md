@@ -46,17 +46,19 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.pcmanfm.ver
 
 `xdg-open /home/alice`や`xdg-mime query default inode/directory`でassociationを確認できます。
 
+移行元（`.dotfiles` `68c1ab04de84`）の保存先差は[userDirs](module-userDirs)で扱います。attodeskは`modules.userDirs.dataDirectory = "/mnt/hdd1";`、attolapは未指定でHMの`home.homeDirectory`に追従します。個別pathや`createDirectories`は標準HM `xdg.userDirs`で通常変更でき、storage mountはconsumerが管理します。
+
 ## 設定の注意
 
 - これはPCManFM（`pkgs.pcmanfm`）で、PCManFM-Qtではありません。
 - 既存の同名desktop entry、icon、mime設定との衝突を移行前に確認してください。共有設定は全HMユーザーへ適用します。
 - GVFS、udisks、mount権限等はこのmodule単独では設定しません。共有HyprlandはGVFSを有効化しますが、外部deviceやnetwork利用の条件はconsumerで確認してください。
 - packageは標準`programs.pcmanfm.package`ではなく`home.packages`への直接追加です。別packageの導入だけではdesktop entryの実行先は変わりません。
-- 既定applicationのリストは通常代入でmergeされ得ます。完全置換したい場合は対象標準optionへ`lib.mkForce`を指定してください。
+- MIME既定はリスト全体が`mkDefault`です。例えば`home-manager.users.alice.xdg.mimeApps.defaultApplications."inode/directory" = [ "thunar.desktop" ];`という通常代入で置換でき、共有のPCManFM entryは連結されません。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/home.nix): icon生成、desktop entry置換、MIME設定。
 - [pcmanfm.desktop](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/pcmanfm.desktop): entryテンプレート。
-- [tests/pcmanfm-user-dirs.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pcmanfm-user-dirs.nix): MIME、Exec、icon derivation、userDirsからの独立、activationを評価。mount等の実機動作は別途確認します。
+- [tests/pcmanfm-user-dirs.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pcmanfm-user-dirs.nix): MIMEリストの通常置換、Exec、icon derivation、userDirsからの独立・ユーザー別path、activationを評価。mount等の実機動作は別途確認します。

@@ -23,16 +23,19 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
 ## 設定項目
 
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://immich-server:2283`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
 全optionは`modules.public-services."<FQDN>".immich`以下です。`modules.immich.enable`というglobal aliasはありません。
 
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `deploy` | bool | `true` | ローカル配備。`false`ならremote登録だけ |
+| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `backendUrl` | nonEmptyStr | `"http://immich-server:2283"` | 有効な登録時にHTTP(S) URL検査。remoteでは到達可能な接続先を明示 |
-| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。`library/postgres/redis/model-cache`のroot |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。DB credential等のruntime env |
+| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
+| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。`library/postgres/redis/model-cache`のroot |
+| `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。DB credential等のruntime env |
 
 型・path検査は値を指定すれば無効時にも適用されます。ローカルでは標準OCI既定値を上書きしても、`dataDir`と`environmentFile`は引き続き必要です。remote登録ではどちらも要求せず、local unit・依存を生成しません。
 
@@ -49,6 +52,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 ```nix
 { ... }:
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -58,6 +62,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
   modules.public-services."photos.example.org".immich = {
     enable = true;
+    host = "server";
     dataDir = "/srv/immich";
     environmentFile = "/run/secrets/immich.env";
   };
@@ -68,13 +73,13 @@ runtime envは利用側で配置し、使用imageが要求するDB名・ユー�
 
 Web公開には別途[Traefik](module-traefik)・DNS・証明書が必要です。[公開サービス](module-public-services)の設定を併用します。このmoduleだけではgatewayを有効化せず、ホストへ2283を直接publishする設定もありません。
 
-remote登録だけの例（別ホスト側で到達可能なendpointを公開済みであること）:
+配備なしの登録例（管理外backendが同じoverlayから到達できること）:
 
 ```nix
 modules.public-services."photos.example.org".immich = {
   enable = true;
+  host = "app-node";
   deploy = false;
-  backendUrl = "http://10.250.0.2:2283";
 };
 ```
 
@@ -82,7 +87,7 @@ modules.public-services."photos.example.org".immich = {
 
 - pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。存在・権限・復号・rotation後のコンテナー再起動は利用側で管理します。
 - FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
-- ローカル配備はImmich全体で1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。URLはTraefikから到達できるものにし、Docker loopbackをnative hostの接続先として使わないでください。
+- Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。
 - mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。既定directoryはroot:rootで、redisは0700、その他は0755。既存DB・libraryのownershipを確認し、移行前のバックアップとversion間のDB migrationを別途計画してください。
 - server・DB・machine-learningは同じ`environmentFile`を参照します。Valkeyは参照しません。DBには`--shm-size=128mb`を設定します。serverの`dependsOn`はDBとValkeyであり、machine-learningへの依存やアプリケーションのhealth/readiness保証ではありません。
 - 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。serverのみ`traefik` overlayにも接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。
