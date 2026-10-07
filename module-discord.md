@@ -1,6 +1,6 @@
 # discord
 
-Discordクライアントを全Home Manager（HM）ユーザーへ導入し、グラフィカルセッションで最小化起動する機能です。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+Discordクライアントを全Home Manager（HM）ユーザーへ導入し、グラフィカルセッションで最小化起動する機能です。
 
 **Scope:** HM。自動依存は[Fcitx5](module-fcitx5)。共有flake・ユーザー・HMの準備は[共通設定](Home)を参照してください。
 

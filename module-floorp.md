@@ -1,6 +1,6 @@
 # floorp
 
-Floorpブラウザーへ検索・Sync・拡張機能の共通policyを配布します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+Floorpブラウザーへ検索・Sync・拡張機能の共通policyを配布します。
 
 **Scope:** Home Manager（HM）。独自moduleの自動依存なし。共有flakeとHMの準備は[共通設定](Home)を参照してください。
 

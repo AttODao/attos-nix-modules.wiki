@@ -83,5 +83,3 @@ worker（別ホストの設定）:
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/nixos.nix)
 - [swarm.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/swarm.nix): IPv4/hostname/IPv6のURL導出・不正address拒否・LoadCredentialの評価テスト。
 - [test-swarm.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/test-swarm.py): mock Dockerによるscript・token保護・readinessのテスト。
-
-この文書更新では評価・テスト実行・実clusterの起動や移行は行っていません。

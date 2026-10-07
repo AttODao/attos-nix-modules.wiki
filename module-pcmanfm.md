@@ -1,6 +1,6 @@
 # pcmanfm
 
-PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く既定アプリ、desktop entry、アイコンを設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く既定アプリ、desktop entry、アイコンを設定します。
 
 **Scope:** HM。独自moduleの自動依存なし。[Hyprland](module-hyprland)から有効化されます。[userDirs](module-userDirs)とは独立で、単独ではXDG user directoryを作りません。HMの準備は[共通設定](Home)を参照してください。
 

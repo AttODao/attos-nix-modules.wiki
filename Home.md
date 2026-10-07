@@ -4,11 +4,7 @@ NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ペ�
 
 ## このWikiの対象
 
-2026-10-07時点の共有実装を記載しています。2026-10-05の基準commitは[f7a38da](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/commit/f7a38da)です。実装リンクは本体の`main`を指します。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・rebuildは行われません。
-
-baselineの50 moduleに7 moduleを追加し、静的importは57件です。公開APIの固定値・重複aliasを整理し、ユーザーごとの調整は標準NixOS/HMへ指定できるようにしています。
-
-- 追加ページ: [AtCoder](module-atcoder)、[code-server](module-code-server)、[Desktop theme](module-desktop-theme)、[Limine](module-limine)、[Steam](module-steam)、[Sunshine](module-sunshine)、[WireGuard client](module-wireguard-client)。
+現在の共有moduleのAPI・供給契約・運用条件を記載します。実装リンクは本体の`main`を指すため、利用側の採用revisionでも実装を確認してください。本体とWikiは別リポジトリであり、公開だけでは利用ホストのlock更新・適用は行われません。作業履歴はGit履歴を参照してください。
 
 - [本体リポジトリ](https://forgejo.attodao.cc/AttODao/attos-nix-modules)
 - [README](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
@@ -18,6 +14,8 @@ baselineの50 moduleに7 moduleを追加し、静的importは57件です。公�
 ## 導入・適用方法（共通）
 
 [導入・適用方法](getting-started)に、個別moduleによらない共通手順をまとめています。
+既存構成を移行するエージェントは、本体の[利用側dotfilesの移行手順](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/migration.md)を最初に読んでください。
+次の作業は[残作業台帳](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/inventory.md)で管理し、完了した項目は削除します。
 
 - canonical shared inputの固定・更新・lock管理、入口の一度だけのimport。
 - `common.nix` とホスト別ファイルの構成例、ホストnixpkgs・unfree・固定raw-source HMの扱い。
@@ -79,5 +77,4 @@ git push
 ```
 
 Wikiの更新先は `main` です。advertised HEADが古いmasterでもmainを明示します。
-実装変更時は、対応ページのoption・package/tag・例・注意と、このページの基準commitも更新してください。
-追加API・資産共通化の回帰評価は共有固定HMと利用側nixpkgsで全37件成功し、consumerの両NixOS/HM評価・生成設定比較も確認しました。全ホストbuild・switch・実機動作の確認とは別です。consumerの固定revisionは利用側lockを参照してください。
+実装変更時は、対応ページのoption・package/tag・例・注意を更新してください。過去の作業完了記録・成功ログをAPIリファレンスへ追加しません。

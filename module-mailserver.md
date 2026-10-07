@@ -23,7 +23,7 @@ nix-instantiate --eval --strict --json --expr '
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
 | `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
-| `deploy` | bool | `true` | `false`はremote登録のみ。localの必須入力・unitは不要 |
+| `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。localの必須入力・unitは不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gatewayでTCP allowlistを適用。直接backendへの通信は別途制限 |
 | `domains` | null または 非空文字列のlist | `null` | local必須。list自体も空不可。先頭がsystem domain |
 | `backendAddress` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必要。gatewayから到達するnative backend、portを含めない |
@@ -82,7 +82,7 @@ nix-instantiate --eval --strict --json --expr '
 
 secretの内容は例に含めない。利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare tokenを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
 
-gatewayで別ホストへ転送する登録例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)は別途設定）:
+共有moduleで管理しないメールendpointをgatewayへ登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)は別途設定）。共有管理するメールOSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。別hostであることだけを理由にfalseにしない:
 
 ```nix
 modules.public-services."mail.example.org".mailserver = {
@@ -97,8 +97,8 @@ modules.public-services."mail.example.org".mailserver = {
 
 - 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
-- 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。upstreamの移行手順、対応nixpkgs release、既存`stateVersion`を確認する。NixOSの`system.stateVersion`とは別物。
-- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。resolverを標準optionで変える場合は、この依存も整合させる。
+- 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。upstreamの移行手順、対応nixpkgs release、既存`stateVersion`を確認する。NixOSの`system.stateVersion`とは別物。
+- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。このmoduleはKnot Resolverを有効化しないため、設定例にも既存の`services.kresd`等を保持/用意する。共有`modules.dns`はdnsmasqでありkresdを作らない。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
 - optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。mapにはrelay先に対応する認証情報をsecret管理で用意する。
 - 無効時やremote時にlocal unit・保存先・secretは要求しない。ただしupstreamの静的import自体は有効/無効に関係なく存在する。
 - 秘密の同一pathでのrotation、certificate更新、backend firewall、NAT、保存先mount、権限は利用側で検証する。評価成功は配信成功や実機起動の保証ではない。
@@ -109,5 +109,3 @@ modules.public-services."mail.example.org".mailserver = {
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/nixos.nix): credential検査、native設定、state directory、relay。
 - [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): local/remote、Groupware依存、標準override、inline hash/store key拒否。
 - [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): gatewayのmail TCP転送。
-
-この文書更新ではテストを参照しただけで、評価・ビルド・実機適用・consumer移行は行っていない。

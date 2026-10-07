@@ -40,7 +40,8 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
 
 ## 設定例
 
-remote guestの登録だけを行う例です。Traefik・DNS等は別途有効化します。
+共有moduleで実体を管理しないendpointを登録する例です。Traefik・DNS等は別途有効化します。
+共有管理するguestならこの例の`deploy = false`を使わず、既定trueの同じregistryをguestとgatewayへ読み込ませます。guestのlocal必須入力も渡し、host一致で配置します。
 
 ```nix
 {
@@ -109,7 +110,7 @@ image・volume layout等は[Vaultwarden](module-vaultwarden)および各Docker�
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
 - privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。backendへ直接アクセスできる経路やUDPはconsumerで制限します。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
-- code-server / Sunshineのendpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
+- code-server / Sunshineの管理外endpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
 - TLS証明書検証の例外は現行server-dotfilesと同じくSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。Sunshineは信頼するbackendネットワークでのみ使い、private経路・backendへの直接アクセスもconsumerで制限してください。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 

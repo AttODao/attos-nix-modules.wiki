@@ -69,5 +69,3 @@ subscription YAMLを実際に用意し、秘密を含めないでください。
 - [cron](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/cron)
 - [server-dynamic.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-dynamic.nix): 入力・Docker依存・stage順序・標準environment overrideの評価テスト。
 - [test-stage-config.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/test-stage-config.py): 設定stage・既存履歴保持・入力不備時の保持を検査するテスト。
-
-この文書更新では評価・テスト実行・image pull・実機起動・consumer移行は行っていません。

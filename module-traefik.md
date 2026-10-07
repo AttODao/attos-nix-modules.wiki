@@ -85,5 +85,3 @@ virtualisation.oci-containers.containers.traefik.cmd = [
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)
 - [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): registry・TCP転送・Sunshine限定transport・通常OCI overrideの評価テスト。
 - [参照元Traefik](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/commit/492d18d88ec56135be1d9d5e9e50bd9e04d6b258/modules/features/services/traefik/nixos.nix): 固定した非秘密の旧設定。
-
-この文書更新では評価・ビルド・証明書発行・実機起動・consumer移行は行っていません。

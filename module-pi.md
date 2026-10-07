@@ -2,7 +2,7 @@
 
 Pi coding agentにcontext-mode、session連携、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHMのみ。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。現在の作業ツリーのpackageと設定を記載します。
+[共通設定](Home)の共有flake import・HM設定が前提です。
 
 ## Packageとバージョン
 

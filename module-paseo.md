@@ -27,7 +27,8 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.nodejs.vers
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | boolean | `false` | 登録時`true` |
-| `deploy` | boolean | `true` | `false`はremote登録のみ。local daemon・Pi依存を作らない |
+| `host` | null または非空文字列 | `null` | 有効時必須。実体が動くOSの`networking.hostName` |
+| `deploy` | boolean | `true` | `false`は管理外endpoint登録のみ。local daemon・Pi依存を作らない |
 | `private` | boolean | `false` | public CNAMEへの掲載可否。hostname内の有効サービスで揃える |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | localでは既存envが必要。nullは各ユーザーの`~/paseo/daemon.env` |
 
@@ -41,7 +42,7 @@ hostnameは小文字の有効なFQDNをnamespace keyに指定します。local d
 | `modules.paseo.hostname` | 空でない文字列 | なし | legacy enable時に必須 |
 | `modules.paseo.environmentFile` | null または絶対runtime path文字列 | `null` | nullはユーザーの`~/paseo/daemon.env` |
 
-公開登録で`enable=true; deploy=true;`の場合、bridgeが上記3項目を通常代入します。**逆方向のbridgeではありません**。legacy enableだけでは公開namespaceへ登録しません。両経路を別々の値で指定すると競合します。
+公開登録で`enable=true; deploy=true; host == networking.hostName`の場合、bridgeが上記3項目を通常代入します。**逆方向のbridgeではありません**。legacy enableだけでは公開namespaceへ登録しません。両経路を別々の値で指定すると競合します。
 
 pathは引用符付き文字列で指定します。store内・colon・改行・Nixパスリテラルは拒否されます。HM標準`programs.pi-coding-agent.configDir`はdaemonの`PI_CODING_AGENT_DIR`へ反映されます。調整には`systemd.user.services.paseo-daemon`を使います。
 
@@ -52,6 +53,7 @@ pathは引用符付き文字列で指定します。store内・colon・改行・
 ```nix
 { lib, ... }:
 {
+  networking.hostName = "development"; # 既存OSでは実hostnameを保持
   users.users.dev.isNormalUser = true;
   modules.home-manager.users = [ "dev" ];
   home-manager.users.dev.home.stateVersion = "25.11";
@@ -60,6 +62,7 @@ pathは引用符付き文字列で指定します。store内・colon・改行・
 
   modules.public-services."dev.example.org".paseo = {
     enable = true;
+    host = "development";
     environmentFile = "/run/secrets/paseo.env";
   };
 }
@@ -75,7 +78,7 @@ modules.paseo = {
 };
 ```
 
-gateway等でのremote登録なら`enable=true; deploy=false;`とします。local HMユーザー・env・Piはその登録には不要です。DNS/CNAMEを実際に運用する場合は[公開サービス](module-public-services)のinfrastructure設定を別途用意します。
+共有moduleで管理しないendpointの登録だけなら`enable=true; host="<所有OS>"; deploy=false;`とします。local HMユーザー・env・Piはその登録には不要です。共有管理する別OS/guestは同じregistryを読み、`deploy`を既定trueのままにします。非所有OSではhost不一致によりlocal daemonは作られません。DNS/CNAMEを実際に運用する場合は[公開サービス](module-public-services)のinfrastructure設定を別途用意します。
 
 ## 設定の注意
 

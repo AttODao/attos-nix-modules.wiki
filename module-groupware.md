@@ -24,7 +24,7 @@ nix-instantiate --eval --strict --json --expr '
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
 | `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
-| `deploy` | bool | `true` | `false`はremote登録のみ。local依存・secret・保存先は不要 |
+| `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。local依存・secret・保存先は不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP allowlist。backendへの直接アクセス制限は別途必要 |
 | `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。`collections`・`secrets/users`のroot |
@@ -88,7 +88,7 @@ secret管理でbcrypt hash、DKIM private key、Cloudflare tokenをruntimeに配
 
 local Groupwareの依存先は同じFQDN・同じ所有OSのmailserverに限る。別namespaceや別ホストを選択する独自optionはない。メール証明書は標準`mailserver.x509.useACMEHost`で選び、既定はこのFQDN（[Mailserver](module-mailserver)参照）。
 
-Traefik gatewayにremote HTTP backendだけを登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)設定は別途必要）:
+共有moduleで管理しないHTTP endpointをTraefik gatewayに登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)設定は別途必要）。共有管理するGroupware OSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。非所有OSではhost不一致で実体が作られない:
 
 ```nix
 modules.public-services."webmail.example.org".groupware = {
@@ -120,5 +120,3 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 - [radicale-users.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/radicale-users.py): runtime bcrypt検査・atomic auth生成。
 - [test-radicale-users.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/test-radicale-users.py): file mode・group・不正入力時の既存auth保持。
 - [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): 同一namespaceの依存・不正target、local/remote、保存先・unit評価。
-
-この文書更新ではテストを参照しただけで、評価・ビルド・実機適用・consumer移行は行っていない。

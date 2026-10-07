@@ -70,5 +70,3 @@ services.gitea-actions-runner.instances.forgejo = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/nixos.nix)
 - [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): registry導出・標準name/url override・state bindの評価テスト。
-
-この文書更新では評価・ビルド・実機起動・登録stateの移行は行っていません。

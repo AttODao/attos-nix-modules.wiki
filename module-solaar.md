@@ -1,6 +1,6 @@
 # solaar
 
-Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton ruleを設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton ruleを設定します。
 
 **Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)。KandoをHM側へ同梱します。Hyprland向けwindow ruleも追加しますが、[Hyprland](module-hyprland)そのものは自動有効化しません。導入基盤は[共通設定](Home)を参照してください。
 

@@ -1,6 +1,6 @@
 # noctalia
 
-Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest paletteと任意の画面録画機能を配布します。共有moduleの現在の作業ツリーを記述しています（未公開の変更を含み、リンク先に反映済みとは限りません）。
+Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest paletteと任意の画面録画機能を配布します。
 
 **Scope:** Home Manager（HM）＋条件付きNixOS recorder設定。独自moduleの自動依存なし。[Hyprland](module-hyprland)・[Solaar](module-solaar)から有効化されます。共有flake・HMの準備は[共通設定](Home)を参照してください。
 

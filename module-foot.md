@@ -1,6 +1,6 @@
 # foot
 
-WaylandターミナルFootとFoot serverを全Home Manager（HM）ユーザーに設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+WaylandターミナルFootとFoot serverを全Home Manager（HM）ユーザーに設定します。
 
 **Scope:** HM。自動依存は[Fonts](module-fonts)（NixOS + HM）。[Hyprland](module-hyprland)からも有効化されます。導入基盤は[共通設定](Home)を参照してください。
 

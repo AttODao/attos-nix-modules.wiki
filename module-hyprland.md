@@ -1,6 +1,6 @@
 # hyprland
 
-HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・ターミナル・ファイル管理をまとめて設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・ターミナル・ファイル管理をまとめて設定します。
 
 **Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[PCManFM](module-pcmanfm)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。flake・HMの前提は[共通設定](Home)を参照してください。
 

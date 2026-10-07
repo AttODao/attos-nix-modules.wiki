@@ -2,7 +2,7 @@
 
 OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユーザーへ導入し、systemd user serviceで起動します。scopeはNixOS + HM。別moduleの自動依存はありません。サーバーを構築する[opencloud](module-opencloud)とは別機能です。
 
-[共通設定](Home)の共有flake import・HMユーザー設定が前提です。現在の作業ツリーを記載しています。
+[共通設定](Home)の共有flake import・HMユーザー設定が前提です。
 
 ## Packageとバージョン
 

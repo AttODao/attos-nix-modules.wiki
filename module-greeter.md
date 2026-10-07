@@ -1,6 +1,6 @@
 # greeter
 
-Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWSM管理セッションへ接続します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWSM管理セッションへ接続します。
 
 **Scope:** NixOS。自動依存は[Hyprland](module-hyprland)とその依存一式。Hyprland単独ではgreeterは有効になりません。HMユーザーとflakeの準備は[共通設定](Home)を参照してください。
 

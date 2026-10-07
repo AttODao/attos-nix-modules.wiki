@@ -2,7 +2,7 @@
 
 Pandora Launcherと、GitHub releaseのMinecraft mod管理CLI `pandoragh`を全Home Manager（HM）ユーザーへ導入します。scopeはHMのみ。自動有効化する依存moduleはありません。
 
-[共通設定](Home)の共有flake import・HMユーザー設定が前提です。現在の作業ツリーに基づきます。
+[共通設定](Home)の共有flake import・HMユーザー設定が前提です。
 
 ## Packageとバージョン
 

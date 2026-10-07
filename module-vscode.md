@@ -2,7 +2,7 @@
 
 VS Codeを全Home Manager（HM）ユーザーへ有効化し、共通keybindingを設定します。scopeはHMのみ。自動有効化する依存moduleはありません。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。現在の作業ツリーを記載しています。
+[共通設定](Home)の共有flake import・HM設定が前提です。
 
 ## Packageとバージョン
 

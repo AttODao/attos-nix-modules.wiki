@@ -2,7 +2,7 @@
 
 PipeWireのALSA / PulseAudio互換音声とrtkitを有効化するNixOS専用moduleです。HM設定はありません。[pipeasio](module-pipeasio)から自動有効化されます。
 
-[共通設定](Home)の共有flake importが前提です。共有moduleの現在の作業ツリーを記載しています（未公開の変更を含み、リンク先に反映済みとは限りません）。
+[共通設定](Home)の共有flake importが前提です。
 
 ## Packageとバージョン
 

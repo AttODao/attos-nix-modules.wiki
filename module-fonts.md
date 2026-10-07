@@ -1,6 +1,6 @@
 # fonts
 
-日本語Noto CJKフォントとInconsolata Nerd Fontをシステム・ユーザー環境に導入し、fontconfigの既定fontを揃えます。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+日本語Noto CJKフォントとInconsolata Nerd Fontをシステム・ユーザー環境に導入し、fontconfigの既定fontを揃えます。
 
 **Scope:** NixOS + Home Manager（HM）。自動依存なし。[Foot](module-foot)から自動有効化されます。HMの準備は[共通設定](Home)を参照してください。
 

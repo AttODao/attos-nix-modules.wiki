@@ -2,7 +2,7 @@
 
 Open-Deck Desktopの固定AppImageをHome Manager（HM）の全ユーザーへ導入します。scopeはHMとNixOSのAppImageサポートです。独自の依存moduleはなく、`programs.appimage.enable`を自動有効化します。
 
-[共通設定](Home)の共有flake import・HMユーザー設定が前提です。以下は現在の作業ツリーの実装に基づきます。
+[共通設定](Home)の共有flake import・HMユーザー設定が前提です。
 
 ## Packageとバージョン
 

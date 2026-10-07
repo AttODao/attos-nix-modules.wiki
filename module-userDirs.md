@@ -1,6 +1,6 @@
 # userDirs
 
-XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存先から導出し、activationでdirectoryを作成します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存先から導出し、activationでdirectoryを作成します。
 
 **Scope:** Home Manager（HM）。独自moduleの自動依存なし。[Hyprland](module-hyprland)から自動有効化されます。[PCManFM](module-pcmanfm)とは独立した機能です。共有flake・HMの準備は[共通設定](Home)を参照してください。
 

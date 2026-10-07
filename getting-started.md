@@ -3,6 +3,7 @@
 個別moduleの説明ではなく、共有設定を利用ホストへ導入・移行する手順です。
 共有側は機能設定・依存・Home Manager（HM）の組み込み・package引数を担当し、利用側はhardware・ユーザー・秘密・永続データを所有します。
 [README](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)にも要点を記載しています。
+既存構成を移行するエージェントは、本体の[利用側dotfilesの移行手順](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/migration.md)を先に読み、現地checkout・全構成・秘密/永続データ・既存guest・remote復旧経路を確認してください。未完了項目は[残作業台帳](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/inventory.md)へ集約し、完了した履歴はGit履歴/PR等へ残します。
 
 ## 1. inputと入口
 
@@ -18,19 +19,19 @@
   };
 
   outputs = { nixpkgs, shared, ... }: {
-    nixosConfigurations.attodesk = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.node-a = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      modules = [ shared.nixosModules.default ./common.nix ./attodesk.nix ];
+      modules = [ shared.nixosModules.default ./common.nix ./node-a.nix ];
     };
-    nixosConfigurations.attolap = nixpkgs.lib.nixosSystem {
+    nixosConfigurations.node-b = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      modules = [ shared.nixosModules.default ./common.nix ./attolap.nix ];
+      modules = [ shared.nixosModules.default ./common.nix ./node-b.nix ];
     };
   };
 }
 ```
 
-これは構成の分け方の例です。`common.nix` に共通選択、rootの `attodesk.nix` / `attolap.nix` にホスト固有の選択・設定を置き、各ホストから既存のhardware configurationをimportします。disk・boot・GPU・network設定は省略せず保持してください。
+これは構成の分け方の例です。`common.nix` に共通選択、rootの `node-a.nix` / `node-b.nix` にホスト固有の選択・設定を置き、各ホストから既存のhardware configurationをimportします。disk・boot・GPU・network設定は省略せず保持してください。
 
 入口は各NixOS構成で一度だけimportします。`nixos.default` は `nixosModules.default` の別名です。
 個別module import、feature resolver、手動のHM module import、standalone HM出力は必要ありません。
@@ -134,7 +135,7 @@ source取得・実体化が必要な評価だけ `--read-write-mode` を追加�
 評価成功はbuild成功を、build成功はboot・PAM・desktop・user service・外部機器の正常動作を保証しません。
 
 生成設定を比較し、バックアップ・前のgeneration・復旧経路を確保した後、利用者が実機適用を判断します。
-以下は実機を変更するコマンドで、このドキュメント作業では実行していません。
+以下は実機を変更するコマンドです。明示的な許可と復旧経路を確保してから実行します。
 
 ```sh
 sudo nixos-rebuild switch --flake .#HOST

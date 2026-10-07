@@ -1,6 +1,6 @@
 # login-pin
 
-固定ユーザー`attodao`のgreetdとTTY loginに、6桁PINによる追加のPAM認証経路を設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+固定ユーザー`attodao`のgreetdとTTY loginに、6桁PINによる追加のPAM認証経路を設定します。
 
 **Scope:** NixOSのみ。独自moduleの自動依存なし。HMユーザーの登録は不要です。共有flakeのimportは[共通設定](Home)、ログイン画面は[Greeter](module-greeter)を参照してください。
 

@@ -1,6 +1,6 @@
 # linux-wallpaperengine
 
-Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動するuser serviceを設定します。現在の作業ツリーを記述しています（moduleはgit HEADにも存在）。
+Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動するuser serviceを設定します。
 
 **Scope:** Home Manager（HM）。独自moduleの自動依存なし。Steamの有効化、Wallpaper Engineの入手とassets配置はconsumerの責任です。共有flake・HMの準備は[共通設定](Home)を参照してください。
 

@@ -2,7 +2,7 @@
 
 Wine / ProtonのASIO音声をPipeWireへ接続するPipeASIOと管理GUIを導入し、既存Steam Proton prefixへの登録をHome Manager（HM）activationで行います。scopeはNixOS + HM。[pipewire](module-pipewire)を自動有効化します。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。現在の作業ツリーを記載しています。
+[共通設定](Home)の共有flake import・HM設定が前提です。
 
 ## Packageとバージョン
 
