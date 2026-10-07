@@ -17,17 +17,20 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.docker.vers
 
 ## 設定項目
 
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://searxng:8080`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
 namespaceは`modules.public-services."<FQDN>".searxng`です。globalな`modules.searxng.enable`はありません。
 
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | hostname登録を有効化 |
-| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
-| `deploy` | `bool` | `true` | `enable && deploy`でlocal配置、`false`ならremote登録のみ |
+| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | `bool` | `false` | 公開CNAME除外・Traefik allowlist |
+| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。runtimeの`SEARXNG_SECRET`を供給 |
 
-local必須値は`enable && deploy`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
+local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
 
 関連する標準optionは`virtualisation.oci-containers.containers.searxng.{image,environment,environmentFiles,volumes,extraOptions}`と`systemd.services.docker-searxng`。container environmentの既定値は以下です（いずれも`mkDefault`）。
 
@@ -36,7 +39,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
 - `SEARXNG_BIND_ADDRESS = "0.0.0.0"`、`SEARXNG_PORT = "8080"`
 - `SEARXNG_LIMITER = "false"`、`SEARXNG_SETTINGS_PATH = "/etc/searxng/settings.yml"`
 
-独自の`settings` optionはありません。生成YAMLそのものを置き換える場合、通常優先度で設定された標準`volumes`等とのmergeを確認し、必要に応じて`lib.mkForce`で差し替えます。
+独自の`settings` optionはありません。生成YAMLそのものを置き換える場合は標準`volumes`を通常代入します。OCIの各既定値（list・`autoRemoveOnStop`を含む）はフィールドごとの`mkDefault`で、listは置換されます。必要な依存enable・unit順序/mount要件は保持します。
 
 ## 設定例
 
@@ -44,6 +47,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
 
 ```nix
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -52,7 +56,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
   };
   modules.public-services."search.example.org".searxng = {
     enable = true;
-    host = "attofort";
+    host = "server";
     private = true;
     environmentFile = "/run/secrets/searxng.env";
   };
@@ -61,21 +65,21 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
 
 `/run/secrets/searxng.env`には安全に生成した`SEARXNG_SECRET`を実行前に配置します。秘密はNix文字列や`writeText`に入れません。公開には別途[Traefik](module-traefik)の設定が必要で、上例のprivate routeには`modules.traefik.privateNetworks`の非空allowlistが必要です。
 
-remote検索サーバーをgatewayやOpen WebUIに登録する例:
+別hostの検索サービスを配備なしで登録する例（同じoverlay内のbackendへの到達性が必要）:
 
 ```nix
 modules.public-services."search.example.org".searxng = {
   enable = true;
-  host = "attofort";
+  host = "app-node";
   deploy = false;
 };
 ```
 
-remote登録はlocal container・Swarm依存・env要求を作りません。Open WebUIは有効なSearXNG登録がちょうど1件の場合に内部HTTP upstreamへ`/search`を付けて使用します。
+別hostの登録はlocal container・Swarm依存・env要求を作りません。local Open WebUIは有効なSearXNG登録を必要とし、検索URLは固定の`http://searxng:8080/search`です。登録だけでは検索containerやネットワーク経路を用意しません。
 
 ## 設定の注意
 
-- local配置は1件まで（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。hostnameは小文字の有効なFQDNとし、visibility・同一HTTP route・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は各所有hostで1件まで。hostnameは小文字の有効なFQDNとし、visibility・同一HTTP backend・aliasの制約は[公開サービス](module-public-services)に従います。
 - YAMLはstore内へ生成しread-only mountします。秘密を含めず、`server.secret_key`のplaceholderはruntimeの`SEARXNG_SECRET`で置換する前提です。env未供給でも評価だけでは内容不足を検出できません。
 - YAMLの既定はinstance名`AttODao Search`、debug無効、safe search 1、autocomplete空、言語`all`、出力`html`・`json`、image proxy有効、limiter無効です。Torを用意しないため`ahmia`・`torch` engineを除外します。JSON検索はOpen WebUI連携にも必要です。
 - limiterが既定無効なので、internetへ公開する場合はproxy側のアクセス制御・rate limitも検討してください。`private`はTraefikの制限であり、container直通経路を防ぐfirewallではありません。
@@ -87,7 +91,7 @@ remote登録はlocal container・Swarm依存・env要求を作りません。Ope
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/searxng/default.nix): option・YAML生成・OCI・unit設定。
 - [public-services/lib.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): local/remote選択・runtime path型。
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image、env、YAML restart trigger、remote検索連携と標準option上書きの評価。
+- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image、env、YAML restart trigger、別hostの検索登録・固定検索経路と標準option上書きの評価。
 - [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): gatewayのprivate route・CNAME・重複制約。
 
 評価手順は[共通設定](Home)参照。評価成功はimageのbuildや実検索・proxy到達性を保証しません。

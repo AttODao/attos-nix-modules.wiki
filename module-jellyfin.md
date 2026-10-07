@@ -18,22 +18,25 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.docker.vers
 
 ## 設定項目
 
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://jellyfin:8096`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
 すべて`modules.public-services."<FQDN>".jellyfin`に指定します。`modules.jellyfin.enable`というglobal optionはありません。
 
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | hostnameへの登録 |
-| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
-| `deploy` | `bool` | `true` | `enable && deploy`でlocal配置、`false`ならremote登録のみ |
+| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | `bool` | `false` | 公開CNAMEから除外・Traefik allowlist |
+| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`cache/config/fonts/music/video`を含むroot |
 | `mediaDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。YouTube・Twitchを含むytdl-sub media root |
 
-local必須値は`enable && deploy`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。実ファイル・mount・権限は実行時に利用側が用意します。
+local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。実ファイル・mount・権限は実行時に利用側が用意します。
 
 依存の`modules.ytdl-sub`ではlocal有効化時に`dataDir`・`cookieFile`・`subscriptionFiles.youtube`・`subscriptionFiles.twitch`・`uid`・`gid`も必須です。これらはJellyfinの`mediaDir`から自動導出されません。型・運用は[ytdl-sub](module-ytdl-sub)参照。
 
-関連する標準optionは`virtualisation.oci-containers.containers.jellyfin.{image,user,environment,volumes,extraOptions}`、`systemd.services.docker-jellyfin`、`virtualisation.docker`です。container userは既定`"0:0"`、envは`TZ = "Asia/Tokyo"`と`JELLYFIN_PublishedServerUrl = "https://<FQDN>"`。GPUのdevice mapping・driver・unfree policyはconsumer側で指定します。
+関連する標準optionは`virtualisation.oci-containers.containers.jellyfin.{image,user,environment,volumes,networks,extraOptions,autoRemoveOnStop}`、`systemd.services.docker-jellyfin`、`virtualisation.docker`です。OCIの各既定値はフィールドごとの`mkDefault`で、通常代入でscalar/listを置換できます。必要な依存enable・unit順序/mount要件は保持します。container userは既定`"0:0"`、envは`TZ = "Asia/Tokyo"`と`JELLYFIN_PublishedServerUrl = "https://<FQDN>"`。GPUのdevice mapping・driver・unfree policyはconsumer側で指定します。
 
 ## 設定例
 
@@ -41,6 +44,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
 
 ```nix
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -49,7 +53,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
   };
   modules.public-services."media.example.org".jellyfin = {
     enable = true;
-    host = "attofort";
+    host = "server";
     dataDir = "/srv/jellyfin";
     mediaDir = "/srv/downloads";
   };
@@ -57,8 +61,8 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
     dataDir = "/srv/downloads";
     cookieFile = "/run/secrets/download-cookies.txt";
     subscriptionFiles = {
-      youtube = "/srv/subscriptions/youtube.yaml";
-      twitch = "/srv/subscriptions/twitch.yaml";
+      youtube = ./subscriptions/youtube.yaml;
+      twitch = ./subscriptions/twitch.yaml;
     };
     uid = 1100;
     gid = 1101;
@@ -66,21 +70,21 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
 }
 ```
 
-subscription YAMLはconsumerが用意する有効な非秘密設定です。cookieはruntimeに配置します。上例は依存enableの重複指定をしません。外部HTTPS公開には別途[Traefik](module-traefik)・DNS/CNAME設定が必要です。
+subscription YAMLはconsumerが用意する有効な非秘密のNix path入力で、storeへ入ります。cookieは引用符付きruntime pathに配置します。上例は依存enableの重複指定をしません。外部HTTPS公開には別途[Traefik](module-traefik)・DNS/CNAME設定が必要です。
 
 別ホストの登録だけならytdl-subや保存先は要求されません:
 
 ```nix
 modules.public-services."media.example.org".jellyfin = {
   enable = true;
-  host = "attofort";
+  host = "app-node";
   deploy = false;
 };
 ```
 
 ## 設定の注意
 
-- local配置は1件まで（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。小文字FQDN、visibility統一・HTTP route重複・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は各所有hostで1件まで。小文字FQDN、visibility統一・HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
 - `dataDir`とその`cache/config/fonts/music/video`をroot所有0755で作成します。既存データを宣言的に置き換えません。storage mount・backup・ownershipはconsumerが確認します。
 - mountは`config → /config`、`cache → /cache`、`music → /music`（read-write）、`video → /video`（read-only）、`fonts → /usr/local/share/fonts/custom`（read-only）、`mediaDir → /ytdl-sub`（read-only）です。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
 - Jellyfinはytdl-subを自動有効化します。ytdl-subは3時間ごとminute 15、run-on-startなしで、設定だけをstageしmedia・download履歴を削除しません。cookieのatomic交換後は旧bind mount inodeを避けるcontainer restartが必要です。

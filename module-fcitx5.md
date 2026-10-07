@@ -23,7 +23,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 標準HM optionは`home-manager.users.<user>`以下です。
 
 - `i18n.inputMethod.enable = true`、`type = "fcitx5"`、`fcitx5.waylandFrontend = true`。
-- `fcitx5.addons`、`fcitx5.settings.globalOptions`、`fcitx5.settings.inputMethod`で入力設定を調整。
+- `fcitx5.waylandFrontend`、global hotkeyとinput-method設定の各葉は`mkDefault`で、標準HM optionへの通常代入で調整できます。必須のenable/type/addonsは通常優先度のままです。
 - グループは`Default`、レイアウト`us`、既定IMは`skk`。次に`keyboard-us`を登録。`Hotkey/AltTriggerKeys`の`0`は空文字。
 - `xdg.configHome`を保存先の基準に使用。
 - `systemd.user.services.fcitx5-daemon.Service.ExitType = "cgroup"`。
@@ -33,14 +33,12 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 [共通設定](Home)に従い共有moduleをimport済みのNixOS設定です。
 
 ```nix
-{ lib, ... }:
 {
   users.users.alice.isNormalUser = true;
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice = {
     home.stateVersion = "25.11"; # 既存値を保持
-    i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0"."Default Layout" =
-      lib.mkForce "jp";
+    i18n.inputMethod.fcitx5.settings.inputMethod."Groups/0"."Default Layout" = "jp";
   };
   modules.fcitx5.enable = true;
 }
@@ -59,4 +57,4 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/home.nix): 入力設定、実ファイル配置、再起動・autostart対策。
-- [tests/fcitx5.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/fcitx5.nix): addons、設定、保存先変更、service、activationを評価。
+- [tests/fcitx5.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/fcitx5.nix): addons、通常代入によるhotkey/入力設定変更、保存先、service、activationを評価。入力・GUI再起動の実機動作は未検証です。

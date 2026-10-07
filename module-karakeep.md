@@ -1,6 +1,6 @@
 # karakeep
 
-Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・全文検索・アーカイブを提供するNixOS専用moduleです。既存保存先・コンテナー用UID/GID・私設bridgeのnetwork値を利用側から受け取ります。ローカルでは[Docker](module-docker)・[Swarm](module-swarm)を自動有効化し、`attopkgs.karakeep-monolith`の静的binaryとホストのCJK fontをmountします。Home Manager設定はありません。
+Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・全文検索・アーカイブを提供するNixOS専用moduleです。既存保存先・コンテナー用UID/GIDを利用側から受け取ります。私設bridgeのアドレスは実装内で固定します。ローカルでは[Docker](module-docker)・[Swarm](module-swarm)を自動有効化し、`attopkgs.karakeep-monolith`の静的binaryとホストのCJK fontをmountします。Home Manager設定はありません。
 
 共有importは[共通設定](Home)、公開名・gatewayの規約は[公開サービス](module-public-services)を参照してください。
 
@@ -26,20 +26,23 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 
 ## 設定項目
 
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://karakeep:3000`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
 すべて`modules.public-services."<FQDN>".karakeep`以下に指定します。`modules.karakeep.enable`というglobal aliasはありません。
 
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
-| `deploy` | bool | `true` | ローカル配備。`false`はremote登録のみ |
+| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外、Traefik allowlist制限 |
+| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`data/`・`meilisearch/`を含むroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。Karakeep・Meilisearch共用env。secret・任意の推論/embedding設定 |
 | `dataUid` | null またはunsigned int（0以上） | `null` | ローカル必須。dataとMeilisearch directoryのowner |
 | `dataGid` | null またはunsigned int（0以上） | `null` | ローカル必須。上記directoryのgroup |
 
-ローカル必須値は`enable && deploy`の設定評価時に要求され、無効・remote時には要求されません。指定した値の型・path検査は無効時にも適用されます。network値は非空文字列型で、CIDR/IPの整合やIP包含をNix側で検証するものではありません。
+ローカル必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効・remote時には要求されません。指定した値の型・path検査は無効時にも適用されます。私設bridgeは`172.20.0.0/24`・gateway `172.20.0.1`、Chromeは`172.20.0.3`です。LAN/VPN/他のDocker networkとの衝突は利用側で確認します。
 
 関連する標準NixOS option:
 
@@ -54,6 +57,7 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 ```nix
 { ... }:
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -63,7 +67,7 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 
   modules.public-services."keep.example.org".karakeep = {
     enable = true;
-    host = "attofort";
+    host = "server";
     dataDir = "/srv/karakeep";
     environmentFile = "/run/secrets/karakeep.env";
     dataUid = 1000; # image内user/既存データに合わせる
@@ -76,12 +80,12 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 
 Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayは有効化されず、ホストへ3000を直接publishする設定もありません。
 
-remote登録だけなら保存先・secretは不要です。
+配備なしの登録だけなら保存先・secret・UID/GIDは不要です。内部backendへのoverlay経路は別途必要です。
 
 ```nix
 modules.public-services."keep.example.org".karakeep = {
   enable = true;
-  host = "attofort";
+  host = "app-node";
   deploy = false;
 };
 ```
@@ -89,10 +93,10 @@ modules.public-services."keep.example.org".karakeep = {
 ## 設定の注意
 
 - runtime pathは引用符付き絶対文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否します。復号・存在・権限・rotation後の再起動は利用側で管理します。unitの`RequiresMountsFor`は保存rootのみで、secret生成完了を保証しません。
-- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP routeは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
-- ローカルはKarakeep全体で1件まで、remote登録は追加できます（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker/Swarm依存を生成しません。OCI HTTP upstreamは公開サービス共通の内部固定値を使います。Docker loopbackとホストloopbackを混同しないでください。
+- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
+- Karakeepのローカル配備は各所有hostで1件まで、remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker/Swarm依存を生成しません。
 - 保存先は`${dataDir}/data:/data`と`${dataDir}/meilisearch:/meili_data`。rootは0755/root:root、子directoryは0755/`dataUid:dataGid`です。これらの数値はコンテナーの実行userを自動変更するoptionではありません。imageのuserまたは標準OCI `user`と合わせ、既存データ・バックアップを確認してください。
-- Chromeには固定内部IPを渡し、KarakeepはそのDevToolsへ接続します。これらの内部network値は公開APIではなく実装側の固定値です。
+- Chromeには`--ip=172.20.0.3`を渡し、Karakeepは`http://172.20.0.3:9222`でDevToolsへ接続します。DevToolsはDNS名のHost headerを拒否するため固定IPを使用します。既存bridgeのsubnet/gatewayは再構成しません。既存networkの移行は利用側の別作業です。
 - bridgeはcreate-onlyで、各コンテナー起動前にもinspectし、prune後の欠落を補います。Karakeepのみ`traefik` overlayにも接続し、Meilisearch/Chromeは私設bridgeのみです。ChromeのDevTools portを外部公開しないでください。
 - `NEXTAUTH_URL`はFQDNからHTTPS URLへ導出、`MONOLITH_FRAGMENT_NAVIGATION_PREFIX`は同URLの`/api/assets/`。full-page archive・WAL・rate limitingを有効化、Monolith timeoutは300秒、crawler job timeoutは900秒、LOG_LEVELは`notice`です。標準OCI environmentで調整できます。
 - `:release`は未固定ですが`:latest`ではないため、共有Dockerのlatest向けactivation再起動の対象ではありません。image更新・rollbackは利用側で管理します。restart policyは3件とも`unless-stopped`、`autoRemoveOnStop = false`。

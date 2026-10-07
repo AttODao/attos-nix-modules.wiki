@@ -22,15 +22,13 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | --- | --- | --- |
 | `enable` | bool、false | Incus有効化 |
 | `stateDir` | null / runtime絶対path文字列、null | containersが非空なら必須。image source stamp保存先 |
-| `initializePool` | null / 非空文字列、null | preseed指定時必須。preseedのstorage_poolsにあるpool名 |
 | `containers` | instance名をキーにしたattrs、`{}` | create-only instance定義 |
-| `containers.<name>.alias` | 非空文字列、既定なし | local image alias、remote参照ではない |
 | `containers.<name>.metadata` | Nix path、既定なし | metadata archive、または `tarball/*.tar.xz` を含むimage output |
 | `containers.<name>.rootfs` | Nix path、既定なし | rootfs archive、または1つの `*.squashfs` を含むimage output |
 | `containers.<name>.launchConfig` | JSON値のattrs、既定なし | native Incus launch stdin設定。profiles/config/devices等 |
 | `containers.<name>.managedDeviceNames` | 非空文字列のlist、`[]` | launchConfig.devices内のdeviceを継続upsertするopt-in list |
 
-bootstrapは標準 `virtualisation.incus.preseed`。権限・pool/device・network等はconsumerの設定です。`networking.nftables.enable` は共有既定true。
+bootstrapは標準`virtualisation.incus.preseed`です。指定時は`storage_pools`に名前付きpoolが正確に1件必要で、存在判定にその名前を使います。空・複数・名前のないpoolはfail closed、preseed=nullならguardを作りません。image aliasは現行sourceと同じ`server-dotfiles-${name}`へ固定します。権限・pool/device・network等はconsumerの設定です。`networking.nftables.enable` は共有既定true。
 
 ## 設定例
 
@@ -40,7 +38,6 @@ bootstrapは標準 `virtualisation.incus.preseed`。権限・pool/device・netwo
 {
   modules.incus = {
     enable = true;
-    initializePool = "default";
   };
   virtualisation.incus.preseed = {
     storage_pools = [ { name = "default"; driver = "dir"; } ];
@@ -56,7 +53,6 @@ bootstrapは標準 `virtualisation.incus.preseed`。権限・pool/device・netwo
     enable = true;
     stateDir = "/srv/incus-provision";
     containers.devcon = {
-      alias = "devcon-image";
       metadata = ./images/devcon-metadata.tar.xz;
       rootfs = ./images/devcon-rootfs.squashfs;
       launchConfig = {

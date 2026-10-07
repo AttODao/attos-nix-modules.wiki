@@ -6,14 +6,14 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 
 ## Packageとバージョン
 
-- NixOS標準の`programs.solaar`と、HMの`pkgs.solaar`・`pkgs.kando`を使用。Noctalia commandはHMの`programs.noctalia.package`を参照します。
+- NixOS標準の`programs.solaar.package`をHMへの導入とserviceの実行先にも使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
 - すべて利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
 - 同梱`config.yaml`先頭の`1.1.19`は移行元の設定ファイルに記録された値です。実行packageのversion固定ではありません。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
 
 ```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.solaar.version'
+nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.solaar.package.version'
 nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.kando.version'
 nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.programs.noctalia.package.version'
 ```
@@ -29,7 +29,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - NixOS: `programs.solaar.enable = true`。標準moduleが`hardware.logitech.wireless.enable`を有効化。NixOS標準の`programs.solaar.userService.enable`は共有設定で有効化しません。
 - HM: `home.packages`へSolaar/Kando追加。
 - HM: `systemd.user.services.solaar`は`solaar -w hide`、`kando`はKando本体を起動。両方`After`・`WantedBy`は`graphical-session.target`、`Restart = "on-failure"`。
-- HM: `xdg.configFile."solaar/config.yaml"`と`"solaar/rules.yaml"`を配布。
+- HM: `xdg.configFile."solaar/config.yaml".source`と`"solaar/rules.yaml".text`は`mkDefault`。標準HMのsource/textで通常置換できます（rulesの生成sourceもHM側の既定値）。
 - HM: `wayland.windowManager.hyprland.settings.window_rule`へKando Menuをfloat/pin、位置0 0・サイズ100% 100%、border/roundingなし、animation/blurなし、opaqueのruleを追加。
 - HM: `programs.noctalia.enable`がtrueであることをassertします。
 
@@ -62,14 +62,15 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 自分のdevice設定へ置換する場合は、利用側に用意した非秘密の設定ファイルを標準HM optionで指定します。
 
 ```nix
-{ lib, ... }:
 {
-  home-manager.users.alice.xdg.configFile."solaar/config.yaml".source =
-    lib.mkForce ./my-solaar-config.yaml;
+  home-manager.users.alice.xdg.configFile = {
+    "solaar/config.yaml".source = ./my-solaar-config.yaml;
+    "solaar/rules.yaml".source = ./my-solaar-rules.yaml;
+  };
 }
 ```
 
-Kando menuはアプリ側で準備してください。`systemctl --user status solaar.service kando.service`で起動を確認します。
+確認した移行元（`.dotfiles` `68c1ab04de84`）ではSolaarはattodeskのみです。attolapの依存ではありません。Kando menuはアプリ側で準備してください。`systemctl --user status solaar.service kando.service`で起動を確認します。
 
 ## 設定の注意
 
@@ -86,4 +87,4 @@ Kando menuはアプリ側で準備してください。`systemctl --user status 
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): unit、絶対command pathの生成、Kando window rule。
 - [config.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。
-- [tests/solaar.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/solaar.nix): service、Noctalia/Kando command、設定、Logitech有効化を評価。deviceの実動作は別途確認します。
+- [tests/solaar.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/solaar.nix): 選択packageのHM導入・service実行先、設定source/textの通常置換、Noctalia/Kando command、Logitech有効化を評価。deviceの実動作は未検証です。

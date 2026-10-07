@@ -22,10 +22,10 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `enable` | bool、false | runner |
 | `dataDir` | null / runtime絶対path文字列、null | 有効時必須。専用の登録state directory |
 | `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`TOKEN=...` を含むnative登録env |
-| `url` | null / 非空文字列、null | 有効時必須、scheme込みForgejo URL |
-| `name` | null / 非空文字列、null | 有効時必須、runner名 |
 
-標準 `services.gitea-actions-runner.package` と `instances.forgejo` のname/url/tokenFile/labelsはmkDefault。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
+標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels`は`mkDefault`。`name`は`networking.hostName`、`url`は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
+
+runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
 ## 設定例
 
@@ -33,14 +33,28 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 
 ```nix
 {
+  networking.hostName = "builder-01";
+  # 公開登録だけ。Forgejoのlocal secretや保存先は不要。
+  modules.public-services."git.example.org".forgejo = {
+    enable = true;
+    host = "forgehost"; # Forgejo所有OSのnetworking.hostName
+    deploy = false;
+  };
   modules.forgejo-actions-runner = {
     enable = true;
     dataDir = "/srv/forgejo-runner";
     tokenFile = "/run/secrets/forgejo-runner.env";
-    url = "https://git.example.org";
-    name = "builder-01";
   };
 }
+```
+
+registryを使わず外部Forgejoへ接続する場合や、導出値を変更する場合は標準optionを指定します（`enable`・`dataDir`・`tokenFile`は引き続き必要）。
+
+```nix
+services.gitea-actions-runner.instances.forgejo = {
+  name = "external-builder";
+  url = "https://external-forge.example.org";
+};
 ```
 
 ## 設定の注意
@@ -49,9 +63,12 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 - 既存 `.runner` / `.labels` / `.token-hash` をまとめて専用dataDirへ移行してください。別runnerのstateを混ぜません。
 - static system user `gitea-runner` を使い、dataDirを `/var/lib/gitea-runner/forgejo` へbindします。親directoryのアクセスと既存file ownershipを確認します。
 - registration envがなければunitの `ConditionPathExists` で起動をskipします。
-- Docker socketを利用するjobはhost root相当の権限を持ちます。不特定のPR等、信頼できないjobをそのまま実行しないでください。
+- Dockerは通常優先度で必須依存として有効になります。Docker groupへの所属・socketアクセスはhost root相当の権限です。不特定のPR等、信頼できないjobをそのまま実行しないでください。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/nixos.nix)
+- [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): registry導出・標準name/url override・state bindの評価テスト。
+
+この文書更新では評価・ビルド・実機起動・登録stateの移行は行っていません。

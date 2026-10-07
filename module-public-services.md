@@ -1,12 +1,12 @@
 # public-services
 
-FQDNをキーに公開サービスを登録する共通APIです。物理ホスト・guestが同じ一覧をimportし、DNS・CNAME・Traefikとサービス配置をこのnamespaceから導出します。scope: NixOS（local PaseoはHM）。別のホスト台帳・resolverは作りません。
+FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local PaseoはHM）。別のホスト台帳は使いません。
 
-[対象範囲](Home)を確認してください。このページのhost APIと追加moduleは未公開の作業ツリーを記述します。
+[対象範囲](Home)を確認してください。
 
 ## Packageとバージョン
 
-このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページを参照してください。native packageは所有OSのpkgs、管理外endpointはbackend側の管理・versionに従います。
+このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のcode-server / Sunshine / remote SSHは、そのbackendホストの管理・versionに従います。
 
 ## 設定項目
 
@@ -14,122 +14,104 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 
 | 共通option | 型・既定値 | 説明 |
 | --- | --- | --- |
-| `enable` | bool、false | 登録を有効化し、所有OSでは実体・依存も有効化 |
-| `host` | null / 非空文字列、null | 有効時必須。実体が動くOSの `networking.hostName` |
-| `deploy` | bool、true | falseは管理外endpointの登録のみ。全サービスで同じ既定値 |
-| `private` | bool、false（SSHはtrue） | 公開CNAMEから除外し、gateway allowlist対象にする |
+| `enable` | bool、false | サービス登録を有効化 |
+| `host` | null / 非空文字列、null | 現行実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
+| `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ。現行の共通既定はtrue |
+| `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSHは既定true |
 
-local判定は `enable && deploy && host == networking.hostName` です。
-`host` は文字列で指定します。`"development"` / `"desktop"` はguest自身のhostnameであり、親の `"attofort"`、SSH aliasの `"devcon"`、flake出力の `"incus-development"` ではありません。
-無効時のhostはnullでも構いませんが、有効時に省略するとassertionに失敗します。未公開draftの `machine` とnull時の全マシン配備は廃止しました。
+DockerサービスのHTTP upstreamは現行server構成のcontainer名・portへ固定して導出します。`backendUrl`を公開するのはnative/guestのcode-server・Sunshine・Groupwareだけです。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
-| service固有option | 型・既定値 | 条件 |
+| このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
 | `ssh.address` | null / 非空文字列、null | 有効時必須。local DNSのaddress |
-| `ssh.user` | null / 非空文字列、null | client metadata。ユーザー作成・権限付与はしない |
-| `paseo.environmentFile` | null / runtime絶対path文字列、null | nullはユーザーの `~/paseo/daemon.env` |
-| `code-server.backendUrl` / `sunshine.backendUrl` | null / HTTP(S)文字列、null | 有効時必須。gatewayから到達できるupstream |
-| `groupware.backendUrl` | null / HTTP(S)文字列、null | Traefik gatewayが転送する場合に必須 |
-| `code-server.environmentFile` | null / runtime絶対path文字列、null | local password認証時必須。PASSWORD/HASHED_PASSWORDを供給 |
+| `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
+| `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-OCIサービスのupstreamは内部DNS名・portで固定され、公開 `backendUrl` optionはありません。URL・addressをhost名から推測する仕組みもありません。SSHのserver portは標準 `services.openssh.ports`、client portは標準SSH設定で調整します。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MineOS、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。独自global enable aliasは追加しません（既存Paseo bridgeのみ維持）。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MineOS、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他の入力はサービスページを参照してください。独自global enable aliasは追加しません。既存Paseoの互換bridgeは残しますが、統合後のconsumerでは呼び出しません。
+## 複数OSでの共通registry
 
-## 共通catalogの設定例
+物理ホスト・guestは同じnamespaceを読み込み、通常は`enable`と`host`だけで配置を決めます。
+local判定は`enable && deploy && host == networking.hostName`です。
+別ホストのrecordに`deploy = false`を付ける必要はありません。falseは管理外endpointの登録専用です。
+`host`は実体が動くOS自身のhostnameで、SSH alias、親ホスト名、flakeのimage出力名ではありません。
+保存先・runtime secret等のlocal必須値は所有OSだけで要求します。
+Groupwareの暗黙Mailserver依存も同じhostを継承します。
+
+## 設定例
+
+remote guestの登録だけを行う例です。Traefik・DNS等は別途有効化します。
 
 ```nix
-# server-dotfiles/public-services.nix: 物理ホスト・guestが同じものをimport
 {
   modules.public-services = {
-    "vault.example.org".vaultwarden = {
-      enable = true;
-      host = "attobox";
-    };
-    "search.example.org".searxng = {
-      enable = true;
-      host = "attofort";
-    };
     "code.example.org".code-server = {
       enable = true;
       host = "development";
+      deploy = false;
+      private = true;
       backendUrl = "http://10.88.0.10:4444";
     };
     "stream.example.org".sunshine = {
       enable = true;
       host = "desktop";
+      deploy = false;
+      private = true;
       backendUrl = "https://10.88.0.11:47990";
     };
-    "dev.example.org".ssh = {
+    "ssh.example.org".ssh = {
       enable = true;
       host = "development";
+      deploy = false;
       address = "10.88.0.10";
-      user = "dev";
+      user = "operator";
+    };
+    "vault.example.org".vaultwarden = {
+      enable = true;
+      host = "app-host";
+      deploy = false;
     };
   };
 }
 ```
 
-上のcode-serverをdevelopment以外のOSで評価しても実体は起動しません。別ホストの登録に `deploy = false` を付ける必要はありません。全OSで同じenable値を共有し、移動するときはhostだけを変更します。ただしデータ・鍵の移送は別作業です。
+### Dockerサービスをlocal配置する例
 
-attoboxにのみ `vaultwarden.{dataDir,environmentFile}`、attofortにのみ `searxng.environmentFile`、developmentにのみ `code-server.environmentFile` と標準 `services.code-server.{user,group,userDataDir}` を追加します。保存先・秘密・ユーザー・hardwareはcatalogの有効/無効と分離し、所有OSのconsumer設定へ残せます。Groupwareの暗黙Mailserver依存も同じhostを継承します。
-
-管理外の登録はownerを記録した上で `deploy = false` を明示します。所有OSで評価してもlocal依存・unit・必須pathは作りません。gateway/DNSに必要なendpoint値は必要です。
-
-## server-dotfilesへのdevelopment / desktop統合設計
-
-```text
-server-dotfiles/
-  flake.nix
-  public-services.nix
-  hosts/{attofort,attobox}/
-  containers/incus/
-    shared/base.nix
-    development/   # dev-dotfiles由来のOS/HM・ユーザー・保存先・runtime入力
-    desktop/       # remote-dotfiles由来のOS/HM・GPU/音声/headless差分
-```
-
-- 物理2ホストとguest2台の共通入口はserver-dotfilesの一つのflakeです。各構成は共有module入口と `public-services.nix` をimportします。ホスト別feature選択や標準 `services.<name>.enable` へ公開サービスのenableを重複させません。
-- 既存の `mkHost` / `mkIncusContainer` と標準 `lib.nixosSystem` を使い、旧guestの最終OS/HM設定を `containers/incus/<name>` に取り込みます。guest起動時に別repoをcloneする `dev-dotfiles-bootstrap` / `remote-dotfiles-bootstrap` は廃止します。
-- guest固有のnixpkgs・package inputsは統合時に勝手に更新・一本化しません。共有Home Manager供給とのrevision差は別途判断・検証します。秘密の内容、cookie、履歴、可変configは移植資産としてstoreへ入れません。
-- 同じguest設定から、稼働後のtarget用 `nixosConfigurations.development` / `.desktop` とimage用 `.incus-development` / `.incus-desktop` を生成します。image側だけ既存の `nixos/maintainers/scripts/incus/incus-container-image.nix` を追加します。
-- 既存 `packages.<system>.incus-<name>-metadata` / `-rootfs` を [Incus](module-incus)の `modules.incus.containers.<name>.{metadata,rootfs}` へ渡します。alias・launchConfig・managedDeviceNames、pool、stateDir、IP・device割当はconsumerが指定します。新しい生成wrapperやguest台帳は不要です。
-
-imageとtargetの接続は標準NixOS構成の生成だけです（inputsの固定・OS/HM module本体はconsumerで移植する前提）:
+共有moduleをimport済みのNixOS設定です。VaultwardenがDockerとSwarmを依存として有効化するため、個別の`docker.enable`は不要です。例は単一Swarm managerの構成です。保存先のmount・所有権とruntime secretの復号・権限はconsumerで準備します。
 
 ```nix
-let
-  mkGuest = name: source: extraModules: source.lib.nixosSystem {
-    system = "x86_64-linux";
-    specialArgs = { inherit inputs; hostName = name; };
-    modules = [ ./containers/incus/${name} ] ++ extraModules;
+{
+  networking.hostName = "app-host";
+  modules.swarm = {
+    role = "manager";
+    advertiseAddress = "10.250.0.2";
+    networkSubnet = "10.251.0.0/24";
+    networkGateway = "10.251.0.1";
   };
-in {
-  nixosConfigurations.development = mkGuest "development" inputs.dev-nixpkgs [ ];
-  nixosConfigurations.incus-development = mkGuest "development" inputs.dev-nixpkgs [
-    "${inputs.dev-nixpkgs}/nixos/maintainers/scripts/incus/incus-container-image.nix"
-  ];
-  # desktopも同じ構成で、そのguestの固定nixpkgsを渡す。
-  packages.x86_64-linux.incus-development-metadata =
-    self.nixosConfigurations.incus-development.config.system.build.metadata;
-  packages.x86_64-linux.incus-development-rootfs =
-    self.nixosConfigurations.incus-development.config.system.build.squashfs;
+  modules.public-services."vault.example.org".vaultwarden = {
+    enable = true;
+    host = "app-host";
+    dataDir = "/srv/vaultwarden";
+    environmentFile = "/run/secrets/vaultwarden.env";
+  };
 }
 ```
 
-共有Incusはcreate-onlyです。image aliasを更新しても既存guestのrootfs/dataは置き換えません。既存guestへの設定更新は、同じserverflakeのtarget構成をSSH switchする別手順です。SSH/authorizedKeys・秘密鍵配置・device passthrough・rollbackを確認してから適用し、guestを再作成してデータを消す方法は取りません。
+このregistryをgatewayにも読み込めます。`host`が異なるgatewayではVaultwarden container・保存先・秘密を要求せず、`http://vaultwarden:80`をHTTP upstreamとして使用します。gatewayは同じSwarm overlayへ参加させ、[Traefik](module-traefik)・[DNS](module-dns)・[Cloudflare public CNAMEs](module-cloudflare-public-cnames)を別途有効化します。既存clusterのworkerへ配置する場合は[Swarm](module-swarm)のruntime join token設定を使い、managerを新設しないでください。別workerからreadinessを確認する構成ではmanagerの`readinessAddress`とport 2378の到達許可もconsumerで用意します。
 
-これは統合先の設計です。利用側の移行・lock更新・image build・実機適用は未実施です。残作業は[台帳](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/inventory.md)を参照してください。
+image・volume layout等は[Vaultwarden](module-vaultwarden)および各Dockerサービスのページを参照してください。
 
-## 制約・安全性
+## 設定の注意
 
-- FQDNは小文字の有効なDNS label、各label最大63文字・全体最大253文字。同じFQDNの有効なサービスはvisibilityが一致する必要があります。1 FQDNにつきHTTP backendは1つで、同backendのpublic/private alias混在は拒否します。
-- 同一ownerの同種localサービスは1件までです。OCIの固定DNS upstreamはhostごとに分かれないため、同種を複数ownerへ置くとFQDN別の接続先分離にはなりません。実際のoverlay/DNS到達性はconsumerで検証します。
-- privateは認証ではありません。[Traefik](module-traefik)の `privateNetworks` を指定し、backend直通・UDPもconsumerのnetwork/firewallで制限します。
-- 現在のgatewayは自己署名のSunshine upstream用transportでTLS証明書検証を無効にします。公開option `insecureSkipVerify` はありません。backend経路を信頼・隔離し、証明書による本人性が必要ならconsumerのTraefik設定で検証・信頼CAを管理してください。
-- SSH登録のlocal実体は [OpenSSH](module-openssh) presetです。client userはserverユーザーの作成や権限を変更しません。
-- [code-server](module-code-server) / [Sunshine](module-sunshine)はnamespaceのenableとhostだけで起動します。認証状態・ユーザー・hardware・streaming firewallはconsumerで管理します。Web UI proxyだけでstreaming portは開きません。
-- local PaseoはHMユーザーが正確に1名必要です。秘密pathは文字列で指定し、復号・所有権・起動順をconsumerで設定します。
+- FQDNは小文字の有効なDNS label、各label最大63文字・全体最大253文字です。同じhostnameの有効なサービスは同じvisibilityである必要があります。
+- 1 hostnameにつきHTTP backendは1つ。同じbackendUrlのpublic/private alias混在も拒否します。
+- 既存unit/container名を保持するため、同じownerの同種localサービスは1件まで。remote登録は複数可です。OCIの固定DNS upstreamはhostごとには分かれず、同種を複数ownerへ置いてもFQDN別の接続先分離にはなりません。
+- `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
+- privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。backendへ直接アクセスできる経路やUDPはconsumerで制限します。
+- SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
+- code-server / Sunshineのendpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
+- TLS証明書検証の例外は現行server-dotfilesと同じくSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。Sunshineは信頼するbackendネットワークでのみ使い、private経路・backendへの直接アクセスもconsumerで制限してください。
+- local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
 ## 実装
 

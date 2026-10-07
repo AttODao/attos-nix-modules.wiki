@@ -32,17 +32,16 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.
 | `output` | string | `""`（汎用出力） |
 | `mode` | string | `"preferred"` |
 | `position` | string | `"auto"` |
-| `scale` | 正の数 | `1` |
 | `bitdepth` | null または enum（8 / 10） | `null` |
 | `cm` | null または string | `null` |
 
-nullのfieldはLuaへ出力しません。指定リストで既定レイアウトを置換します。
+nullのfieldはLuaへ出力しません。指定リストで既定レイアウトを置換し、生成する各monitorへ`scale = 1`を付けます。別scaleが必要なら標準HMの`wayland.windowManager.hyprland.settings.monitor`リストを置換します。
 
 関連する標準option:
 
 - NixOS: `programs.hyprland.enable = true`、`withUWSM = true`、`programs.dconf.enable = true`、`services.gvfs.enable = true`。
 - NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。
-- HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`、`xwayland.enable = true`。`settings`でLua設定を調整します。独自の`modules.hyprland.extraConfig`はありません。
+- HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`、`xwayland.enable = true`。`package`・`portalPackage`はNixOSの選択値を`mkDefault`で引き継ぎ、標準HMのpackage/null指定で置換できます。`settings`の調整値は葉・リスト全体が`mkDefault`（Luaの`_type` markerは一塊のまま）なので通常代入で変更できます。
 - HM: `xdg.userDirs.pictures`がスクリーンショット先の基準です。
 
 ### 主な操作・起動設定
@@ -79,8 +78,8 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
   modules.hyprland = {
     enable = true;
     monitors = [
-      { output = "eDP-1"; mode = "preferred"; position = "0x0"; scale = 1; }
-      { output = "DP-1"; mode = "preferred"; position = "1920x0"; scale = 1; }
+      { output = "eDP-1"; mode = "preferred"; position = "0x0"; }
+      { output = "DP-1"; mode = "preferred"; position = "1920x0"; }
     ];
     lidSwitch.enable = true; # ノートPCなど、必要な場合のみ
     neowall.enable = true;
@@ -91,19 +90,21 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
 
 モニター名・positionは`hyprctl monitors`と実際の配置から決めてください。greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
 
+確認した移行元（`.dotfiles` `68c1ab04de84`）のattodeskは、HDMI-A-2 `1920x1080@100` / `0x0`、DP-1 `2560x1440@143.999` / `1920x260`、HDMI-A-1 `1920x1080@60` / `4480x394`。前二つだけ`bitdepth = 10; cm = "hdr";`です。attolapは既定monitor・HDRなしで、`lidSwitch`と`neowall`を有効にします。hardware/GPU設定はconsumerに残します。
+
 ## 設定の注意
 
 - 依存先へ通常代入で`false`を書くと競合します。機能選択はNixOS側に集約し、HMを別にimportしません。
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaの別service起動とhookを重ねないでください。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
-- `Custom-Cursors`・size 48の環境変数を設定しますが、ユーザー側cursor themeの導入はconsumerの責任です。greeter用の生成packageはユーザーへ自動導入されません。
-- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、freeze preview付きですがcursorは写りません。このmoduleに同directoryのactivation作成処理はありません。
+- `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。確認したhyprshot 1.3.0はdirectoryを作成するため、旧`.keep`は共有側には不要です。
 - HDR（`bitdepth = 10; cm = "hdr";`）、GPU、hardware cursor無効化、画面ロック、電源・蓋動作は実機で確認してください。logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
-- 共有の通常優先度設定変更には`lib.mkForce`等が必要です。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
+- 必須のenable・UWSM等は通常優先度のままです。調整用Lua設定の変更に独自passthroughは不要です。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/default.nix): 公開option・依存・HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/nixos.nix): UWSM・logind・GVFS。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/home.nix): Lua、bind、装飾、起動hook、shader。
-- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター型・置換、蓋、neowall、greeter、activationとNixOS derivationを評価。実機ログインや描画の検証ではありません。
+- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター・Lua設定の通常置換、package選択、cursor、空白付き保存先、蓋、neowall、greeterとderivationを評価。実機ログインや描画の検証ではありません。

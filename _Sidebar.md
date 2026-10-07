@@ -6,6 +6,7 @@
 
 - [Home Manager](module-home-manager)
 - [公開サービスAPI](module-public-services)
+- [Limine](module-limine)
 
 ## デスクトップ・セッション
 
@@ -17,6 +18,7 @@
 - [Desktop theme](module-desktop-theme)
 - [Limine](module-limine)
 - [Fcitx5](module-fcitx5)
+- [Desktop theme](module-desktop-theme)
 - [User directories](module-userDirs)
 - [Wallpaper Engine](module-linux-wallpaperengine)
 - [Solaar](module-solaar)

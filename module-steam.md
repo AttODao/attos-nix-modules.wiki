@@ -1,24 +1,46 @@
 # steam
 
-SteamのNixOS有効化とHMのsteam/steamlink MIMEを接続します。Scope: NixOS + HM。依存: PCManFM。
+Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有効化します。**Scope:** NixOS + HM。自動依存は[PCManFM](module-pcmanfm)。導入は[Home](Home)。
 
-## Packageと設定項目
-package/versionはホストのpkgsに従います。独自optionは `modules.steam.enable`（bool、既定false）のみ。
-通常の調整は標準 `programs.steam.*` と `home-manager.users.<user>.xdg.mimeApps` を使います。
+## Packageとバージョン
+
+標準NixOS `programs.steam.package`（通常 `pkgs.steam`）を使います。version・runtimeはホストのnixpkgsに依存します。Steamはunfreeで、許可はconsumer所有です。
+
+## 設定項目
+
+| 独自option | 型 | 既定値・条件 |
+| --- | --- | --- |
+| `modules.steam.enable` | bool | `false`。unfree許可とhardware設定はconsumer責任 |
+
+- NixOS `programs.steam.enable = true`。
+- HM `xdg.mimeApps.enable = true`。steam/steamlink handlerは既定 `steam.desktop`。
+- firewallは独自optionを追加せず、標準 `programs.steam.remotePlay.openFirewall`、`dedicatedServer.openFirewall`、`localNetworkGameTransfers.openFirewall` を使います。moduleはこれらを開放しません（検証対象nixpkgsでは既定false）。
 
 ## 設定例
+
+[Home](Home)の共有入口をimport済み。既存のunfree許可policyがある場合は保持してください。
+
 ```nix
 {
+  nixpkgs.config.allowUnfree = true; # 広い許可。必要ならconsumerの許可predicateへ
+  users.users.alice.isNormalUser = true;
+  modules.home-manager.users = [ "alice" ];
+  home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
   modules.steam.enable = true;
-  # このホストで必要な場合のみ
-  programs.steam.remotePlay.openFirewall = true;
+  programs.steam.remotePlay.openFirewall = false;
 }
 ```
 
-## 注意
-unfree許可はconsumerに残します。remotePlay・dedicatedServer・localNetworkGameTransfersのfirewallは自動で開きません。
-attodeskの許可をremote desktopやattolapへ無条件にコピーしません。ユーザーのSteamデータ・認証・Workshop assetsは管理しません。
+Remote Play等が必要な場合のみ対応する標準firewall optionをtrueにし、consumerのnetwork/access policyと照合します。
 
-## 実装
-[modules/steam](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam)。
-このページは未公開の追加作業ツリーを記述します。評価成功と実機適用は別です。
+## 設定の注意
+
+- GPU driver・32bit graphics/runtime・audio・controller/device権限・storage・実行ユーザー/access・stateVersionはconsumer所有です。
+- Steam library、Proton prefix、ログイン・認証情報は配布/初期化しません。保存先のmount/ownership、既存データを確認してください。
+- PCManFMの依存先も有効になります。依存先へ通常代入でfalseを指定すると競合します。
+- URI handlerは全HMユーザーへ適用されます。firewall開放は認証や公開範囲の保証ではありません。
+
+## 実装・検証
+
+- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/nixos.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/home.nix)。
+- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/steam.nix): 依存、handler、標準firewall指定。実Steam build・ログイン・ゲーム実行は別検証です。

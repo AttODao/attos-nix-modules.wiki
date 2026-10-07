@@ -1,36 +1,65 @@
 # sunshine
 
-Sunshineのnative user serviceとWeb UIのgateway登録です。Scope: NixOS。local実体の依存: Hyprland・Steam。
+Sunshine game streaming hostを標準NixOS serviceで配備し、Web UIを公開registryへ登録します。**Scope:** NixOS（native user service）。local時は[Hyprland](module-hyprland)・[Steam](module-steam)とその依存も有効化します。導入は[Home](Home)、registryは[公開サービスAPI](module-public-services)。
 
-## Packageと設定項目
-package/versionはhost pkgsに従います。
-namespace: `modules.public-services."<FQDN>".sunshine`。
-enable=false、host=null（有効時必須）、deploy=true、backendUrl=null（有効時必須）。enableと所有OSのhostだけで実体・Hyprland・Steamを起動します。
-標準services.sunshine.*で設定します。shared defaultsはwlr capture、hostName由来のname、公開FQDNのCSRF origin、Desktop/Steam Big Picture。openFirewall=false、capSysAdmin=falseです。
+## Packageとバージョン
+
+標準 `services.sunshine.package`（通常 `pkgs.sunshine`）を使います。Sunshine・Hyprland・Steam・util-linuxのversionはホストのnixpkgs依存です。Steamのunfree許可はconsumer所有です。
+
+## 設定項目
+
+prefix: `modules.public-services."<FQDN>".sunshine`。
+
+| option | 型 | 既定値・必須条件 |
+| --- | --- | --- |
+| `enable` | bool | false |
+| `host` | null or non-empty string | null。有効時必須、所有OSの `networking.hostName` |
+| `deploy` | bool | **true**。falseは管理外endpointの登録のみ |
+| `private` | bool | false。公開CNAME除外・gateway allowlist制限 |
+| `backendUrl` | null or non-empty string | null。有効時必須、gatewayから到達可能なWeb UI HTTP(S) URL |
+
+`enable && deploy && host == networking.hostName` のOSだけでnative serviceと依存を有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。`modules.sunshine.enable` aliasはありません。
+
+標準 `services.sunshine.*` の共有既定:
+
+- `openFirewall = false`、`capSysAdmin = false`。
+- settings: sunshine_nameはnetworking.hostName、csrf_allowed_originsは `https://<FQDN>`、captureは `wlr`、keyboard/mouse/native_pen_touchは `enabled`。
+- applications.appsはDesktopとSteam Big Picture。後者はsetsidでSteam起動、終了時はBig Pictureを閉じます。
+- 既定値は通常代入で変更可能。package、autoStart、capture、audio_sink、output_name、applicationsも標準optionで調整します。
 
 ## 設定例
+
+[Home](Home)の共有入口をimport済み。**既存の稼働するWayland/GPU/audio環境への追加**です。
+
 ```nix
 {
-  modules.public-services."stream.example.org".sunshine = {
+  networking.hostName = "desktop";
+  nixpkgs.config.allowUnfree = true; # consumerの既存許可policyを保持
+  users.users.alice.isNormalUser = true;
+  modules.home-manager.users = [ "alice" ];
+  home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
+  modules.public-services."sun.example.org".sunshine = {
     enable = true;
     host = "desktop";
-    backendUrl = "https://10.88.0.11:47990";
+    private = true;
+    backendUrl = "https://10.0.0.5:47990";
   };
-  services.sunshine.settings = {
-    output_name = "moonlight"; # consumerの実際の出力
-    audio_sink = "consumer-sink";
-  };
+  services.sunshine.openFirewall = false;
 }
 ```
 
-## 注意
-Steamのunfree許可、GPU/device権限、headless unit、音声sink、解像度切替、pairing・認証・lingerはconsumer。
-unit依存は標準systemd.user.services.sunshine.requires/afterへ設定します。
-Web UI proxyだけでstreaming portは開きません。interface限定firewall等はconsumerで設定します。
-設定/appsを宣言するとupstream Web UIからの変更は保持されないため、既存設定を移行前に比較してください。
-deploy=false/host不一致ではHyprland/Steam/Sunshineを有効にしません。
-現gatewayは自己署名upstreamのTLS証明書検証を無効にするtransportを使います。backend経路の隔離・信頼CAが必要な場合の設定はconsumer側で確認してください。共通catalogとserver-dotfiles統合は[公開サービス](module-public-services)を参照してください。
+IP/FQDNは例です。gatewayは別途 [Traefik](module-traefik) を設定し、private登録にはprivateNetworksが必要です。Web UIのproxy登録だけではstreaming用TCP/UDPは開きません。consumerで必要なVPN/firewall/NATのみ設定してください。
 
-## 実装
-[modules/sunshine](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine)。
-このページは未公開の追加作業ツリーを記述します。評価成功と実機適用は別です。
+## 設定の注意
+
+- headless output・audio sink・GPU/capture driver・input/device/seat権限・実行ユーザー/session/linger・storage・access・system.stateVersionはconsumer所有です。headless unitや仮想音声を自動作成しません。
+- pairing・Web UI login・証明書・既存認証stateはruntimeで管理します。Nixへplaintext passwordやsecret内容を入れず、既存stateを保護してください。
+- KMS等へのcapture変更やcapSysAdmin有効化は権限拡大を伴い得ます。native optionを実機条件に合わせ、無条件に有効化しないでください。
+- Traefikは**Sunshine routeだけ**内部TLS transportでupstream証明書検証を省略します。他サービスへ適用せず、公開insecureSkipVerify optionもありません。gateway–Sunshine間は信頼できるnetwork/VPNへ制限してください。
+- privateはgateway Web UI制限であり、backend直通やstreaming portの保護ではありません。
+- `deploy = false` またはhost不一致ではlocal Sunshine/Hyprland/Steamを有効にしません。host/backendUrlは有効な登録すべてで必須です。
+
+## 実装・検証
+
+- [options/依存](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/nixos.nix)、[gateway transport](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)。
+- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/sunshine.nix): local/endpoint-only分離、標準上書き、依存。system/package build・pairing・headless/streamingの実機動作は未検証です。

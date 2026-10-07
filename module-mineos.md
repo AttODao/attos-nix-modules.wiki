@@ -15,14 +15,17 @@ Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存（共
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".mineos`以下。globalな`modules.mineos.enable`はない。「local」は`enable = true; deploy = true; host`一致のとき。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://web:3000`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+
+すべて`modules.public-services."<FQDN>".mineos`以下。globalな`modules.mineos.enable`はない。「local」は前述の配備条件を満たすとき。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
-| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
-| `deploy` | bool | `true` | falseはremote登録のみ。local Docker/Swarm依存・unit・secret・保存先は不要 |
+| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP/TCP allowlist。UDPは保護できない |
+| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。data・archives・backups・imports・profiles・serversのroot |
 | `environmentFile` | null または runtime絶対パス文字列 | `null` | local必須。両コンテナで読むcredential等のenv file |
 | `tcpPorts` | portのlist | 25500–25600（両端含む） | gateway Minecraft TCP listener |
@@ -32,7 +35,7 @@ Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存（共
 
 runtime pathはNix pathではなく引用符付き絶対文字列。store内・colon・改行を拒否する。型は無効時にも検査される。
 
-関連標準optionは`virtualisation.oci-containers.containers.{mineos-api,mineos-web}`の`image`・`environmentFiles`・`environment`・`volumes`・`networks`等、`virtualisation.docker`、`systemd.services.{docker-mineos-api,docker-mineos-web}`、`networking.firewall`。
+関連標準optionは`virtualisation.oci-containers.containers.{mineos-api,mineos-web}`の`image`・`environmentFiles`・`environment`・`volumes`・`networks`・`extraOptions`・`autoRemoveOnStop`等（フィールドごとの`mkDefault`、通常代入で置換可能）、`virtualisation.docker`、`systemd.services.{docker-mineos-api,docker-mineos-web}`、`networking.firewall`。APIへの必須`dependsOn`・依存enable・unit順序/mount要件は保持する。
 
 特にportを変える場合、標準OCI `environment`の`mineos-api.MC_PORT_RANGE` / `BEDROCK_PORT_RANGE`と`mineos-web.PUBLIC_MC_PORT_RANGE`を`tcpPorts` / `udpPorts`に合わせる。公開port listを変更してもbackend割当範囲は自動変更されない。`Host__OwnerUid` / `Host__OwnerGid`、CORS origin、Web origin等は共有`mkDefault`で通常上書きできる。
 
@@ -43,6 +46,7 @@ runtime pathはNix pathではなく引用符付き絶対文字列。store内・c
 ```nix
 { ... }:
 {
+  networking.hostName = "server"; # hostと一致させる
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
@@ -51,7 +55,7 @@ runtime pathはNix pathではなく引用符付き絶対文字列。store内・c
   };
   modules.public-services."mine.example.org".mineos = {
     enable = true;
-    host = "attofort";
+    host = "server";
     dataDir = "/srv/minecraft";
     environmentFile = "/run/secrets/mineos.env";
     uid = 1500;
@@ -84,19 +88,19 @@ remote登録だけなら:
 ```nix
 modules.public-services."mine.example.org".mineos = {
   enable = true;
-  host = "attofort";
+  host = "app-node";
   deploy = false;
   tcpPorts = [ 25565 ];
   udpPorts = [ 19132 ];
 };
 ```
 
-この例はendpoint登録であり、remote側の起動・port公開・network経路は別途構成する。private運用では`private = true; udpPorts = [ ];`にしてgatewayの`modules.traefik.privateNetworks`を指定し、必要なUDP ingressは利用側でVPN専用にする。
+この例は登録のみであり、所有host側の起動とoverlay経路は別途構成する。private運用では`private = true; udpPorts = [ ];`にしてgatewayの`modules.traefik.privateNetworks`を指定し、必要なUDP ingressは利用側でVPN専用にする。
 
 ## 設定の注意
 
-- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一hostnameの他サービスともvisibilityを一致させる。HTTP routeは1 hostnameにつき1件、同じbackendのpublic/private alias混在は不可。
-- Web UIとAPIのupstreamは公開サービス共通の内部固定値です。native hostに接続する際、コンテナのloopbackは使わない。
+- サービスごとのlocal deploymentは各所有hostで1件まで。FQDNは小文字の有効なDNS label。同一hostnameの他サービスともvisibilityを一致させる。HTTP backendは1 hostnameにつき1件、同じbackendのpublic/private alias混在は不可。
+- gatewayはWeb UIへ`http://web:3000`、ゲームのTCP/UDPへ`api:<port>`で接続する。これらは`traefik` overlay内の固定network aliasで、登録だけでは到達性を作らない。
 - Traefikは同じゲームlistenerへのbackend・port list・visibility不一致やlistener衝突を拒否する。HTTP/TCP allowlistでUDPを制限できない。local MineOSだけではgateway/firewallを自動有効化しない。
 - rootと各subdirectoryはtmpfilesで0755 root/rootとして作成する。UID/GIDはfile管理用API envへ渡す値で、NixOSユーザー作成や保存先の再帰chownではない。既存データの権限を確認する。
 - APIは`<dataDir>:/var/games/minecraft`、`<dataDir>/data:/app/data`をmountし、SQLiteを`/app/data/mineos.db`に保存する。archives・backups・imports・profiles・serversのレイアウトを維持する。
@@ -111,4 +115,4 @@ modules.public-services."mine.example.org".mineos = {
 - [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): local/remote、必須入力、保存先・UID/GID・origin・標準override。
 - [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): Minecraft TCP/UDP転送・private UDP拒否。
 
-執筆時、上記2評価テストはホストnixpkgsと共有固定HM sourceで`true`。このディレクトリには独立runtime script/testはない。imageのビルド・実機起動・consumer移行は未実施。
+このディレクトリには独立runtime script/testはない。評価成功はimageのビルド・実機起動・consumer移行の保証ではなく、これらは別作業。
