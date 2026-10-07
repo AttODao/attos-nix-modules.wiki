@@ -67,7 +67,7 @@ source取得・実体化が必要な評価だけ `--read-write-mode` を追加�
 ForgejoのWikiは本体とは別のGitリポジトリです。`_Sidebar.md` がカテゴリ別ナビゲーション、`module-<name>.md` が各moduleのページです。
 
 ```sh
-git clone --branch main https://forgejo.attodao.cc/AttODao/attos-nix-modules.wiki.git
+git clone --branch master https://forgejo.attodao.cc/AttODao/attos-nix-modules.wiki.git
 cd attos-nix-modules.wiki
 # ページと_Sidebar.mdを編集
 git add -- '*.md'
@@ -76,5 +76,5 @@ git commit -m "docs: update module wiki"
 git push
 ```
 
-Wikiの更新先は `main` です。advertised HEADが古いmasterでもmainを明示します。
+Wikiの更新先は `master` です。本体リポジトリの `main` と取り違えず、Wikiのclone・pushには `master` を使います。
 実装変更時は、対応ページのoption・package/tag・例・注意を更新してください。過去の作業完了記録・成功ログをAPIリファレンスへ追加しません。
