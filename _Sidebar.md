@@ -83,7 +83,6 @@
 
 ## AI・検索・実行環境
 
-- [Ollama](module-ollama)
-- [Open WebUI](module-open-webui)
+- [Ollama / Open WebUI](module-ollama)
 - [Open Terminal](module-open-terminal)
 - [SearXNG](module-searxng)

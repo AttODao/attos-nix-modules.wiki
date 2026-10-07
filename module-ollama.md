@@ -1,70 +1,79 @@
-# ollama
+# Ollama / Open WebUI
 
-標準Ollama serviceの共通runtime既定を設定します。scope: NixOS。追加の独自依存なし。[Open WebUI](module-open-webui)から自動有効化されます。
+`modules/ollama/` がnative Ollamaと任意のOpen WebUIを一つのmoduleとして提供します。NixOS scopeのみ、HMユーザー不要です。入口は[共通設定](Home)、配置は[公開サービスAPI](module-public-services)に従います。
 
-[共通設定と対象範囲](Home)を参照してください。
+## 公開API
 
-## Packageとバージョン
+namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。旧`modules.ollama`と旧公開recordの`open-webui`は使いません。
 
-| package | バージョン |
-| --- | --- |
-| `modules.ollama.package` | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。GPU/backendによるpackage選択は利用側 |
-
-```sh
-nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.services.ollama.package.version'
-```
-
-## 設定項目
-
-| option | 型・既定値 | 内容 |
+| option | 型・既定値 | 意味 |
 | --- | --- | --- |
-| `modules.ollama.enable` | bool、false | serviceを有効化 |
-| `modules.ollama.package` | package、native Ollama既定 | GPU/backendを含むpackage選択 |
-| `modules.ollama.home` | string、`"/var/lib/ollama"` | service home |
-| `modules.ollama.modelsDir` | string、`${home}/models` | 既存model保存先 |
-| `modules.ollama.host` | string、`"127.0.0.1"` | bind address |
-| `modules.ollama.port` | port、11434 | listener port |
-| `modules.ollama.loadModels` | string list、`[]` | 起動後に取得するmodel |
-| `modules.ollama.environmentVariables` | stringのattrs、`{}` | 共通環境変数既定へkeyごとにmerge。秘密を入れない |
-| `services.ollama.openFirewall` | 標準bool、共有既定true | listener用firewall |
-| `services.ollama.syncModels` | 標準bool、共有既定false | model同期 |
-| `services.ollama.environmentVariables.OLLAMA_NO_CLOUD` | 標準文字列、共有既定 `"1"` | cloud無効 |
-| `...OLLAMA_CONTEXT_LENGTH` | 標準文字列、共有既定 `"32768"` | context |
-| `...OLLAMA_NUM_PARALLEL` | 標準文字列、共有既定 `"1"` | parallel数 |
-| `...OLLAMA_KEEP_ALIVE` | 標準文字列、共有既定 `"10m"` | keepalive |
+| `enable` | bool、false | Ollamaの登録・有効化 |
+| `host` | null / 非空文字列、null | 有効時必須。所有OSの`networking.hostName` |
+| `deploy` | bool、true | falseは管理外登録だけ。local serviceを作らない |
+| `private` | bool、false | CNAME除外・WebUI gateway allowlist |
+| `webui` | bool、false | local Open WebUI・Docker/Swarm/Open Terminal依存とHTTP routeを有効化 |
+| `package` | native package型・既定 | CPU/Vulkan等のbackend package |
+| `home` | native string型、`/var/lib/ollama` | 既存service home |
+| `modelsDir` | native string型、実効home配下`models` | 既存model保存先 |
+| `listenAddress` | native host型、`127.0.0.1` | native `services.ollama.host`。所有OSを指定する`host`とは別 |
+| `port` | native port型、11434 | listener port |
+| `loadModels` | native string list型、`[]` | 起動後に取得するモデル |
+| `environmentVariables` | native string attrs型、`{}` | 共有既定へkeyごとにmerge。非秘密のみ |
+| `dataDir` | null / runtime絶対path文字列、null | WebUI local有効時だけ必須。既存UI data/auth root |
+| `ollamaUrl` | null / 非空文字列、null | WebUI local有効時だけ必須。containerから到達するOllama URL |
 
-保存先・listener・model・package・環境変数は `modules.ollama` の公開入力を使います。型と既定値は利用ホストのnative Ollama optionを再利用し、保存先やモデルを共有側で固定しません。
+backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Swarm/Terminal・UI secret・検索登録は不要です。
+
+`webui=false`ではHTTP proxy routeを作らず、Ollama APIを自動的にHTTP proxyへ公開しません。enabled backendのDNS/CNAME登録とprivate制約は通常の公開サービス契約に従います。native listenerのfirewallとアクセス制限はconsumerの責務です。
 
 ## 設定例
 
-[共通設定](Home)のimport後、NixOS側へ追加します。
-
 ```nix
-{
-  modules.ollama = {
-    enable = true;
-    home = "/srv/ollama";
-    modelsDir = "/srv/ollama/models";
-    host = "127.0.0.1";
-    loadModels = [ "embeddinggemma" ];
-    environmentVariables.OLLAMA_CONTEXT_LENGTH = "16384";
-  };
-}
+modules.public-services."llm.example.org".ollama = {
+  enable = true;
+  host = "server";
+  private = true;
+  webui = true; # falseならOllamaだけ。既存モデルを削除しない
+  home = "/srv/ollama";
+  modelsDir = "/srv/ollama/models";
+  listenAddress = "10.250.0.1";
+  port = 11434;
+  loadModels = [ "embeddinggemma" "lfm2.5:8b-a1b-q4_K_M" ];
+  dataDir = "/srv/open-webui";
+  ollamaUrl = "http://10.250.0.1:11434";
+};
 ```
 
-## 設定の注意
+UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`、有効な[SearXNG](module-searxng)登録が必要です。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。別hostの検索登録でも内部`http://searxng:8080/search`への到達性はconsumerが用意します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
 
-- cloud無効・context・parallelの共通既定へ `modules.ollama.environmentVariables` をkeyごとにmergeします。例のcontext指定は共有既定を置換します。
-- 既定でfirewallを開きます。APIを外部へ無認証公開しないでください。loopback/VPN bindやinterface制限はconsumerで設定します。
-- containerのOpen WebUIから利用する場合、hostのloopbackには届きません。到達可能なprivate listenerと `open-webui.ollamaUrl` を指定し、アクセスを制限してください。
-- serviceはhome/modelsDirのmountを待ち、異常終了時5秒後に再起動します。モデル取得・GPU driver・unfree許可・VRAM調整はconsumerの責務です。
-- `syncModels = false` は既存model stateを共有設定で同期・削除しないための既定です。
+## Packageとruntime既定
 
-## 検証
+| 対象 | 既定 |
+| --- | --- |
+| native Ollama | 利用ホストのnixpkgsに依存。package/GPU driver/unfreeはconsumerが選択 |
+| Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4`（tag、digest未指定） |
+| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0`（tag、digest未指定） |
 
-`tests/server-infra-options.nix` は公開入力・保存先のmount条件・homeに追従するmodelsDir・model/environmentの保持・未有効時の非干渉を評価します。評価はmodel取得・GPU実機動作を保証しません。
+Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=true`を共有既定とします。env公開入力はkeyごとにmergeし、標準native optionの明示上書きも可能です。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
 
-## 実装
+home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。orderingはendpoint healthの保証ではありません。
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix)
+UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.5のcontext compactionを維持します。認証keyは`/app/backend/data/.webui_secret_key`、既存`dataDir/data`を同じcontainer pathへmountします。DBのConfigVarはenvironmentより優先するため、変更時はUIのAdmin Settingsを確認してください。
+
+## 保持と安全性
+
+- module統合・webui切替で既存モデル・認証・DB・保存先・pairingは移動・削除しません。UI無効化は可変データの削除ではありません。
+- runtime pathへsecret内容を読み込んだりstoreへ埋め込んだりしません。owner/mode・復号順・rotationのrestartはconsumerの責務です。
+- containerのloopbackではhost Ollamaへ届きません。listenAddress、ollamaUrl、routing/firewallを揃えます。
+- UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。Terminal実行・CORS・workspace UID/GIDを確認してください。
+- backend単独が必要でも有効registryにはhostが必須です。同じ所有OSに同種local deploymentは1件までです。
+
+## 実装と検証
+
+- [ollama/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix): 公開schema・WebUI flag/依存・OCI。
+- [ollama/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): native backend・既存runtime既定。
+- [tests/ollama.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/ollama.nix): backend-only/UI toggle・型・配置・HTTP route・保存先検査。
+- [tests/public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): OCI image/env・Terminal/CORS・remoteとnative上書き。
+
+評価手順は[共通設定](Home)参照。評価成功はbuild・モデル取得・GPU・chat/search/Terminalの実機動作を保証しません。

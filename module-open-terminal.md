@@ -21,7 +21,7 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 
 標準`virtualisation.oci-containers.containers.open-terminal`のimage/environment・environmentFiles・volumes・networks・extraOptions・autoRemoveOnStopはフィールドごとの`mkDefault`で、通常代入でscalar/listを置換できます。必要な依存enable・unit順序/mount要件は保持します。共有既定: execute timeout30秒、max sessions4、memory4GiB、CPU2、pids256。
 
-local [Open WebUI](module-open-webui)が自動enableし、CORSはその`https://<FQDN>`を既定にします。standaloneでは標準OCI environmentの`OPEN_TERMINAL_CORS_ALLOWED_ORIGINS`を指定し、実効値は非空が必須です。runtime pathは引用符付き絶対文字列とし、store内・Nix path literal・colon・改行を避けます。secret供給・rotation後の再起動は利用側で管理します。
+local [Ollamaの任意WebUI](module-ollama)（公開`ollama.webui=true`）が自動enableし、CORSはその`https://<FQDN>`を既定にします。backend-onlyでは自動enableしません。standaloneでは標準OCI environmentの`OPEN_TERMINAL_CORS_ALLOWED_ORIGINS`を指定し、実効値は非空が必須です。runtime pathは引用符付き絶対文字列とし、store内・Nix path literal・colon・改行を避けます。secret供給・rotation後の再起動は利用側で管理します。
 
 ## 設定例
 
