@@ -27,7 +27,7 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `certificateDomains.*.sans` | 非空文字列のlist、`[]` | 追加domain / wildcard |
 | `acmeEmail` | null / 非空文字列、null | ACME連絡先 |
 
-imageは標準 `virtualisation.oci-containers.containers.traefik.image`（mkDefault）で変更できます。upstreamはサービスの `backendUrl` です。
+imageは標準 `virtualisation.oci-containers.containers.traefik.image`（mkDefault）で変更できます。upstreamは公開サービスのroute定義から生成されます。OCI系は共通の内部固定backendを使います。
 
 ## 設定例
 
@@ -37,8 +37,8 @@ imageは標準 `virtualisation.oci-containers.containers.traefik.image`（mkDefa
 {
   modules.public-services."code.example.org".code-server = {
     enable = true;
+    host = "attofort";
     private = true;
-    backendUrl = "http://10.88.0.10:4444";
   };
   modules.traefik = {
     enable = true;
@@ -63,7 +63,7 @@ imageは標準 `virtualisation.oci-containers.containers.traefik.image`（mkDefa
 - runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。secretの配置・起動順はconsumerで設定します。
 - 証明書stateは `${dataDir}/acme` です。既存 `acme-wildcard.json` を維持し、backupしてください。
 - 80/443と登録されたmail/MineOS listenerのfirewallを開きます。backend・管理port・NAT・interface限定はconsumerの責務です。
-- container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
+- container自身の127.0.0.1はnative hostへの接続先ではありません。native系で明示するupstreamはgatewayから到達できるaddressにしてください。
 - 同じlistenerの複数backend/visibility、transport内port重複を拒否します。private MineOSは `udpPorts = []` が必要で、VPN-only UDP ingressはconsumerで管理します。
 - privateはIP allowlistであって認証ではありません。upstream直通経路も閉じてください。
 

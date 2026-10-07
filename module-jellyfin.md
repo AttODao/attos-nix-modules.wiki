@@ -23,9 +23,9 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.docker.vers
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | hostnameへの登録 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | `bool` | `true` | `enable && deploy`でlocal配置、`false`ならremote登録のみ |
 | `private` | `bool` | `false` | 公開CNAMEから除外・Traefik allowlist |
-| `backendUrl` | `nonEmptyStr` | `"http://jellyfin:8096"` | Traefikから到達できるHTTP(S) URL。remoteは明示 |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`cache/config/fonts/music/video`を含むroot |
 | `mediaDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。YouTube・Twitchを含むytdl-sub media root |
 
@@ -49,6 +49,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
   };
   modules.public-services."media.example.org".jellyfin = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/jellyfin";
     mediaDir = "/srv/downloads";
   };
@@ -72,14 +73,14 @@ subscription YAMLはconsumerが用意する有効な非秘密設定です。cook
 ```nix
 modules.public-services."media.example.org".jellyfin = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:8096";
 };
 ```
 
 ## 設定の注意
 
-- local配置は1件まで。小文字FQDN、visibility統一・HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は1件まで（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。小文字FQDN、visibility統一・HTTP route重複・aliasの制約は[公開サービス](module-public-services)に従います。
 - `dataDir`とその`cache/config/fonts/music/video`をroot所有0755で作成します。既存データを宣言的に置き換えません。storage mount・backup・ownershipはconsumerが確認します。
 - mountは`config → /config`、`cache → /cache`、`music → /music`（read-write）、`video → /video`（read-only）、`fonts → /usr/local/share/fonts/custom`（read-only）、`mediaDir → /ytdl-sub`（read-only）です。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
 - Jellyfinはytdl-subを自動有効化します。ytdl-subは3時間ごとminute 15、run-on-startなしで、設定だけをstageしmedia・download履歴を削除しません。cookieのatomic交換後は旧bind mount inodeを避けるcontainer restartが必要です。

@@ -22,9 +22,9 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.docker.vers
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | このhostnameへの登録を有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | `bool` | `true` | `enable && deploy`でlocal配置。`false`ならremote登録のみ |
 | `private` | `bool` | `false` | 公開CNAMEから除外し、Traefikのallowlistで制限 |
-| `backendUrl` | `nonEmptyStr` | `"http://vaultwarden:80"` | Traefikから到達できるHTTP(S) URL。remoteは接続先を明示 |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。既存`vw-data`を含むroot |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
 
@@ -46,6 +46,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
   };
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/vaultwarden";
     environmentFile = "/run/secrets/vaultwarden.env";
   };
@@ -59,14 +60,14 @@ remoteの登録だけを行うgatewayでは、保存先・secret・Swarm入力�
 ```nix
 modules.public-services."vault.example.org".vaultwarden = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:8080";
 };
 ```
 
 ## 設定の注意
 
-- local配置はサービス種別ごとに1件のみ。追加hostnameは`deploy = false`で登録します。FQDNは小文字の有効なDNS labelにします。同じhostnameのvisibility統一、HTTP backendの重複・public/private alias制約は[公開サービス](module-public-services)に従います。
+- local配置はサービス種別ごとに1件のみ。追加hostnameは`deploy = false`で登録します（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。FQDNは小文字の有効なDNS labelにします。同じhostnameのvisibility統一、HTTP routeの重複・public/private alias制約は[公開サービス](module-public-services)に従います。
 - `dataDir`そのものではなく`${dataDir}/vw-data`がcontainerの`/data`です。rootは0755、`vw-data`は0700、root所有で作成されます。既存データ・認証・backup・ownershipの移行はconsumerの責務です。
 - secretをNix式へ埋め込まず、envはruntimeファイルで供給します。`RequiresMountsFor`はsecret producerの完了を保証しません。生成順序とrotation時のrestartを利用側で設定してください。
 - `:latest`は未固定です。Docker共通設定はactivation時に稼働中unitのみ`try-restart`し、再起動時にpullします。週次pruneも既定有効です。再現性・更新検証が必要ならimageをversion/digestで固定してください。

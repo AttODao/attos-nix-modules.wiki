@@ -16,11 +16,12 @@ nix-instantiate --eval --strict --json --expr '
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".wireguard-server`以下。globalな`modules.wireguard-server.enable`はない。「local」は`enable = true; deploy = true;`のとき。HTTP `backendUrl` optionはない。
+すべて`modules.public-services."<FQDN>".wireguard-server`以下。globalな`modules.wireguard-server.enable`はない。「local」は`enable = true; deploy = true; host`一致のとき。HTTP `backendUrl` optionはない。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | falseはremote登録のみ。local interface・unit・keyは不要 |
 | `private` | bool | `false` | 公開CNAMEからhostnameを除外。WireGuard UDP listenerへのallowlistは作らない |
 | `interface` | 検査付き文字列 | `"wg0"` | 英数字で始まり、英数字・`_`・`-`のみの1–15文字 |
@@ -54,6 +55,7 @@ runtime pathは引用符付き文字列。Nix path・store内・colon・改行�
 {
   modules.public-services."vpn.example.org".wireguard-server = {
     enable = true;
+    host = "attofort";
     privateKeyFile = "/run/secrets/wg-server-private";
     serverPublicKeyFile = "/run/secrets/wg-server-public";
     clientDns = "1.1.1.1";
@@ -92,6 +94,7 @@ remote登録だけならlocal必須入力は不要:
 ```nix
 modules.public-services."vpn.example.org".wireguard-server = {
   enable = true;
+  host = "attofort";
   deploy = false;
 };
 ```

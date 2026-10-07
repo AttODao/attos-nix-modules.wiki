@@ -31,16 +31,13 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | ローカル配備。`false`はremote登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外、Traefik allowlist制限 |
-| `backendUrl` | nonEmptyStr | `"http://karakeep:3000"` | 有効な登録でHTTP(S) URL検査。remoteでは到達先を明示 |
 | `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`data/`・`meilisearch/`を含むroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。Karakeep・Meilisearch共用env。secret・任意の推論/embedding設定 |
 | `dataUid` | null またはunsigned int（0以上） | `null` | ローカル必須。dataとMeilisearch directoryのowner |
 | `dataGid` | null またはunsigned int（0以上） | `null` | ローカル必須。上記directoryのgroup |
-| `networkSubnet` | null またはnonEmptyStr | `null` | ローカル必須。私設bridge `karakeep`のsubnet |
-| `networkGateway` | null またはnonEmptyStr | `null` | ローカル必須。私設bridgeのgateway |
-| `chromeAddress` | null またはnonEmptyStr | `null` | ローカル必須。subnet内のChrome固定IP、DevTools API接続先 |
 
 ローカル必須値は`enable && deploy`の設定評価時に要求され、無効・remote時には要求されません。指定した値の型・path検査は無効時にも適用されます。network値は非空文字列型で、CIDR/IPの整合やIP包含をNix側で検証するものではありません。
 
@@ -66,13 +63,11 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 
   modules.public-services."keep.example.org".karakeep = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/karakeep";
     environmentFile = "/run/secrets/karakeep.env";
     dataUid = 1000; # image内user/既存データに合わせる
     dataGid = 1000;
-    networkSubnet = "10.253.0.0/24";
-    networkGateway = "10.253.0.1";
-    chromeAddress = "10.253.0.3";
   };
 }
 ```
@@ -81,23 +76,23 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 
 Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayは有効化されず、ホストへ3000を直接publishする設定もありません。
 
-remote登録だけなら保存先・secret・network値は不要です。
+remote登録だけなら保存先・secretは不要です。
 
 ```nix
 modules.public-services."keep.example.org".karakeep = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:3000"; # remote側で公開済みのendpoint
 };
 ```
 
 ## 設定の注意
 
 - runtime pathは引用符付き絶対文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否します。復号・存在・権限・rotation後の再起動は利用側で管理します。unitの`RequiresMountsFor`は保存rootのみで、secret生成完了を保証しません。
-- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
-- ローカルはKarakeep全体で1件まで、remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker/Swarm依存を生成しません。`backendUrl`はTraefikから到達できる値にし、Docker loopbackとホストloopbackを混同しないでください。
+- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP routeは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
+- ローカルはKarakeep全体で1件まで、remote登録は追加できます（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker/Swarm依存を生成しません。OCI HTTP upstreamは公開サービス共通の内部固定値を使います。Docker loopbackとホストloopbackを混同しないでください。
 - 保存先は`${dataDir}/data:/data`と`${dataDir}/meilisearch:/meili_data`。rootは0755/root:root、子directoryは0755/`dataUid:dataGid`です。これらの数値はコンテナーの実行userを自動変更するoptionではありません。imageのuserまたは標準OCI `user`と合わせ、既存データ・バックアップを確認してください。
-- Chromeには`--ip=${chromeAddress}`を渡し、Karakeepは`http://${chromeAddress}:9222`でDevToolsへ接続します。DevToolsはDNS名のHost headerを拒否するため固定IPを使用します。既存bridgeのsubnet/gatewayは再構成しないので、設定値だけ変えてもnetworkは移行しません。
+- Chromeには固定内部IPを渡し、KarakeepはそのDevToolsへ接続します。これらの内部network値は公開APIではなく実装側の固定値です。
 - bridgeはcreate-onlyで、各コンテナー起動前にもinspectし、prune後の欠落を補います。Karakeepのみ`traefik` overlayにも接続し、Meilisearch/Chromeは私設bridgeのみです。ChromeのDevTools portを外部公開しないでください。
 - `NEXTAUTH_URL`はFQDNからHTTPS URLへ導出、`MONOLITH_FRAGMENT_NAVIGATION_PREFIX`は同URLの`/api/assets/`。full-page archive・WAL・rate limitingを有効化、Monolith timeoutは300秒、crawler job timeoutは900秒、LOG_LEVELは`notice`です。標準OCI environmentで調整できます。
 - `:release`は未固定ですが`:latest`ではないため、共有Dockerのlatest向けactivation再起動の対象ではありません。image更新・rollbackは利用側で管理します。restart policyは3件とも`unless-stopped`、`autoRemoveOnStop = false`。

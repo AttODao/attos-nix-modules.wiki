@@ -32,8 +32,8 @@
 {
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;
+    host = "attofort";
     deploy = false;
-    backendUrl = "http://10.88.0.12:80";
   };
   modules.cloudflare-public-cnames = {
     enable = true;

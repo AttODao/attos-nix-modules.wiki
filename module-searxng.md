@@ -22,9 +22,9 @@ namespaceは`modules.public-services."<FQDN>".searxng`です。globalな`modules
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | hostname登録を有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | `bool` | `true` | `enable && deploy`でlocal配置、`false`ならremote登録のみ |
 | `private` | `bool` | `false` | 公開CNAME除外・Traefik allowlist |
-| `backendUrl` | `nonEmptyStr` | `"http://searxng:8080"` | Traefikから到達できるHTTP(S) URL。remote時は明示 |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。runtimeの`SEARXNG_SECRET`を供給 |
 
 local必須値は`enable && deploy`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
@@ -52,6 +52,7 @@ local必須値は`enable && deploy`の設定評価時に要求され、無効時
   };
   modules.public-services."search.example.org".searxng = {
     enable = true;
+    host = "attofort";
     private = true;
     environmentFile = "/run/secrets/searxng.env";
   };
@@ -65,16 +66,16 @@ remote検索サーバーをgatewayやOpen WebUIに登録する例:
 ```nix
 modules.public-services."search.example.org".searxng = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "https://search-backend.example.org";
 };
 ```
 
-remote登録はlocal container・Swarm依存・env要求を作りません。Open WebUIが`searxngUrl`未指定なら、有効なSearXNG登録がちょうど1件の場合に`backendUrl`へ`/search`を付けて使用します。
+remote登録はlocal container・Swarm依存・env要求を作りません。Open WebUIは有効なSearXNG登録がちょうど1件の場合に内部HTTP upstreamへ`/search`を付けて使用します。
 
 ## 設定の注意
 
-- local配置は1件まで。hostnameは小文字の有効なFQDNとし、visibility・同一HTTP backend・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は1件まで（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。hostnameは小文字の有効なFQDNとし、visibility・同一HTTP route・aliasの制約は[公開サービス](module-public-services)に従います。
 - YAMLはstore内へ生成しread-only mountします。秘密を含めず、`server.secret_key`のplaceholderはruntimeの`SEARXNG_SECRET`で置換する前提です。env未供給でも評価だけでは内容不足を検出できません。
 - YAMLの既定はinstance名`AttODao Search`、debug無効、safe search 1、autocomplete空、言語`all`、出力`html`・`json`、image proxy有効、limiter無効です。Torを用意しないため`ahmia`・`torch` engineを除外します。JSON検索はOpen WebUI連携にも必要です。
 - limiterが既定無効なので、internetへ公開する場合はproxy側のアクセス制御・rate limitも検討してください。`private`はTraefikの制限であり、container直通経路を防ぐfirewallではありません。

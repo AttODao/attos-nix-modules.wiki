@@ -17,11 +17,12 @@ nix-instantiate --eval --strict --json --expr '
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".mailserver`以下。globalな`modules.mailserver.enable`はない。「local」は`enable = true; deploy = true;`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
+すべて`modules.public-services."<FQDN>".mailserver`以下。globalな`modules.mailserver.enable`はない。「local」は`enable = true; deploy = true; host`一致のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | `false`はremote登録のみ。localの必須入力・unitは不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gatewayでTCP allowlistを適用。直接backendへの通信は別途制限 |
 | `domains` | null または 非空文字列のlist | `null` | local必須。list自体も空不可。先頭がsystem domain |
@@ -55,6 +56,7 @@ nix-instantiate --eval --strict --json --expr '
 {
   modules.public-services."mail.example.org".mailserver = {
     enable = true;
+    host = "attofort";
     domains = [ "example.org" ];
     accounts."alice@example.org" = {
       hashedPasswordFile = "/run/secrets/mail-alice-bcrypt";
@@ -87,6 +89,7 @@ gatewayで別ホストへ転送する登録例（gatewayの[Traefik](module-trae
 ```nix
 modules.public-services."mail.example.org".mailserver = {
   enable = true;
+  host = "attofort";
   deploy = false;
   backendAddress = "10.250.0.2";
 };

@@ -15,17 +15,16 @@ Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存（共
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".mineos`以下。globalな`modules.mineos.enable`はない。「local」は`enable = true; deploy = true;`のとき。
+すべて`modules.public-services."<FQDN>".mineos`以下。globalな`modules.mineos.enable`はない。「local」は`enable = true; deploy = true; host`一致のとき。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | falseはremote登録のみ。local Docker/Swarm依存・unit・secret・保存先は不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP/TCP allowlist。UDPは保護できない |
-| `backendUrl` | 非空文字列 | `"http://web:3000"` | Traefikから到達するWeb UI HTTP(S) URL。remoteでは明示上書き |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。data・archives・backups・imports・profiles・serversのroot |
 | `environmentFile` | null または runtime絶対パス文字列 | `null` | local必須。両コンテナで読むcredential等のenv file |
-| `gameHost` | 非空文字列 | `"api"` | gatewayから到達するゲームbackendのhost（portなし）。remoteでは実接続先へ変更 |
 | `tcpPorts` | portのlist | 25500–25600（両端含む） | gateway Minecraft TCP listener |
 | `udpPorts` | portのlist | 19132–19137（両端含む） | gateway Bedrock UDP listener。private時は`[]`必須 |
 | `uid` | null または unsigned int | `null` | local必須。MineOSが管理するserver fileのowner UID |
@@ -52,6 +51,7 @@ runtime pathはNix pathではなく引用符付き絶対文字列。store内・c
   };
   modules.public-services."mine.example.org".mineos = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/minecraft";
     environmentFile = "/run/secrets/mineos.env";
     uid = 1500;
@@ -84,9 +84,8 @@ remote登録だけなら:
 ```nix
 modules.public-services."mine.example.org".mineos = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:3000";
-  gameHost = "10.250.0.2";
   tcpPorts = [ 25565 ];
   udpPorts = [ 19132 ];
 };
@@ -96,8 +95,8 @@ modules.public-services."mine.example.org".mineos = {
 
 ## 設定の注意
 
-- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一hostnameの他サービスともvisibilityを一致させる。HTTP backendは1 hostnameにつき1件、同じbackendのpublic/private alias混在は不可。
-- `backendUrl = "http://web:3000"` / `gameHost = "api"`は`traefik` overlay内のnetwork alias。remote登録で既定のままだと別のlocal backendへ誤接続する可能性があるため、gatewayからの到達性を確認する。native hostに接続する際、コンテナのloopbackは使わない。
+- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一hostnameの他サービスともvisibilityを一致させる。HTTP routeは1 hostnameにつき1件、同じbackendのpublic/private alias混在は不可。
+- Web UIとAPIのupstreamは公開サービス共通の内部固定値です。native hostに接続する際、コンテナのloopbackは使わない。
 - Traefikは同じゲームlistenerへのbackend・port list・visibility不一致やlistener衝突を拒否する。HTTP/TCP allowlistでUDPを制限できない。local MineOSだけではgateway/firewallを自動有効化しない。
 - rootと各subdirectoryはtmpfilesで0755 root/rootとして作成する。UID/GIDはfile管理用API envへ渡す値で、NixOSユーザー作成や保存先の再帰chownではない。既存データの権限を確認する。
 - APIは`<dataDir>:/var/games/minecraft`、`<dataDir>/data:/app/data`をmountし、SQLiteを`/app/data/mineos.db`に保存する。archives・backups・imports・profiles・serversのレイアウトを維持する。

@@ -18,11 +18,12 @@ nix-instantiate --eval --strict --json --expr '
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".groupware`以下。globalな`modules.groupware.enable`はない。「local」は`enable = true; deploy = true;`のとき。
+すべて`modules.public-services."<FQDN>".groupware`以下。globalな`modules.groupware.enable`はない。「local」は`enable = true; deploy = true; host`一致のとき。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 登録・有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | `false`はremote登録のみ。local依存・secret・保存先は不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP allowlist。backendへの直接アクセス制限は別途必要 |
 | `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
@@ -50,6 +51,7 @@ runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・sto
   modules.public-services."mail.example.org" = {
     groupware = {
       enable = true;
+      host = "attofort";
       dataDir = "/srv/groupware";
     };
     mailserver = {
@@ -93,6 +95,7 @@ Traefik gatewayにremote HTTP backendだけを登録する例（gatewayの[Traef
 ```nix
 modules.public-services."webmail.example.org".groupware = {
   enable = true;
+  host = "attofort";
   deploy = false;
   backendUrl = "http://10.250.0.2:80";
 };

@@ -34,8 +34,8 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ing
 {
   modules.public-services."code.example.org".code-server = {
     enable = true;
+    host = "attofort";
     private = true;
-    backendUrl = "http://10.88.0.10:4444";
   };
   modules.dns = {
     enable = true;

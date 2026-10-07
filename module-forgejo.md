@@ -23,14 +23,14 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
 すべて`modules.public-services."<FQDN>".forgejo`以下に指定します。`modules.forgejo.enable`というglobal aliasはありません。
 
-「ローカル必須」は`enable = true; deploy = true;`の設定評価時に必要な値です。`enable = false`または`deploy = false`では要求しません。ただし、指定した値の型・runtime path検査は無効時も適用されます。
+「ローカル必須」は`enable = true; deploy = true; host`一致の設定評価時に必要な値です。`enable = false`または`deploy = false`では要求しません。ただし、指定した値の型・runtime path検査は無効時も適用されます。
 
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | このホストへ配備。`false`はremote登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `backendUrl` | nonEmptyStr | `"http://forgejo:3000"` | Traefikから到達できるHTTP(S) URL。有効な登録時にURL検査。remoteでは接続先を明示 |
 | `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/`・`postgres/`を含むroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。ForgejoとPostgreSQL共用のruntime env |
 | `userUid` | null またはint | `null` | ローカル必須。imageへ渡す`USER_UID`。アカウントは作成しない |
@@ -39,7 +39,6 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 | `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname |
 | `sshHost` | null またはnonEmptyStr | `null` | ローカル必須。Forgejoが案内するSSH hostname |
 | `sshBindAddress` | null またはnonEmptyStr | `null` | ローカル必須。DockerのSSH公開先ホストIP |
-| `sshPort` | port（1–65535） | `22` | 案内するSSH port・公開するホストport。コンテナー内部は22 |
 
 `userUid/userGid`はソース上は符号付き整数型です。実際のimage・既存データで使用できる数値を利用側が選びます。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
 
@@ -65,6 +64,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
   modules.public-services."forge.example.org".forgejo = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/forgejo";
     environmentFile = "/run/secrets/forgejo.env";
     userUid = 1200;
@@ -73,7 +73,6 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
     mailHost = "mail.example.org";
     sshHost = "git.example.org";
     sshBindAddress = "10.250.0.1";
-    sshPort = 2222; # ホストsshdの22との競合を避ける例
   };
 }
 ```
@@ -85,17 +84,17 @@ gatewayで別ホストを登録する場合は、ローカル用の保存先・s
 ```nix
 modules.public-services."forge.example.org".forgejo = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:3000"; # 実際に到達可能な公開済みendpointへ変更
 };
 ```
 
 ## 設定の注意
 
 - `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。ファイルの存在・復号・secret producerとの順序・rotation後の再起動は利用側で管理します。
-- FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
-- ローカル配備はForgejo全体で1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker/Swarm依存を作りません。Docker内のloopbackはホストのloopbackではないため、`backendUrl`はTraefikからの到達性で選びます。
-- `sshBindAddress:sshPort:22`をDockerが直接publishします。SSHはHTTP gatewayのallowlistで保護されません。`private`だけでSSHがprivateになるわけではなく、firewall/NAT・アクセス制限・sshdとのport競合は利用側で確認します。`sshHost`を指定してもそのDNS recordは自動登録されません。
+- FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP routeは1つにします。同じHTTP routeのpublic/private alias混在も不可です。
+- ローカル配備はForgejo全体で1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker/Swarm依存を作りません。Docker内のloopbackはホストのloopbackではないため、OCI HTTP upstreamは公開サービス共通の内部固定値を使います。
+- `sshBindAddress:22:22`をDockerが直接publishします。SSHはHTTP gatewayのallowlistで保護されません。`private`だけでSSHがprivateになるわけではなく、firewall/NAT・アクセス制限・sshdとのport競合は利用側で確認します。`sshHost`を指定してもそのDNS recordは自動登録されません。
 - 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。既存データのownership・image内UID・バックアップとDB migrationを別途確認してください。データの削除や移行は行いません。
 - SMTPは既定`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`です。標準OCI environmentで変更可能です。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
 - 私設bridge `forgejo`は存在しないときだけ作成します。既存networkは再構成しません。oneshotがactiveでも各コンテナー起動前に実状態を再検査し、pruneで消えたbridgeを再作成します。DockerのautoPruneは共有既定でweeklyです。

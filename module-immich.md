@@ -28,9 +28,9 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
 | `enable` | bool | `false` | 公開サービス登録を有効化 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | bool | `true` | ローカル配備。`false`ならremote登録だけ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `backendUrl` | nonEmptyStr | `"http://immich-server:2283"` | 有効な登録時にHTTP(S) URL検査。remoteでは到達可能な接続先を明示 |
 | `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。`library/postgres/redis/model-cache`のroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy`の評価時に必須。DB credential等のruntime env |
 
@@ -58,6 +58,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
   modules.public-services."photos.example.org".immich = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/immich";
     environmentFile = "/run/secrets/immich.env";
   };
@@ -73,16 +74,16 @@ remote登録だけの例（別ホスト側で到達可能なendpointを公開済
 ```nix
 modules.public-services."photos.example.org".immich = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:2283";
 };
 ```
 
 ## 設定の注意
 
 - pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。存在・権限・復号・rotation後のコンテナー再起動は利用側で管理します。
-- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
-- ローカル配備はImmich全体で1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。URLはTraefikから到達できるものにし、Docker loopbackをnative hostの接続先として使わないでください。
+- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP routeは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
+- ローカル配備はImmich全体で1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。OCI HTTP upstreamは公開サービス共通の内部固定値を使います。Docker loopbackをnative hostの接続先として使わないでください。
 - mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。既定directoryはroot:rootで、redisは0700、その他は0755。既存DB・libraryのownershipを確認し、移行前のバックアップとversion間のDB migrationを別途計画してください。
 - server・DB・machine-learningは同じ`environmentFile`を参照します。Valkeyは参照しません。DBには`--shm-size=128mb`を設定します。serverの`dependsOn`はDBとValkeyであり、machine-learningへの依存やアプリケーションのhealth/readiness保証ではありません。
 - 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。serverのみ`traefik` overlayにも接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。

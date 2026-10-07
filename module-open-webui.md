@@ -24,19 +24,15 @@ namespaceは`modules.public-services."<FQDN>".open-webui`です。globalな`modu
 | option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `enable` | `bool` | `false` | hostname登録 |
+| `host` | null または nonEmptyStr | `null` | 有効時必須。所有ホストの `networking.hostName`（例: `attofort`） |
 | `deploy` | `bool` | `true` | `enable && deploy`でlocal配置。`false`ならremote登録のみ |
 | `private` | `bool` | `false` | 公開CNAME除外・Traefik allowlist |
-| `backendUrl` | `nonEmptyStr` | `"http://open-webui:8080"` | Traefikから到達できるHTTP(S) URL。remoteは明示 |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`data`と認証stateを含むroot |
-| `environmentFile` | `nullOr absolutePath文字列` | `null` | local時に未指定なら`modules.open-terminal.environmentFile`を使用（実効値必須） |
 | `ollamaUrl` | `nullOr nonEmptyStr` | `null` | local配置時必須。containerから到達できるOllama HTTP endpoint |
-| `searxngUrl` | `nullOr nonEmptyStr` | `null` | local時に明示、または有効SearXNG登録ちょうど1件から導出 |
 
-`searxngUrl`未指定ならlocal/remoteを問わず唯一のSearXNG登録の`backendUrl`の末尾slashを取り除き`/search`を追加します。0件・複数件ならlocal評価時に必須値不足となります。明示すると登録件数に依存しません。
+local必須値は`enable && deploy`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。実ファイル・mount・権限は実行時に利用側が用意します。
 
-local必須値は`enable && deploy`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。実ファイル・secret・mount・権限は実行時に利用側が用意します。
-
-依存のOpen Terminalでは`modules.open-terminal.{dataDir,environmentFile,uid,gid}`も有効時必須です。`allowedOrigins`はこのmoduleが`mkDefault "https://<FQDN>"`を供給します。WebUI専用envを指定してもTerminalのenv要求はなくなりません。
+依存のOpen Terminalでは`modules.open-terminal.{dataDir,environmentFile,uid,gid}`も有効時必須です。標準OCI environmentの`OPEN_TERMINAL_CORS_ALLOWED_ORIGINS`はこのmoduleが`mkDefault "https://<FQDN>"`を供給します。WebUI専用envが必要なら標準OCI `environmentFiles` 等で追加します。SearXNG URLは有効なSearXNG登録の内部HTTP upstreamに`/search`を付けて使います。
 
 関連する標準option:
 
@@ -48,7 +44,7 @@ WebUIの既定envはweb search（SearXNG、言語`all`、3件・並行2）、Oll
 
 ## 設定例
 
-[共通設定](Home)をimport済みのNixOS設定です。local配置には[Swarm](module-swarm)のrole別入力が必要です。以下はmanagerと外部検索endpointの例です。アドレス・storage・UID/GIDはホストに合わせて変更します。
+[共通設定](Home)をimport済みのNixOS設定です。local配置には[Swarm](module-swarm)のrole別入力が必要です。以下はmanagerとlocal検索endpointの例です。アドレス・storage・UID/GIDはホストに合わせて変更します。
 
 ```nix
 {
@@ -60,10 +56,15 @@ WebUIの既定envはweb search（SearXNG、言語`all`、3件・並行2）、Oll
   };
   modules.public-services."chat.example.org".open-webui = {
     enable = true;
+    host = "attofort";
     dataDir = "/srv/open-webui";
-    environmentFile = "/run/secrets/webui.env";
     ollamaUrl = "http://10.250.0.1:11434";
-    searxngUrl = "https://search-backend.example.org/search";
+  };
+  modules.public-services."search.example.org".searxng = {
+    enable = true;
+    host = "attofort";
+    private = true;
+    environmentFile = "/run/secrets/searxng.env";
   };
   modules.open-terminal = {
     dataDir = "/srv/open-terminal";
@@ -84,31 +85,21 @@ WebUIの既定envはweb search（SearXNG、言語`all`、3件・並行2）、Oll
 
 envの内容・Terminal認証の設定はruntimeに安全に供給します。Ollamaにはchatで使うモデルも必要に応じて追加します。containerからOllamaへのfirewall・routingをconsumerが許可してください。HTTPS公開には別途[Traefik](module-traefik)設定が必要です。
 
-local検索を使う場合は`searxngUrl`を省略し、[SearXNG](module-searxng)を1件登録します:
-
-```nix
-modules.public-services."search.example.org".searxng = {
-  enable = true;
-  private = true;
-  environmentFile = "/run/secrets/searxng.env";
-};
-```
-
-このenvにはruntimeの`SEARXNG_SECRET`が必要です。private検索のgateway routeにはTraefikの非空`privateNetworks`も必要です。
+[SearXNG](module-searxng)を1件登録すると、Open WebUIはその内部HTTP upstreamに`/search`を付けて使用します。SearXNGのenvにはruntimeの`SEARXNG_SECRET`が必要です。private検索のgateway routeにはTraefikの非空`privateNetworks`も必要です。
 
 remote WebUIの登録だけなら依存やsecret・storage・URL入力は不要です:
 
 ```nix
 modules.public-services."chat.example.org".open-webui = {
   enable = true;
+  host = "attofort";
   deploy = false;
-  backendUrl = "http://10.250.0.2:8080";
 };
 ```
 
 ## 設定の注意
 
-- local配置は1件まで。小文字FQDN、visibility・HTTP backend・alias制約は[公開サービス](module-public-services)に従います。
+- local配置は1件まで（OCI固定backend名はhostで分岐されないため、別owner同typeのFQDN別routingはconsumer側network設計を確認してください）。小文字FQDN、visibility・HTTP route・alias制約は[公開サービス](module-public-services)に従います。
 - `dataDir`と`dataDir/data`はroot所有0700で作成し、後者を`/app/backend/data`へmountします。認証・DB・`.webui_secret_key`を含む既存stateを保持し、backup・移行・権限はconsumerが確認します。
 - Open Terminalは別workspaceのみをmountしhost filesystem全体やDocker socketをmountしませんが、コード実行機能を提供します。`modules.open-terminal.uid/gid`はworkspaceのownerでありcontainer userを変更しません。採用imageのuserまたは標準OCI `user`・user namespace mappingと整合させます。認証・CORS・backend到達範囲・信頼する利用者を確認してください。runtime envをNix storeへ取り込まないでください。
 - Ollama moduleはlistenerをconsumerに任せます。native既定の`127.0.0.1`はDocker containerのloopbackでは到達できません。`ollamaUrl`にcontainerから到達できるhost addressを指定します。GPU設定・unfree policyも別途必要です。
@@ -121,6 +112,6 @@ modules.public-services."chat.example.org".open-webui = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-webui/default.nix): 公開option、検索URL導出、依存、WebUI env・OCI。
 - [open-terminal/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix): workspace・実行container。
 - [ollama/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): nativeサービス共通設定。
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image・env・依存、明示/remote検索URL、標準option上書き、remote配置抑制。
+- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image・env・依存、検索URL導出、標準option上書き、remote配置抑制。
 
 評価手順は[共通設定](Home)参照。評価成功はimageのbuild、モデル取得、chat/search/terminalの実機動作を保証しません。
