@@ -106,4 +106,4 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/default.nix): 公開option・依存・HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/nixos.nix): UWSM・logind・GVFS。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/home.nix): Lua、bind、装飾、起動hook、shader。
-- [docs/hyprland.md](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/hyprland.md)、[tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター型・置換、蓋、neowall、greeter、activationとNixOS derivationを評価。実機ログインや描画の検証ではありません。
+- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター型・置換、蓋、neowall、greeter、activationとNixOS derivationを評価。実機ログインや描画の検証ではありません。

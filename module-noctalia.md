@@ -87,4 +87,4 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/default.nix): 5項目のAPIとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location転送、録画分岐。
 - [Everforest.json](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/Everforest.json): 同梱palette。[upstream出典](https://github.com/noctalia-dev/community-palettes/blob/0132bda247fb305e6d4829917563f4505a64a9a0/Everforest/Everforest.json)。
-- [docs/noctalia.md](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/noctalia.md)、[tests/noctalia.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/noctalia.nix): 型、置換、転送、録画と保存先、palette、activationを評価。実機描画・録画は別途確認します。
+- [tests/noctalia.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/noctalia.nix): 型、置換、転送、録画と保存先、palette、activationを評価。実機描画・録画は別途確認します。

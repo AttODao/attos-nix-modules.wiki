@@ -69,4 +69,4 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.services.
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開optionとHyprland依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/nixos.nix): greeter設定・cursor生成。
 - [packages/custom-cursors.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/custom-cursors.nix): archive展開とHyprcursor変換。
-- [docs/hyprland.md](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/hyprland.md)、[tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): 必須cursor、出力省略、packageとsession設定を評価。評価はbuild・実機動作の保証ではありません。
+- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): 必須cursor、出力省略、packageとsession設定を評価。評価はbuild・実機動作の保証ではありません。
