@@ -15,40 +15,15 @@ baselineの50 moduleに7 moduleを追加し、静的importは57件です。公�
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
 
-## 共通の設定例
+## 導入・適用方法（共通）
 
-利用側のflakeへinputを追加し、NixOSのmoduleリストへ入口を一度だけimportします。Home Managerの別importやstandalone HM exportは不要です。
+[導入・適用方法](getting-started)に、個別moduleによらない共通手順をまとめています。
 
-```nix
-# flake.nixのinputsに追加
-inputs.shared.url =
-  "git+https://forgejo.attodao.cc/AttODao/attos-nix-modules.git";
-```
-
-```nix
-# nixosSystemのmodulesに追加（sharedはflake input）
-modules = [
-  shared.nixosModules.default
-  ./configuration.nix
-];
-```
-
-```nix
-# configuration.nix
-{ pkgs, ... }:
-{
-  users.users.attodao.isNormalUser = true;
-  modules.home-manager.users = [ "attodao" ];
-  modules.foot.enable = true;
-  modules.zsh.enable = true;
-  users.users.attodao.shell = pkgs.zsh;
-
-  home-manager.users.attodao = {
-    home.stateVersion = "25.11"; # 既存ホストでは元の値を保持
-    programs.foot.settings.main.font = "monospace:size=13";
-  };
-}
-```
+- canonical shared inputの固定・更新・lock管理、入口の一度だけのimport。
+- `common.nix` とホスト別ファイルの構成例、ホストnixpkgs・unfree・固定raw-source HMの扱い。
+- ユーザー・両stateVersion・shell・権限、runtime secretとassets、標準NixOS/HM optionによる上書き。
+- 既存ソフト・生成設定の同等性確認後の旧resolver/standalone HM整理。
+- 評価・build・実機switchの区別とrollback。Wiki公開だけでは実機へ適用されません。
 
 ## バージョンの読み方
 
@@ -72,7 +47,7 @@ nix eval --no-write-lock-file --raw \
 - 公開サービスは有効時に`host`で所有OSの`networking.hostName`を指定します。物理ホスト・guestが同じ一覧を共有し、通常はenableとhostだけで配置を決めます。deployは全種既定true、falseは管理外endpoint専用です。
 - 依存は自動で有効になります。依存先に通常代入で `false` を指定すると競合します。
 - HMの共通設定は、標準 `home-manager.users` に直接宣言したユーザーも含む全HMユーザーへ適用されます。固定メールアカウントやデバイス設定を確認してください。
-- 調整は標準NixOS / HM optionを使います。`mkDefault` は通常代入で上書きでき、通常優先度の共通値を変えるときだけ `lib.mkForce` が必要です。
+- 通常の機能選択・共通入力は各moduleの公開 `modules.*` optionを優先します。API外のホスト差・per-user差分は標準NixOS / HM optionをescape hatchとして使います。`mkDefault` は通常代入で上書きでき、通常優先度の共通値を変えるときだけ `lib.mkForce` が必要です。
 - hardware、ユーザー・権限、ログインシェル、linger、secrets、保存先、stateVersion、unfree許可、機器固有値は利用側が所有します。
 - 秘密はruntime fileを参照し、Nix式・storeへ内容を入れません。runtime pathは引用符付き文字列です。実際のsecret配置・権限・起動順は利用側で設定してください。
 - 設定例のhostname、IP、UID/GID、pathは例です。既存データのバックアップ・ownership確認と、評価・ビルド・実機テストをしてから移行してください。
@@ -94,7 +69,7 @@ source取得・実体化が必要な評価だけ `--read-write-mode` を追加�
 ForgejoのWikiは本体とは別のGitリポジトリです。`_Sidebar.md` がカテゴリ別ナビゲーション、`module-<name>.md` が各moduleのページです。
 
 ```sh
-git clone ssh://git@git.attodao.cc/AttODao/attos-nix-modules.wiki.git
+git clone --branch main https://forgejo.attodao.cc/AttODao/attos-nix-modules.wiki.git
 cd attos-nix-modules.wiki
 # ページと_Sidebar.mdを編集
 git add -- '*.md'
@@ -103,4 +78,6 @@ git commit -m "docs: update module wiki"
 git push
 ```
 
+Wikiの更新先は `main` です。advertised HEADが古いmasterでもmainを明示します。
 実装変更時は、対応ページのoption・package/tag・例・注意と、このページの基準commitも更新してください。
+追加API・資産共通化の回帰評価は共有固定HMと利用側nixpkgsで全37件成功し、consumerの両NixOS/HM評価・生成設定比較も確認しました。全ホストbuild・switch・実機動作の確認とは別です。consumerの固定revisionは利用側lockを参照してください。

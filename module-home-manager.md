@@ -17,6 +17,7 @@
 | option | 型・既定値 | 説明 |
 | --- | --- | --- |
 | `modules.home-manager.users` | 非空文字列のlist、`[]` | HM管理対象の既存NixOSユーザー。重複不可 |
+| `modules.home-manager.backupFileExtension` | null または非空文字列、`null` | 既存ファイルbackup suffix。標準 `home-manager.backupFileExtension` へmkDefaultで転送。nullはbackup無効 |
 | `home-manager.users.<name>` | 標準HM user設定 | ユーザーごとの調整。直接宣言したユーザーにも共通設定が適用される |
 | `home-manager.users.<name>.home.stateVersion` | 標準文字列、共有既定 `mkDefault "26.05"` | 既存ホストは移行前の値を保持 |
 
@@ -30,7 +31,10 @@
 {
   users.users.alice.isNormalUser = true;
   users.users.bob.isNormalUser = true;
-  modules.home-manager.users = [ "alice" "bob" ];
+  modules.home-manager = {
+    users = [ "alice" "bob" ];
+    backupFileExtension = "backup"; # 必要な場合のみ
+  };
   modules.foot.enable = true;
   home-manager.users.alice.home.stateVersion = "25.11";
   home-manager.users.bob.home.stateVersion = "25.11";
@@ -43,6 +47,7 @@
 - 一般ユーザーは利用側で作成します。root以外は `isNormalUser` / `isSystemUser` を明示する必要があります。ホームとユーザー名はNixOS定義から導出します。
 - HM機能にはNixOS側のenableを使い、HM側に別enableやstandalone exportはありません。
 - 全ユーザーへ同じ設定が配布されるため、Thunderbirdの固定account、Solaarのdevice、Paseoの固定portなどを確認してください。credentialは配布しません。
+- backup suffixは標準HMで上書き可能です。既存backupとの衝突・データ保護はconsumerで確認します。backup設定は可変データの全面バックアップやrollbackの代わりではありません。
 - HM revision変更とstateVersion変更は別作業です。ホストのlock更新・rebuildもWiki公開では実行されません。
 
 ## 実装

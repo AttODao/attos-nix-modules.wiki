@@ -98,7 +98,7 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaの別service起動とhookを重ねないでください。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
 - `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
-- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。確認したhyprshot 1.3.0はdirectoryを作成するため、旧`.keep`は共有側には不要です。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。旧laptopの空 `.keep` は不要です。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。
 - HDR（`bitdepth = 10; cm = "hdr";`）、GPU、hardware cursor無効化、画面ロック、電源・蓋動作は実機で確認してください。logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
 - 必須のenable・UWSM等は通常優先度のままです。調整用Lua設定の変更に独自passthroughは不要です。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
 

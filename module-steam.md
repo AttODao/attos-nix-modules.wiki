@@ -11,10 +11,13 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 | 独自option | 型 | 既定値・条件 |
 | --- | --- | --- |
 | `modules.steam.enable` | bool | `false`。unfree許可とhardware設定はconsumer責任 |
+| `modules.steam.firewall.remotePlay` | bool | `false` |
+| `modules.steam.firewall.dedicatedServer` | bool | `false` |
+| `modules.steam.firewall.localNetworkGameTransfers` | bool | `false` |
 
 - NixOS `programs.steam.enable = true`。
 - HM `xdg.mimeApps.enable = true`。steam/steamlink handlerは既定 `steam.desktop`。
-- firewallは独自optionを追加せず、標準 `programs.steam.remotePlay.openFirewall`、`dedicatedServer.openFirewall`、`localNetworkGameTransfers.openFirewall` を使います。moduleはこれらを開放しません（検証対象nixpkgsでは既定false）。
+- 公開firewall入力をそれぞれ標準 `programs.steam.remotePlay.openFirewall`、`dedicatedServer.openFirewall`、`localNetworkGameTransfers.openFirewall` へ `mkDefault` で転送します。Steam enableだけではこれらのportを開放しません。標準NixOS optionでの上書きも可能です。
 
 ## 設定例
 
@@ -27,11 +30,11 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
   modules.steam.enable = true;
-  programs.steam.remotePlay.openFirewall = false;
+  modules.steam.firewall.remotePlay = false; # 必要なホストだけtrue
 }
 ```
 
-Remote Play等が必要な場合のみ対応する標準firewall optionをtrueにし、consumerのnetwork/access policyと照合します。
+Remote Play等が必要な場合のみ対応する公開firewall optionをtrueにし、consumerのnetwork/access policyと照合します。
 
 ## 設定の注意
 

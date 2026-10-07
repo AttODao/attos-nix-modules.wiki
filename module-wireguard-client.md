@@ -12,6 +12,7 @@ NetworkManager（libnm・NM typelib・cleanup用nmcli）とPython 3 + PyGObject�
 | --- | --- | --- |
 | `modules.wireguard-client.enable` | bool | false |
 | `modules.wireguard-client.tunnels` | attrset of absolute runtime path strings | `{}`。interface名 → 復号済みWireGuard configの引用符付き絶対パス |
+| `modules.wireguard-client.secretService` | null またはservice名文字列 | `null`。既存復号unitを非空tunnels時のrequires/afterへ追加 |
 
 interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と `..` 単独は拒否します。pathはNix path literal、store path、colon/改行、相対pathを拒否します。Nixはsecret内容を読みません。
 
@@ -28,18 +29,24 @@ interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と 
 }
 ```
 
-consumerでsops-install-secrets.serviceを使う場合のみ、標準unit設定へ順序を追加します。
+SOPSの既定はactivation scriptでの復号で、サービス再起動前にsecretを配置します。
+`sops-install-secrets.service` は `sops.useSystemdActivation = true` の場合だけ存在します。
+SOPSをimport済みのconsumerでは、公開APIで実際の復号方式に応じて選択します。
 
 ```nix
+{ config, ... }:
 {
-  systemd.services.wireguard-client-import = {
-    requires = [ "sops-install-secrets.service" ];
-    after = [ "sops-install-secrets.service" ];
-  };
+  modules.wireguard-client.secretService =
+    if config.sops.useSystemdActivation then
+      "sops-install-secrets.service"
+    else
+      null;
 }
 ```
 
-復号unit名は実環境に合わせてください。rotation時もconsumer側のsecret管理からwireguard-client-import.serviceをrestartします。
+service名は `[-a-zA-Z0-9@_.:]+[.]service` に一致する必要があります。存在しないunitを指定しないでください。moduleはSOPSや復号unitを作らず、enableかつ非空tunnels時だけ依存を追加します。
+
+復号unit名は実環境に合わせてください。rotation時もconsumer側のsecret管理からwireguard-client-import.serviceをrestartします。SOPSなら該当secretの `restartUnits = [ "wireguard-client-import.service" ];` をconsumerで指定します。
 
 ## Runtime動作・注意
 

@@ -87,7 +87,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - 標準HMは`$XDG_CONFIG_HOME/user-dirs.dirs`をread-onlyで生成し、`user-dirs.conf`の自動更新を無効化します。GUIからのpath変更ではなくNixへ設定してください。
 - 共通`dataDirectory`などは全HMユーザーに適用されます。複数ユーザーで同一pathにすると共有データ・権限競合の危険があります。必要なら標準HMでユーザーごとに調整してください。
 - 実データをNix storeへ取り込ませないため、path literalを受け付けません。秘密や可変データを`home.file`で初期化する処理もありません。
-- [Hyprland](module-hyprland)のスクリーンショットは`pictures/Screenshots`、[Noctalia](module-noctalia)の録画は`videos/Recordings`へ追従します。ここではXDG基底directoryだけを作成し、Screenshotsの`.keep`等は配置しません。
+- [Hyprland](module-hyprland)のスクリーンショットは`pictures/Screenshots`、[Noctalia](module-noctalia)の録画は`videos/Recordings`へ追従します。userDirsはXDG基底directoryだけを作成します。Screenshotsは共有Hyprlandの `ensureHyprlandScreenshotsDir` activation、Recordingsは共有Noctaliaの録画有効時activationが作成し、consumerの空 `.keep` は不要です。
 
 ## 実装
 

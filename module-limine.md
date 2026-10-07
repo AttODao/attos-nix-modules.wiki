@@ -10,7 +10,8 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 
 | 独自option | 型 | 既定値・条件 |
 | --- | --- | --- |
-| `modules.limine.enable` | bool | `false`。追加必須optionなし（実bootのhardware/storage設定はconsumer必須） |
+| `modules.limine.enable` | bool | `false`（実bootのhardware/storage設定はconsumer必須） |
+| `modules.limine.splashImage` | null または path | `null`。consumer所有の公開可能な画像。指定時は汎用centered-logo theme |
 
 有効時の標準NixOS設定:
 
@@ -21,7 +22,8 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 | `boot.loader.systemd-boot.enable` | 既定false |
 | `boot.loader.efi.canTouchEfiVariables` | 既定true |
 | `boot.kernelPackages` | 既定 `pkgs.linuxPackages` |
-| `boot.plymouth.enable` | 既定true、upstream theme |
+| `boot.plymouth.enable` | 既定true。splashImageがnullならupstream themeを維持 |
+| `boot.plymouth.theme` / `themePackages` | splashImage指定時のみ既定 `centered-logo` / 画像から構築したtheme package |
 | `boot.consoleLogLevel` / `boot.initrd.verbose` | 既定3 / false |
 | `boot.kernelParams` | quiet、udev.log_level=3、rd.systemd.show_status=autoを追加 |
 
@@ -31,16 +33,20 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 
 ```nix
 {
-  modules.limine.enable = true;
+  modules.limine = {
+    enable = true;
+    splashImage = ./assets/boot-logo.png; # consumer画像。使わない場合は省略
+  };
   boot.loader.limine.maxGenerations = 5;
 }
 ```
 
-kernel選択は標準 `boot.kernelPackages`、独自Plymouth素材は標準 `boot.plymouth.*` へ指定します。EFI書き込みが不要な環境では `boot.loader.efi.canTouchEfiVariables = false;` をconsumerで設定します。
+通常のlogo選択は `splashImage` で指定します。共有 `attopkgs.centered-plymouth-theme { image = ...; }` が同じ画像を縦横比を維持して最大960x360へ縮小し、黒背景の中央に表示します（小さい画像は拡大しない）。consumerには画像だけを残し、descriptor/script・変換処理は共有側が所有します。
+別themeへの上書きは標準 `boot.plymouth.*`、kernel選択は標準 `boot.kernelPackages` を使います。EFI書き込みが不要な環境では `boot.loader.efi.canTouchEfiVariables = false;` をconsumerで設定します。
 
 ## 設定の注意
 
-- Zen/XanMod、GPU driver、mitigation、watchdog、独自Plymouth素材は選択しません。安全性を下げるkernelParamsも追加しません。
+- Zen/XanMod、GPU driver、mitigation、watchdog、consumer画像・ブランドは選択しません。画像はbuild入力としてstoreに入るため秘密や可変データを渡さないでください。安全性を下げるkernelParamsも追加しません。
 - 既存loaderとの競合、UEFI/BIOS、ESPのmountと空き容量、Secure Boot対応を実機で確認してください。loader変更前に復旧手段を確保します。
 - kernelParamsは通常優先度のlistとして追加されます。quiet設定を完全に置換する場合だけ `lib.mkForce` を使い、NixOS/Plymouthが追加する必要な引数も保持してください。
 - quiet bootは障害表示を減らします。トラブル時は標準consoleLogLevel/initrd.verbose/Plymouth/kernelParamsで診断します。評価成功はboot成功ではありません。

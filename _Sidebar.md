@@ -1,6 +1,7 @@
 # Module一覧
 
 - [はじめに・共通設定](Home)
+- [導入・適用方法（共通）](getting-started)
 
 ## 共通基盤
 
@@ -16,9 +17,7 @@
 - [Login PIN](module-login-pin)
 - [Fonts](module-fonts)
 - [Desktop theme](module-desktop-theme)
-- [Limine](module-limine)
 - [Fcitx5](module-fcitx5)
-- [Desktop theme](module-desktop-theme)
 - [User directories](module-userDirs)
 - [Wallpaper Engine](module-linux-wallpaperengine)
 - [Solaar](module-solaar)
