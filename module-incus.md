@@ -26,6 +26,7 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 | `preseedKernelModules` | 非空文字列のlist、`[]` | pool guardがskipしないpreseed直前のmodprobe |
 | `provisionKernelModules` | 非空文字列のlist、`[]` | container provision直前のmodprobe |
 | `stateDir` | null / runtime絶対path文字列、null | containersが非空なら必須。image source stamp保存先 |
+| `rebuild.flakeFile` | null / runtime絶対path文字列、null | 指定時だけ`container-rebuild` packageをinstall。既存checkoutの`flake.nix`を指定、containers宣言が必要 |
 | `containers` | instance名をキーにしたattrs、`{}` | create-only instance定義 |
 | `containers.<name>.metadata` | Nix path、既定なし | metadata archive、または `tarball/*.tar.xz` を含むimage output |
 | `containers.<name>.rootfs` | Nix path、既定なし | rootfs archive、または1つの `*.squashfs` を含むimage output |
@@ -74,6 +75,32 @@ bootstrap入力は公開 `modules.incus.preseed` です。native preseed型を�
 }
 ```
 
+## 既存guestの明示的rebuild
+
+```nix
+modules.incus.rebuild.flakeFile = "/home/admin/server-dotfiles/flake.nix";
+```
+
+`flake.nix`とlockを含むcheckoutはconsumerが用意します。runtime pathを参照し、checkout自体をpackageへコピーしません。`containers.<name>`と`nixosConfigurations.<name>`の名前を一致させます。
+
+```sh
+container-rebuild build desktop --max-jobs 2 --cores 2
+container-rebuild dry-activate desktop
+container-rebuild switch desktop
+container-rebuild test development
+container-rebuild boot development
+container-rebuild list-generations desktop
+container-rebuild switch desktop --rollback
+```
+
+- actionは`build`、`dry-build`（`dry-run`も同義）、`dry-activate`、`test`、`switch`、`boot`、`list-generations`。rollbackは`dry-activate/test/switch/boot`で指定可能です。
+- buildは呼出ユーザーで実行し、lockは更新しません。`build/dry-build`はguestへimport/適用しません。通常はsudo不要で、適用にはlocal Incus管理権限が必要です。権限追加・root SSH・Nix trusted-users変更は行いません。
+- local daemon/default projectの宣言済みRunning containerだけへ適用します。選択したflake構成も`boot.isContainer = true`を要求します。作成・起動・停止・device/image/alias同期はしません。未知名、Stopped、VM、host用flake構成は拒否します。
+- 適用時はmissing closureだけをguest rootへstream importし、guestの標準`nixos-rebuild <action> --store-path`でprofile/generationを管理します。export/import/build失敗時は適用しません。ホストのsystem profileは変更しません。
+- `test`は一時適用、`switch`はprofile更新＋即時適用、`boot`はprofile更新のみ。`dry-activate`はstore importと変更予告までです。HMはguestのOS適用に含まれます。新規作成用image更新とは別操作です。
+- wrapperに自動dry-activate確認や自動rollbackはありません。`switch`前に`dry-activate`と復旧経路を確認してください。世代rollbackで可変DB/stateは戻りません。
+- package関数は`attopkgs.container-rebuild { flakeFile = ".../flake.nix"; containers = [ "desktop" ]; }`。Incus clientはmoduleがnative `virtualisation.incus.clientPackage`を渡します。
+
 ## 設定の注意
 
 - preseedはpoolの存在でskipするcreate-only guardです。poolがあることはnetwork/profile等のbootstrap完了の証明ではなく、部分初期化を修復しません。
@@ -91,3 +118,5 @@ bootstrap入力は公開 `modules.incus.preseed` です。native preseed型を�
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/nixos.nix)
 - [provision.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/provision.py)
+- [rebuild.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/rebuild.py)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/container-rebuild.nix)
+- [module fixture](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/container-rebuild.nix)、[rootless CLI sandbox](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/test-rebuild.py)
