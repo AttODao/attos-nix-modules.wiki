@@ -39,7 +39,7 @@ prefix: `modules.public-services."<FQDN>".sunshine`。
 
 appsの各要素は必須non-empty string `name`、null or non-empty string `image-path` / `cmd`（既定null）、list of non-empty strings `detached`（既定[]）、typed list `prep-cmd`（既定[]）です。prep-cmdの`do` / `undo`はstring、各既定`""`。未知fieldは拒否し、native設定への転送時null/空listは省略します。`apps = []`は明示的な空リスト、nullは既定リストです。commandやmonitor modeはconsumer入力のまま保持します。
 
-`waitForHeadlessOutput = true`はlocal Sunshine unitへ`Requires/After=hyprland-headless-output.service`を追加し、所有OSで`modules.hyprland.headless.enable = true`を要求します（assertion）。headlessを暗黙に有効化しません。remote/disabled/deploy=false登録はunit・依存・local assertionを作りません。
+`waitForHeadlessOutput = true`はlocal Sunshine unitへ`Requires/After=hyprland-headless-output.service`を追加し、所有OSで`modules.hyprland.headless.enable = true`を要求します（assertion）。native `services.sunshine.autoStart = true`時はheadless outputにも`Wants=sunshine.service`を追加し、output再作成によるSunshine停止後の再起動を行います。autoStart=falseとSunshine単独の手動停止は維持します。headlessを暗黙に有効化しません。remote/disabled/deploy=false登録はunit・依存・local assertionを作りません。
 
 ```nix
 modules.public-services."sun.example.org".sunshine = {
