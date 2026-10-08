@@ -21,21 +21,13 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.
 | Option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.hyprland.enable` | bool | `false` |
-| `modules.hyprland.monitors` | list of submodule | `[ {} ]`（下記の要素既定値を適用）。追加必須項目なし |
+| `modules.hyprland.settings` | attrset（標準HMと同じ再帰的な値の型） | `{}`。共有Lua設定を再帰的に上書きし、listは置換。全HMユーザーへ`mkDefault`で適用 |
 | `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
 | `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
 
-`monitors`の各要素:
+`settings`は標準HMのLua形式です。`config.decoration.rounding`等は既定の他のfieldを保持して上書きし、`monitor`・`bind`等のlistは全体を置換します。`lib.generators.mkLuaInline`も使えます。ユーザー別の標準`home-manager.users.<user>.wayland.windowManager.hyprland.settings`による通常代入が優先します。Hyprland無効時には適用しません。
 
-| Field | 型 | 既定値 |
-| --- | --- | --- |
-| `output` | string | `""`（汎用出力） |
-| `mode` | string | `"preferred"` |
-| `position` | string | `"auto"` |
-| `bitdepth` | null または enum（8 / 10） | `null` |
-| `cm` | null または string | `null` |
-
-nullのfieldはLuaへ出力しません。指定リストで既定レイアウトを置換し、生成する各monitorへ`scale = 1`を付けます。別scaleが必要なら標準HMの`wayland.windowManager.hyprland.settings.monitor`リストを置換します。
+旧`modules.hyprland.monitors`は廃止しました。`modules.hyprland.settings.monitor`へ移し、従来値を維持する場合は各要素へ`scale = 1`を明示してください。未指定時の共有monitorは`[ { output = ""; mode = "preferred"; position = "auto"; scale = 1; } ]`です。`bitdepth`・`cm`や他のmonitor fieldもLuaの形式で直接指定できます。
 
 関連する標準option:
 
@@ -77,9 +69,9 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
   home-manager.users.alice.home.stateVersion = "25.11"; # 既存値を保持
   modules.hyprland = {
     enable = true;
-    monitors = [
-      { output = "eDP-1"; mode = "preferred"; position = "0x0"; }
-      { output = "DP-1"; mode = "preferred"; position = "1920x0"; }
+    settings.monitor = [
+      { output = "eDP-1"; mode = "preferred"; position = "0x0"; scale = 1; }
+      { output = "DP-1"; mode = "preferred"; position = "1920x0"; scale = 1; }
     ];
     lidSwitch.enable = true; # ノートPCなど、必要な場合のみ
     neowall.enable = true;
@@ -87,6 +79,17 @@ nullのfieldはLuaへ出力しません。指定リストで既定レイアウ�
   modules.noctalia.screenRecorder.enable = true; # 録画キーを使用する場合
 }
 ```
+
+### Moonlightの全画面SDRでHDR出力を維持する
+
+```nix
+modules.hyprland.settings.window_rule = [ {
+  match.class = "^com[.]moonlight_stream[.]Moonlight$";
+  no_auto_hdr = true;
+} ];
+```
+
+Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingには別途調査が必要です。改善と色再現は実機で確認してください。
 
 モニター名・positionは`hyprctl monitors`と実際の配置から決めてください。greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
 
@@ -132,11 +135,11 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
 - スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。旧laptopの空 `.keep` は不要です。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。
 - HDR（`bitdepth = 10; cm = "hdr";`）、GPU、hardware cursor無効化、画面ロック、電源・蓋動作は実機で確認してください。logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
-- 必須のenable・UWSM等は通常優先度のままです。調整用Lua設定の変更に独自passthroughは不要です。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
+- 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/default.nix): 公開option・依存・HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/nixos.nix): UWSM・logind・GVFS。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/home.nix): Lua、bind、装飾、起動hook、shader。
-- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): モニター・Lua設定の通常置換、package選択、cursor、空白付き保存先、蓋、neowall、greeterとderivationを評価。実機ログインや描画の検証ではありません。
+- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): 共通settingsの再帰的上書き・list置換・複数HMユーザーへの適用・ユーザー別上書き・Moonlight rule生成・無効/不正入力、モニター、package選択、cursor、空白付き保存先、蓋、neowall、greeterとderivationを評価。実機ログインや描画の検証ではありません。
