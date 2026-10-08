@@ -1,5 +1,7 @@
 # code-server
 
+単独利用は `modules.code-server.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 4444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 ブラウザー用開発環境を標準NixOS serviceで配備し、公開registryへ登録します。**Scope:** NixOS。Docker/SwarmやHMユーザーは不要です。導入は[Home](Home)、共通registryは[公開サービスAPI](module-public-services)。
 
 ## Packageとバージョン

@@ -1,5 +1,7 @@
 # vaultwarden
 
+単独利用は `modules.vaultwarden.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8000）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 Bitwarden互換のパスワード管理サーバーをDocker OCI containerとして配置します。NixOS scopeのみで、Home Managerユーザーは不要です。local deploymentで[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。入口のimportは[共通設定](Home)、hostname・proxy・DNSの連携は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン

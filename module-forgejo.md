@@ -1,5 +1,7 @@
 # forgejo
 
+単独利用は `modules.forgejo.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3000（SSH2222））。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SSHの案内先・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
 共有moduleのimportは[共通設定](Home)、公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。

@@ -4,7 +4,7 @@
 
 ## 公開API
 
-namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。旧`modules.ollama`と旧公開recordの`open-webui`は使いません。
+namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。単独利用は同じ入力を `modules.ollama`へ指定します（hostname既定localhost、host/deploy/private等不要）。旧公開recordの`open-webui`は使いません。
 
 | option | 型・既定値 | 意味 |
 | --- | --- | --- |
@@ -26,6 +26,18 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Swarm/Terminal・UI secret・検索登録は不要です。
 
 `webui=false`ではHTTP proxy routeを作らず、Ollama APIを自動的にHTTP proxyへ公開しません。enabled backendのDNS/CNAME登録とprivate制約は通常の公開サービス契約に従います。native listenerのfirewallとアクセス制限はconsumerの責務です。
+
+## localhost単独利用
+
+```nix
+modules.ollama = {
+  enable = true;
+  webui = true;
+  dataDir = "/srv/open-webui";
+};
+```
+
+APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。Swarm・公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。public branchの以下の要件は従来どおりです。
 
 ## 設定例
 
@@ -55,7 +67,7 @@ UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal]
 | Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4`（tag、digest未指定） |
 | Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0`（tag、digest未指定） |
 
-Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=true`を共有既定とします。env公開入力はkeyごとにmergeし、標準native optionの明示上書きも可能です。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
+Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`を共有既定とし、`openFirewall`は公開recordならtrue、単独利用ならfalseです。env公開入力はkeyごとにmergeし、標準native optionの明示上書きも可能です。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
 
 home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。orderingはendpoint healthの保証ではありません。
 
@@ -67,7 +79,7 @@ UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.
 - runtime pathへsecret内容を読み込んだりstoreへ埋め込んだりしません。owner/mode・復号順・rotationのrestartはconsumerの責務です。
 - containerのloopbackではhost Ollamaへ届きません。listenAddress、ollamaUrl、routing/firewallを揃えます。
 - UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。Terminal実行・CORS・workspace UID/GIDを確認してください。
-- backend単独が必要でも有効registryにはhostが必須です。同じ所有OSに同種local deploymentは1件までです。
+- 公開registryにはhostが必須ですが、modules.ollamaの単独利用には不要です。同じ所有OSに同種local deploymentは1件までです。
 
 ## 実装と検証
 

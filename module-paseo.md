@@ -1,5 +1,7 @@
 # paseo
 
+単独利用は既存 `modules.paseo.enable = true`。`hostname`はlocalhostが既定で、公開recordやDNS/gateway登録は不要です。HM・runtime environmentFileの要件は従来どおりです。
+
 Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerとして有効化します。scopeはHM。依存する[pi](module-pi)を自動有効化します。公開登録は[公開サービス](module-public-services)のnamespaceへ置き、既存`modules.paseo` APIとの互換bridgeを保持しています。
 
 [共通設定](Home)の共有flake import・HM設定が前提です。

@@ -1,5 +1,7 @@
 # karakeep
 
+単独利用は `modules.karakeep.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3001）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・全文検索・アーカイブを提供するNixOS専用moduleです。既存保存先・コンテナー用UID/GIDを利用側から受け取ります。私設bridgeのアドレスは実装内で固定します。ローカルでは[Docker](module-docker)・[Swarm](module-swarm)を自動有効化し、`attopkgs.karakeep-monolith`の静的binaryとホストのCJK fontをmountします。Home Manager設定はありません。
 
 共有importは[共通設定](Home)、公開名・gatewayの規約は[公開サービス](module-public-services)を参照してください。

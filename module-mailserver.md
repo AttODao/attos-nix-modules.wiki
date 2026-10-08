@@ -1,5 +1,7 @@
 # mailserver
 
+単独利用は `modules.mailserver.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 既存mail port）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要（[Traefik](module-traefik)をgatewayに使う場合はgateway側のDocker・Swarmが必要）。共有importは[共通設定](Home)、hostname登録は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン

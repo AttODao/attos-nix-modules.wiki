@@ -1,5 +1,7 @@
 # wireguard-server
 
+単独利用は `modules.wireguard-server.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: native wg0）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 native WireGuard interfaceにruntime keyからpeerを同期し、client設定とQR表示コマンドを生成するNixOS専用module。Home Manager・Docker・Swarmの依存はなく、HMユーザーなしで使える。interfaceのIP・listener・firewall・NAT・DNSとkey供給は利用側が設定する。共有importは[共通設定](Home)、hostname登録は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン

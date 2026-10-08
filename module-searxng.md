@@ -1,5 +1,7 @@
 # searxng
 
+単独利用は `modules.searxng.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8081）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 複数の検索エンジンをまとめるSearXNGをDocker OCI containerとして配置します。NixOS scopeのみ、HMユーザー不要です。local配置では[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。[Open WebUI](module-open-webui)のweb searchからも利用できます。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン

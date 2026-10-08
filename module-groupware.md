@@ -1,5 +1,7 @@
 # groupware
 
+単独利用は `modules.groupware.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 80）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、メールaccountのruntime bcrypt hashからRadicale認証を生成する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。共有importは[共通設定](Home)、hostnameの規則は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン

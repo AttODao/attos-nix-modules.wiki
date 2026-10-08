@@ -1,5 +1,7 @@
 # ssh
 
+単独localhostサーバーは `modules.ssh.server.enable = true`で[OpenSSH](module-openssh)をloopbackだけへ配備し、firewallを開けません。既存 `modules.ssh.enable`は以下のclient機能のままです。endpoint登録・ユーザー作成はしません。サーバーの追加入力は既存 `modules.openssh`で指定します。
+
 OpenSSH **client**の共通接続先・多重化・keepaliveを全Home Manager（HM）ユーザーへ適用します。scopeはNixOS + HMですが、client enableはsshdやfirewallを有効化しません。server presetは[openssh](module-openssh)、endpoint登録は[公開サービス](module-public-services)の別APIです。
 
 [共通設定](Home)の共有flake import・HM設定が前提です。client経路に依存moduleはありません。

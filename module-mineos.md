@@ -1,5 +1,7 @@
 # mineos
 
+単独利用は `modules.mineos.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3002）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保存先と公開endpointを構成するNixOS専用module。Home Manager設定はなく、HMユーザーなしで使える。local有効化で[Docker](module-docker)・[Swarm](module-swarm)を自動有効化するが、Swarmのrole・network入力は利用側で必須。HTTPとゲームportのgateway公開には別途[Traefik](module-traefik)を使う。共有importは[共通設定](Home)、登録規則は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン

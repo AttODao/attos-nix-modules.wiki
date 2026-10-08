@@ -39,7 +39,7 @@
 - [SSH client](module-ssh)
 - [VS Code](module-vscode)
 - [Zed](module-zed)
-- [AtCoder](module-atcoder)
+- [AtCoder Go](module-atcoder-go)
 - [Pi](module-pi)
 - [Paseo](module-paseo)
 

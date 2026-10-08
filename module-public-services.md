@@ -27,7 +27,47 @@ DockerサービスのHTTP upstreamは現行server構成のcontainer名・portへ
 | `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
 | `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MineOS、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。独自global enable aliasは追加しません（既存Paseo bridgeのみ維持）。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MineOS、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。公開record経由は従来どおりで、既存Paseo bridgeも維持します。
+
+## localhost単独利用
+
+`modules.<service>.enable = true`で同じ実装を起動します。公開recordは作らず、DNS・CNAME・Traefik・Swarmも有効にしません。service固有の既存typed optionを共用し、`hostname`は既定`localhost`です。endpoint専用の`host/deploy/private/backendUrl/backendAddress`はありません。
+
+```nix
+modules.ollama.enable = true;
+modules.vaultwarden = {
+  enable = true;
+  dataDir = "/srv/vaultwarden";
+  environmentFile = "/run/secrets/vaultwarden.env";
+};
+```
+
+| 単独module | localhost既定port |
+| --- | --- |
+| `forgejo` | HTTP3000、SSH2222 |
+| `immich` | HTTP2283 |
+| `karakeep` | HTTP3001 |
+| `vaultwarden` | HTTP8000 |
+| `opencloud` | HTTP9200 |
+| `mineos` | HTTP3002、指定tcpPorts/udpPortsのgame port |
+| `jellyfin` | HTTP8096 |
+| `searxng` | HTTP8081 |
+| `ollama` | API11434、任意WebUI8080 |
+| `code-server` | HTTP4444 |
+| `sunshine` | HTTPS管理UI47990、streamingは既存設定 |
+| `mailserver` | loopbackの既存SMTP/IMAP/Sieve port |
+| `groupware` | loopback nginx HTTP80、local Mailserver連携 |
+| `wireguard-server` | native wg0、client endpoint hostnameはlocalhost |
+| `paseo` | 既存HM user daemon、127.0.0.1:6767 |
+| `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
+
+- 同種の単独有効化＋同じOSの公開local配置は拒否します。remote recordやdeploy=false登録は単独配置と併用できます。
+- OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
+- dataDir/environmentFile/UID/GID/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
+- WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
+- Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。
+- WireGuardのinterface/address/keyとfirewall policyはcaller所有です。kernel UDP listenerをHTTPサービスのbind optionで置き換えず、routing/NAT/IPv4 forwardingも暗黙追加しません。
+- port/package/listenやURLは既存の標準NixOS/OCI optionで調整でき、広告URLのportも合わせます。任意config/network passthroughは追加しません。localhost以外へのbind overrideは明示的な公開なので、callerが認証・firewall・TLSを確認します。
 
 ## 複数OSでの共通registry
 

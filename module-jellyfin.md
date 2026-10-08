@@ -1,5 +1,7 @@
 # jellyfin
 
+単独利用は `modules.jellyfin.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8096）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+
 JellyfinメディアサーバーをDocker OCI containerで配置し、consumer所有の音楽・動画とytdl-subの取得済みmediaをmountします。NixOS scopeのみ、HMユーザー不要です。local配置で[Docker](module-docker)・[Swarm](module-swarm)・[ytdl-sub](module-ytdl-sub)を自動有効化します。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
