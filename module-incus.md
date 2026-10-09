@@ -1,122 +1,103 @@
 # incus
 
-Incusを有効化し、consumer定義から不足するinstanceだけを作成します。scope: NixOS。標準Incus / nftablesを使用し、独自のguest/host台帳は持ちません。
+宣言済みimageから不足するKVM VMだけを作成します。scope: NixOS。native Incus / nftablesを使い、別のhost/guest台帳は持ちません。[共通設定と対象範囲](Home)も参照してください。
 
-[共通設定と対象範囲](Home)を参照してください。
+## Package
 
-## Packageとバージョン
-
-| package | バージョン |
-| --- | --- |
-| Incus server / client、Python 3 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
-| guest image | consumerから受け取るmetadata/rootfsに依存。共有moduleはversionや取得元を固定しない |
-| `provision.py` | repo内script。独立したrelease versionなし |
-
-```sh
-nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.virtualisation.incus.package.version'
-```
+Incus server/client、QEMU、Pythonはconsumerのnixpkgsに依存します。既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをprovisioning・credential配送・CLIに使います。guestのversionはconsumerのmetadata/qcow2から決まり、自動更新しません。
 
 ## 設定項目
 
-| `modules.incus` のoption | 型・既定値 | 内容 |
+| `modules.incus` | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `enable` | bool、false | Incus有効化 |
-| `preseed` | native Incus preseed型、null | network/storage/profileの初回bootstrap入力 |
-| `initrdKernelModules` | kernel module名のlist、`[]` | enable時のinitrd preload |
-| `preseedKernelModules` | 非空文字列のlist、`[]` | pool guardがskipしないpreseed直前のmodprobe |
-| `provisionKernelModules` | 非空文字列のlist、`[]` | container provision直前のmodprobe |
-| `stateDir` | null / runtime絶対path文字列、null | containersが非空なら必須。image source stamp保存先 |
-| `rebuild.flakeFile` | null / runtime絶対path文字列、null | 指定時だけ`container-rebuild` packageをinstall。既存checkoutの`flake.nix`を指定、containers宣言が必要 |
-| `containers` | instance名をキーにしたattrs、`{}` | create-only instance定義 |
-| `containers.<name>.metadata` | Nix path、既定なし | metadata archive、または `tarball/*.tar.xz` を含むimage output |
-| `containers.<name>.rootfs` | Nix path、既定なし | rootfs archive、または1つの `*.squashfs` を含むimage output |
-| `containers.<name>.launchConfig` | JSON値のattrs、既定なし | native Incus launch stdin設定。profiles/config/devices等 |
-| `containers.<name>.managedDeviceNames` | 非空文字列のlist、`[]` | launchConfig.devices内のdeviceを継続upsertするopt-in list |
-
-bootstrap入力は公開 `modules.incus.preseed` です。native preseed型を再利用してbootstrap処理へ接続します。指定時は`storage_pools`に名前付きpoolが正確に1件必要で、存在判定にその名前を使います。空・複数・名前のないpoolはfail closed、preseed=nullならguardを作りません。image aliasは現行sourceと同じ`server-dotfiles-${name}`へ固定します。権限・pool/device・network等はconsumerの設定です。`networking.nftables.enable` は共有既定true。
-
-## 設定例
-
-空の環境でdefault poolだけを初期化する例です。guest定義がなければstateDirは不要です。
+| `package` | native package型・native既定 | daemon/clientの供給元 |
+| `preseed` | native preseed型、null | storage/network/profileのcreate-only bootstrap |
+| `initrdKernelModules` | kernel module名list、`[]` | initrd preload |
+| `preseedKernelModules` | 非空文字列list、`[]` | preseed直前のmodprobe |
+| `provisionKernelModules` | 非空文字列list、`[]` | VM provision直前のmodprobe |
+| `stateDir` | null / runtime絶対path文字列、null | VM宣言時に必須。image stamp保存先で、backupではない |
+| `rebuild.flakeFile` | null / runtime絶対path文字列、null | `flake.nix`を指定すると`vm-rebuild`をinstall。VM宣言が必要 |
+| `virtualMachines` | instance名をキーにしたattrs、`{}` | create-only VM定義。非空なら`vm-bootstrap`もinstall |
+| `virtualMachines.<name>.metadata` | Nix path、必須 | metadata archive、または`tarball/*.tar.xz`を含むimage output |
+| `virtualMachines.<name>.disk` | Nix path、必須 | qcow2、または1つの`*.qcow2`を含むimage output |
+| `virtualMachines.<name>.launchConfig` | JSON値のattrs、必須 | native launch設定。profiles/config/devices等。秘密を含めない |
+| `virtualMachines.<name>.managedDeviceNames` | 非空文字列list、`[]` | launchConfig.devicesから継続upsertするdevice名 |
+| `virtualMachines.<name>.credentialFiles` | guest絶対path → host runtime絶対path文字列のattrs、`{}` | root-owned credential配送 |
+| `virtualMachines.<name>.credentialRestartUnits` | `.service`名list、`[]` | credential配送後に再起動。credentialFilesが必要 |
 
 ```nix
-{
-  modules.incus = {
-    enable = true;
-    preseed.storage_pools = [ { name = "default"; driver = "dir"; } ];
+modules.incus = {
+  enable = true;
+  stateDir = "/srv/incus-stamps";
+  rebuild.flakeFile = "/home/admin/dotfiles/flake.nix";
+  virtualMachines.worker = {
+    metadata = ./images/worker-metadata.tar.xz;
+    disk = ./images/worker.qcow2;
+    launchConfig = { profiles = [ "default" ]; };
+    credentialFiles."/var/lib/worker/token.env" = "/run/secrets/worker.env";
+    credentialRestartUnits = [ "worker.service" ];
   };
-}
+};
 ```
 
-既存pool/profileを使い、imageから不足guestを作成する例です。archiveを実際の取得済みimageへ置換し、default profileにroot disk/network等を用意してください。
+consumerはnative `virtualisation/incus-virtual-machine.nix` によるimageを用意し、account・root初期password lock・SSH公開鍵・hardware/storage/network・secret供給/権限/rotationを所有します。guest名と `nixosConfigurations.<name>` を一致させます。
 
-```nix
-{
-  modules.incus = {
-    enable = true;
-    stateDir = "/srv/incus-provision";
-    containers.devcon = {
-      metadata = ./images/devcon-metadata.tar.xz;
-      rootfs = ./images/devcon-rootfs.squashfs;
-      launchConfig = {
-        profiles = [ "default" ];
-        config = { "limits.memory" = "4GiB"; };
-        devices = {
-          work = {
-            type = "disk";
-            source = "/srv/work";
-            path = "/work";
-          };
-        };
-      };
-      managedDeviceNames = [ "work" ];
-    };
-  };
-}
-```
+## 初期化とcredential配送
 
-## 既存guestの明示的rebuild
+- preseed指定時は名前付きstorage poolが正確に1件必要。指定poolが既存なら全preseedをskipし、欠けたprofile/networkは修復しません。別poolだけが存在する場合はfail closed。preseed=nullではguardを作りません。
+- imageはlocal daemon/default projectへmetadata + qcow2でimportし、`--vm`で作成。同名containerは拒否し、変換/削除しません。既存VMのlaunch設定は保持し、宣言を消しても削除しません。
+- image aliasは `server-dotfiles-<name>`。source pathとalias fingerprint/typeをstampし、partial import後のretryは既存fingerprintを再利用します。同一pathのmutable file内容変更はcache検出対象外なのでimmutable image pathを使用してください。
+- `managedDeviceNames`だけは供給された非type propertyをupsertします。type・省略property・削除したdevice名は変更しません。実機device更新は影響を確認して明示的に行います。
+- `incus-vm-credentials-<name>.service` はagentが利用可能になるまで再試行し、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
+- rotation時はconsumerがhostのcredential供給を更新し、配送unitを明示的に再起動します。hostのAge identityやsecret内容をimage/Nix式/store/logへ入れません。
+- pool/VG/diskのreset・VM停止/再作成は通常activationにも下記CLIにも含めません。破壊的移行はconsumerが別途許可・手順を用意します。
 
-```nix
-modules.incus.rebuild.flakeFile = "/home/admin/server-dotfiles/flake.nix";
-```
-
-`flake.nix`とlockを含むcheckoutはconsumerが用意します。runtime pathを参照し、checkout自体をpackageへコピーしません。`containers.<name>`と`nixosConfigurations.<name>`の名前を一致させます。
+## 人が供給する初期認証
 
 ```sh
-container-rebuild build desktop --max-jobs 2 --cores 2
-container-rebuild dry-activate desktop
-container-rebuild switch desktop
-container-rebuild test development
-container-rebuild boot development
-container-rebuild list-generations desktop
-container-rebuild switch desktop --rollback
+vm-bootstrap worker passwd developer
+vm-bootstrap worker file developer /private/server.env code-server/server.env --system-unit code-server.service
+vm-bootstrap worker file developer /private/paseo.env paseo/daemon.env --user-unit paseo-daemon.service
+vm-bootstrap worker file developer /private/pi-auth.json .pi/agent/auth.json
+```
+
+- 宣言済み・RunningのVMだけ、local/default限定。Incus管理権限があればhost sudo不要です。VM/image作成・起動・停止・profile更新はしません。
+- `passwd`はTTYで初期passwordを設定します。既存passwordは保持し、lock済みの既存hashも上書きしません。passwordを引数やpipeに入れません。標準login UID範囲（1000以上）かつlogin shellを持つaccount向けで、root/system accountは対象外です。
+- `file`は0600以下のprivate regular fileだけを読み、guest userのUID/GIDでhome内へ0600でatomic配置します。source symlink、絶対/ドットdestination、home外へのsymlinkは拒否。新規parentは0700、既存directoryのowner/modeは変更しません。
+- 既存fileは上書きせず、serviceも変更しません。新規配送時だけ、明示指定したsystem/user unitを`start`します。認証rotation用のcommandではありません。
+- 初回OAuth、SunshineのUI初期認証、Moonlight pairingなど本人確認はアプリのCLI/UIで行います。復元する既存auth fileはprivate file配送を使えます。host Age identityはVMへ渡しません。
+
+## 既存VMの明示的rebuild
+
+```sh
+vm-rebuild build worker --max-jobs 1 --cores 1
+vm-rebuild dry-activate worker
+vm-rebuild switch worker
+vm-rebuild boot worker
+vm-rebuild list-generations worker
+vm-rebuild switch worker --rollback
+vm-rebuild build worker --override-input MODULE path:/path/to/checkout
 ```
 
 - actionは`build`、`dry-build`（`dry-run`も同義）、`dry-activate`、`test`、`switch`、`boot`、`list-generations`。rollbackは`dry-activate/test/switch/boot`で指定可能です。
-- buildは呼出ユーザーで実行し、lockは更新しません。`build/dry-build`はguestへimport/適用しません。通常はsudo不要で、適用にはlocal Incus管理権限が必要です。権限追加・root SSH・Nix trusted-users変更は行いません。
-- local daemon/default projectの宣言済みRunning containerだけへ適用します。選択したflake構成も`boot.isContainer = true`を要求します。作成・起動・停止・device/image/alias同期はしません。未知名、Stopped、VM、host用flake構成は拒否します。
-- 適用時はmissing closureだけをguest rootへstream importし、guestの標準`nixos-rebuild <action> --store-path`でprofile/generationを管理します。export/import/build失敗時は適用しません。ホストのsystem profileは変更しません。
-- `test`は一時適用、`switch`はprofile更新＋即時適用、`boot`はprofile更新のみ。`dry-activate`はstore importと変更予告までです。HMはguestのOS適用に含まれます。新規作成用image更新とは別操作です。
-- wrapperに自動dry-activate確認や自動rollbackはありません。`switch`前に`dry-activate`と復旧経路を確認してください。世代rollbackで可変DB/stateは戻りません。
-- package関数は`attopkgs.container-rebuild { flakeFile = ".../flake.nix"; containers = [ "desktop" ]; }`。Incus clientはmoduleがnative `virtualisation.incus.clientPackage`を渡します。
+- buildは呼出userで実行し、lockを更新しません。`build/dry-build`はguestへimport/適用しません。適用にはlocal Incus管理権限が必要で、root SSH・host trusted-users等は変更しません。
+- 宣言済みRunning KVM VMとagentを検査し、選択flakeもVM/agent設定を要求します。未知名、Stopped、container、host用flakeは拒否。guest execはNixOSのPATHを明示します。
+- missing closureだけrootへstream importし、guest標準 `nixos-rebuild <action> --store-path` を使います。import/build失敗時は適用せず、host profileは変更しません。
+- `switch`はprofile更新＋即時適用、`boot`は次回起動用profileだけ。`test`は一時適用、`dry-activate`はimport＋変更予告。HMはOS適用に含み、image更新とは別です。
+- 自動rollback/自動停止はありません。`switch`前にdry-activateとconsole等の復旧経路を確認します。rollbackはDB・認証・可変stateを戻しません。
 
-## 設定の注意
+## 実装と検査
 
-- preseedはpoolの存在でskipするcreate-only guardです。poolがあることはnetwork/profile等のbootstrap完了の証明ではなく、部分初期化を修復しません。
-- daemon/parser errorでは初期化しません。失敗原因を確認してから再実行します。
-- 既存instanceのlaunch設定は変更せず、定義から消したguestも削除しません。guest更新/rebuild/削除はconsumerで明示的に行います。
-- `managedDeviceNames` だけは毎回upsertします。既存deviceでは指定された非type propertyだけ更新し、type・省略property・listから消えたdeviceは再構成/削除しません。
-- image cacheはsource path基準です。同じpathのfile内容変更は検出せず、image更新で既存guestをrebuildしたり旧imageを削除したりしません。
-- privileged、root disk容量、physical storage、WireGuard、image供給元はconsumerの責務です。image pathには秘密を含めません。
-- LVMの既存構成では必要に応じて `initrdKernelModules = [ "dm_thin_pool" ]; preseedKernelModules = [ "dm_thin_pool" ]; provisionKernelModules = [ "dm_snapshot" "dm_thin_pool" ];` を指定します。共有側がpreload処理を所有し、consumerは必要なmodule名だけを渡します。既存pool/VG/diskを再初期化する機能ではありません。
-- `stateDir` は永続stamp保存先でbackupではありません。保存先の変更で既存cacheの記録を失わないよう、現行pathを保持します。
-- Incusの管理権限は強いhost権限です。一般ユーザーのgroup・管理API公開は利用側で安全に設定してください。
+- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus)
+- [vm-rebuild package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/vm-rebuild.nix)
+- [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/vm-bootstrap.nix)
+- [module fixture](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-shared-inputs.nix)
 
-## 実装
+```sh
+python3 modules/incus/test-provision.py
+python3 modules/incus/test-rebuild.py
+python3 modules/incus/test-bootstrap.py
+```
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/nixos.nix)
-- [provision.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/provision.py)
-- [rebuild.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/rebuild.py)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/container-rebuild.nix)
-- [module fixture](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/container-rebuild.nix)、[rootless CLI sandbox](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus/test-rebuild.py)
+テストはmock/temp-onlyで、実際のVM・認証・unitを変更しません。build成功はagent/SSH/GPU/encoding/streamingの実機検証ではありません。Incus管理権限は強いhost権限なので、group/API公開とconsole経路をconsumerで安全に管理してください。
