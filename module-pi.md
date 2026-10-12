@@ -134,7 +134,7 @@ URLのportだけをLOCAL_PORTへ変更してlocalブラウザで開き、
 tokenは図の閲覧・編集権限を持つruntime capabilityなので公開・永続記録しないでください。
 PiとSSHを起動したままにし、新session/projectのURLではport/tokenを再確認します。
 headless環境では`open` / `/mermaid`によるserver側browser起動を避けます。
-firewall開放・公開bind・`ssh -g`は不要です。転送の実機end-to-end確認は未実施です。
+firewall開放・公開bind・`ssh -g`は不要です。development VMのPi 1.0.2で図のvalidate/create・token付きHTTP・未認証拒否と、実際の動的portへのSSH local転送を確認しています。tokenは検証logへ出していません。実ブラウザの描画・編集・export UIは別途確認してください。
 
 ## 実装
 
