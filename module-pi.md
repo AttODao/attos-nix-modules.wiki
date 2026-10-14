@@ -12,7 +12,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | `attopkgs.pi` | **1.0.2**、upstream `earendil-works/pi`の`v1.0.2`。source・npm dependencies・model dataをhash固定 |
 | `attopkgs.context-mode` | **1.0.169**、npm tarballをhash固定。Pi adapterを含むoverride |
 | context-modeのHTML依存 | `turndown` **7.2.4**、`turndown-plugin-gfm` **1.0.2**、`@mixmark-io/domino` **2.2.0**（hash固定） |
-| `thurstonsand/pi-sessions` | `3f7cd305414e95f9350541a5f95cd286a06e3705` |
+| `thurstonsand/pi-sessions` | `80970d062242933272f2c8083dcc2888ab0c94fc`、`sha256-xHr/N8PBd9igf3M2EVlHtMNbY22Qn+Lz36OerLd3oe0=` |
 | `DietrichGebert/ponytail` | **v4.10.3** |
 | `@bacnh85/pi-review`（`bacnh85/pi-extensions`の`pi-review/`） | **0.2.17**、`5388a5f1987873fe1355064f72021452c4347c72`、`sha256-8igRRDOEDIO0Nae7vzTSfnYg06i8KNiDM3XgkWT/CJY=` |
 | `@mtrojnar/pi-usage`（`mtrojnar/pi-usage`） | **0.2.0**、`bab49aed024f76b60877bc08f6854a8ffcb6d4b1`、`sha256-e+AOcwQSPxYAaMg2y+crbEh/6QKw9oDkHLF4NRQzwv8=` |
@@ -36,7 +36,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
 | `modules.pi.plugins.<name>.enable` | boolean | `true` | Pi有効時の各extensionを選択 |
 | `modules.pi.skills.<name>.enable` | boolean | `true` | Pi有効時の各skillを選択（pluginとは独立） |
 | `modules.pi.settingsMode` | `"declarative"` / `"merge"` | `"declarative"` | mergeは全HMユーザーのsettingsをwritableに維持 |
-| `modules.pi.piSessionsSource` | null または package | `null` | nullは共有revision。指定時はconsumerがhash固定したsource（`extensions/pi-sessions.ts`のlayoutを維持） |
 | `modules.pi.systemWide` | boolean | `false` | Pi有効時だけPi/context-mode CLIをsystemPackagesにも導入 |
 
 関連するHM標準optionと共有設定:
@@ -67,7 +66,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
     systemWide = true; # 全ユーザー向けCLIが必要な場合だけ
     plugins.pi-usage.enable = false;
     skills.ponytail-review.enable = false;
-    # piSessionsSource = pkgs.fetchFromGitHub { owner = ...; repo = "pi-sessions"; rev = ...; hash = ...; };
   };
 
   home-manager.users.alice = {
@@ -140,6 +138,6 @@ firewall開放・公開bind・`ssh -g`は不要です。development VMのPi 1.0.
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension・skills取得。
 - [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pi.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/context-mode.nix): version/hashとadapter依存のoverride。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix) / [consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix): settings、version、skills、追加extensionのmanifest/entry/source配置・無効時の分離、configDir移動、source選択、system-wide導入を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。
+- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix) / [consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix): settings、version、skills、追加extensionのmanifest/entry/source配置・無効時の分離、configDir移動、system-wide導入を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。
 - `modules/pi/test-resources.mjs`: Pi package rootとbuild済みHM manifest directoryを渡し、実loaderで自動探索・元entryのimport・Mermaid validate/create・token付きHTTPと未認証拒否をtemp projectだけで確認します。実provider認証・対話UIは使いません。
 - [merge sandboxテスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/test-merge-settings.py): `python3 modules/pi/test-merge-settings.py /path/to/nixpkgs /path/to/home-manager`。評価した実activationを一時directoryだけで実行し、再帰merge・0600/owner・不正入力・旧symlink・dry-runを検証します。
