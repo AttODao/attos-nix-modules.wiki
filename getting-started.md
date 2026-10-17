@@ -74,13 +74,13 @@
 - 秘密は復号後のruntime絶対パス文字列（例: `"/run/secrets/..."`）で渡します。復号・owner/mode・読取権限・rotation時の再起動は利用側で用意します。
 - SOPSの既定はactivation時の復号です。`sops-install-secrets.service` は `sops.useSystemdActivation = true` のときだけ存在するため、それ以外で依存unitに指定しません。
 - `ConditionPathExists` / `LoadCredential` を使うunitは、ファイルが揃うまでskipされるだけで復号はしません。Hermes・Paseo・code-server等は初回に手動でruntime fileを置きます。
-- Pi・Claude Code・Paseoの認証と履歴、各サービスの `dataDir` は利用側でbackupします。Incusの `stateDir` はstamp用で、guest・storageのbackupではありません。
+- Pi・Claude Code・Paseoの認証と履歴、各サービスの `dataDir` は利用側でbackupします。Incusのguest・storageも利用側でbackupします。
 
 ## 5. サービス固有の前提
 
 - Groupwareは同じホストのMailserverを有効にします。受信accountにはruntime bcryptの `hashedPasswordFile` が必要です。
 - MailserverのRspamdは `127.0.0.1:53` の `kresd@1.service` を前提にします。`modules.dns` はdnsmasqでkresdを作らないため、Knot Resolverを別に用意するか、Rspamdのresolverを合わせます。
-- Incusの `launchConfig` とimageはstoreへ入るため秘密を含めません。preseedは指定poolが既にあると全体をskipし、guestのOS更新は `vm-rebuild` で行います（[Incus](module-incus)）。
+- Incusの `launchConfig` とimageはstoreへ入るため秘密を含めません。preseedは指定poolが既にあると全体をskipし、VMの作成・起動・停止・OS更新は `vm` CLIで行います（[Incus](module-incus)）。
 - Paseoは毎起動 `~/paseo/config.json` を置換し、env fileとlingerは利用側で用意します。
 - SSH clientの生成configはactivationで置換されます。追加設定は標準HMへ書きます。
 

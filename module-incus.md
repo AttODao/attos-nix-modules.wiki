@@ -1,10 +1,10 @@
 # incus
 
-宣言済みimageから不足するKVM VMだけを作成します。scope: NixOS。native Incus / nftablesを使い、別のhost/guest台帳は持ちません。
+Incus hostを用意し、宣言済みKVM VMの作成・起動・停止・削除・OS更新を `vm` CLIで明示的に行います。host activationはimage build・VM作成・起動・停止をしません。scope: NixOS。native Incus / nftablesを使い、別のhost/guest台帳は持ちません。
 
 ## Package
 
-既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをprovisioning・credential配送・CLIに使います。guestのversionはconsumerのmetadata/qcow2から決まり、自動更新しません。
+既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをcredential配送・CLIに使います。guestのversionは `rebuild.flakeFile` のguest設定から決まり、自動更新しません。
 
 ## 設定項目
 
@@ -15,25 +15,18 @@
 | `preseed` | native preseed型、null | storage/network/profileのcreate-only bootstrap |
 | `initrdKernelModules` | kernel module名list、`[]` | initrd preload |
 | `preseedKernelModules` | 非空文字列list、`[]` | preseed直前のmodprobe |
-| `provisionKernelModules` | 非空文字列list、`[]` | VM provision直前のmodprobe |
-| `stateDir` | null / runtime絶対path文字列、null | VM宣言時に必須。image stamp保存先で、backupではない |
-| `rebuild.flakeFile` | null / runtime絶対path文字列、null | `flake.nix`を指定すると`vm-rebuild`をinstall。VM宣言が必要 |
-| `virtualMachines` | instance名をキーにしたattrs、`{}` | create-only VM定義。非空なら`vm-bootstrap`もinstall |
-| `virtualMachines.<name>.metadata` | Nix path、必須 | metadata archive、または`tarball/*.tar.xz`を含むimage output |
-| `virtualMachines.<name>.disk` | Nix path、必須 | qcow2、または1つの`*.qcow2`を含むimage output |
+| `rebuild.flakeFile` | null / runtime絶対path文字列、null | VM宣言時に必須（宣言なしでは指定不可）。`vm` CLIがimageとguest systemをbuildする `flake.nix` |
+| `virtualMachines` | instance名をキーにしたattrs、`{}` | `vm` CLIで管理するVM定義。非空なら`vm`と`vm-bootstrap`をinstall |
 | `virtualMachines.<name>.launchConfig` | JSON値のattrs、必須 | native launch設定。profiles/config/devices等。秘密を含めない |
-| `virtualMachines.<name>.managedDeviceNames` | 非空文字列list、`[]` | launchConfig.devicesから継続upsertするdevice名 |
+| `virtualMachines.<name>.managedDeviceNames` | 非空文字列list、`[]` | `vm boot`・適用する`vm rebuild`のたびにlaunchConfig.devicesからupsertするdevice名 |
 | `virtualMachines.<name>.credentialFiles` | guest絶対path → host runtime絶対path文字列のattrs、`{}` | root-owned credential配送 |
 | `virtualMachines.<name>.credentialRestartUnits` | `.service`名list、`[]` | credential配送後に再起動。credentialFilesが必要 |
 
 ```nix
 modules.incus = {
   enable = true;
-  stateDir = "/srv/incus-stamps";
   rebuild.flakeFile = "/home/admin/dotfiles/flake.nix";
   virtualMachines.worker = {
-    metadata = ./images/worker-metadata.tar.xz;
-    disk = ./images/worker.qcow2;
     launchConfig = { profiles = [ "default" ]; };
     credentialFiles."/var/lib/worker/token.env" = "/run/secrets/worker.env";
     credentialRestartUnits = [ "worker.service" ];
@@ -41,17 +34,16 @@ modules.incus = {
 };
 ```
 
-consumerはnative `virtualisation/incus-virtual-machine.nix` によるimageを用意し、account・root初期password lock・SSH公開鍵・hardware/storage/network・secret供給/権限/rotationを所有します。guest名と `nixosConfigurations.<name>` を一致させます。
+consumerは `nixosConfigurations.<name>` にnative `maintainers/scripts/incus/incus-virtual-machine-image.nix` を含め、account・root初期password lock・SSH公開鍵・hardware/storage/network・secret供給/権限/rotationを所有します。guest名と `nixosConfigurations.<name>` を一致させます。launchConfigに `boot.autostart` を書かなければ、host起動時はIncusが前回の起動/停止状態を復元します。
 
 ## 初期化とcredential配送
 
 - preseed指定時は名前付きstorage poolが正確に1件必要。指定poolが既存なら全preseedをskipし、欠けたprofile/networkは修復しません。別poolだけが存在する場合はfail closed。preseed=nullではguardを作りません。
-- imageはlocal daemon/default projectへmetadata + qcow2でimportし、`--vm`で作成。同名containerは拒否し、変換/削除しません。既存VMのlaunch設定は保持し、宣言を消しても削除しません。
-- image aliasは `server-dotfiles-<name>`。source pathとalias fingerprint/typeをstampし、partial import後のretryは既存fingerprintを再利用します。同一pathのmutable file内容変更はcache検出対象外なのでimmutable image pathを使用してください。
-- `managedDeviceNames`だけは供給された非type propertyをupsertします。type・省略property・削除したdevice名は変更しません。実機device更新は影響を確認して明示的に行います。
-- `incus-vm-credentials-<name>.service` はagentが利用可能になるまで再試行し、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
+- 同名containerは拒否し、変換/削除しません。既存VMのlaunch設定は保持し、宣言を消してもVMは削除しません。
+- `managedDeviceNames`だけは供給された非type propertyをupsertします。type・省略property・削除したdevice名は変更しません。
+- `incus-vm-credentials-<name>.service` は対象VMが無い・Stoppedなら何もせず終了し、Runningならagentが利用可能になるまで再試行して、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
 - rotation時はconsumerがhostのcredential供給を更新し、配送unitを明示的に再起動します。
-- pool/VG/diskのreset・VM停止/再作成は通常activationにも下記CLIにも含めません。破壊的移行はconsumerが別途許可・手順を用意します。
+- pool/VG/diskのresetは通常activationにもCLIにも含めません。VMの削除は `vm <name> delete` の明示的な確認だけで行います。
 
 ## 人が供給する初期認証
 
@@ -62,33 +54,38 @@ vm-bootstrap worker file developer /private/paseo.env paseo/daemon.env --user-un
 vm-bootstrap worker file developer /private/pi-auth.json .pi/agent/auth.json
 ```
 
-- 宣言済み・RunningのVMだけ、local/default限定。Incus管理権限があればhost sudo不要です。VM/image作成・起動・停止・profile更新はしません。
+- 宣言済み・RunningのVMだけ、local/default限定。Incus管理権限があればhost sudo不要です。VM/image作成・起動・停止・profile更新はしません（`vm <name> boot` で起動します）。
 - `passwd`はTTYで初期passwordを設定します。既存passwordは保持し、lock済みの既存hashも上書きしません。passwordを引数やpipeに入れません。標準login UID範囲（1000以上）かつlogin shellを持つaccount向けで、root/system accountは対象外です。
 - `file`は0600以下のprivate regular fileだけを読み、guest userのUID/GIDでhome内へ0600でatomic配置します。source symlink、絶対/ドットdestination、home外へのsymlinkは拒否。新規parentは0700、既存directoryのowner/modeは変更しません。
 - 既存fileは上書きせず、serviceも変更しません。新規配送時だけ、明示指定したsystem/user unitを`start`します。認証rotation用のcommandではありません。
 - 初回OAuth、SunshineのUI初期認証、Moonlight pairingなど本人確認はアプリのCLI/UIで行います。復元する既存auth fileはprivate file配送を使えます。host Age identityはVMへ渡しません。
 
-## 既存VMの明示的rebuild
+## VMの操作（`vm` CLI）
 
 ```sh
-vm-rebuild build worker --max-jobs 1 --cores 1
-vm-rebuild dry-activate worker
-vm-rebuild switch worker
-vm-rebuild boot worker
-vm-rebuild list-generations worker
-vm-rebuild switch worker --rollback
-vm-rebuild build worker --override-input MODULE path:/path/to/checkout
+vm worker boot
+vm worker stop
+vm worker delete
+vm worker rebuild
+vm worker rebuild build --max-jobs 1 --cores 1
+vm worker rebuild dry-activate
+vm worker rebuild boot
+vm worker rebuild list-generations
+vm worker rebuild switch --rollback
+vm worker rebuild build --override-input MODULE path:/path/to/checkout
 ```
 
-- actionは`build`、`dry-build`（`dry-run`も同義）、`dry-activate`、`test`、`switch`、`boot`、`list-generations`。rollbackは`dry-activate/test/switch/boot`で指定可能です。
-- buildは呼出userで実行し、lockを更新しません。`build/dry-build`はguestへimport/適用しません。適用にはlocal Incus管理権限が必要で、root SSH・host trusted-users等は変更しません。
-- 宣言済みRunning KVM VMとagentを検査し、選択flakeもVM/agent設定を要求します。未知名、Stopped、container、host用flakeは拒否。guest execはNixOSのPATHを明示します。
-- missing closureだけrootへstream importし、guest標準 `nixos-rebuild <action> --store-path` を使います。import/build失敗時は適用せず、host profileは変更しません。
-- HMはOS適用に含み、image更新とは別です。
-- 自動rollback/自動停止はありません。
+- `boot`: VMが無ければ `rebuild.flakeFile` の `nixosConfigurations.<name>.config.system.build.{metadata,qemuImage}` をbuildしてimportし、`launchConfig` で作成・起動します。作成に使ったIncus imageはその場で削除し、build結果はGC rootに残しません。既存VMは `managedDeviceNames` をupsertしてから、Stoppedなら起動します。agentの応答を待ち、新たに起動した場合は `incus-vm-credentials-<name>.service` を再起動してcredentialを配送します（rootでない場合はpolkit認証が必要）。
+- `stop`: VMをshutdownします。
+- `delete`: StoppedのVMだけを対象に、TTYでVM名を入力して確認した後、VMとdiskを削除します。
+- `rebuild [action]`: actionの既定は`switch`。`build`、`dry-build`（`dry-run`も同義）、`dry-activate`、`test`、`switch`、`boot`、`list-generations`を選べます。適用するaction（`dry-activate/test/switch/boot`）では先に`boot`と同じ処理でVMを用意・起動します。`--rollback`はbuildせずguestの前世代を使い、VMが無い場合は拒否します。`list-generations`はRunningのVMだけが対象です。
+- buildは呼出userで実行し、lockを更新しません。`build/dry-build`はguestへimport/適用しません。操作にはlocal Incus管理権限が必要で、root SSH・host trusted-users等は変更しません。
+- 選択flakeにVM/agent設定を要求し、未知名、container、host用flakeは拒否します。guest execはNixOSのPATHを明示します。
+- missing closureだけrootへstream importし、guest標準 `nixos-rebuild <action> --store-path` を使います。import/build失敗時は適用せず、host profileは変更しません。HMはOS適用に含みます。
+- 自動rollback/自動停止はありません。launchConfigの変更は既存VMへ反映しないため、`incus config set` で別途更新します。
 
 ## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus)
-- [vm-rebuild package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-rebuild/package.nix)
+- [vm package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm/package.nix)
 - [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-bootstrap/package.nix)
