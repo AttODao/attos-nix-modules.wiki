@@ -19,8 +19,9 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、[pi](module-pi)と
 | `modules.claude-code.enable` | boolean | `false` | 使用時に`true` |
 | `modules.claude-code.skills.<name>.enable` | boolean | `true` | 有効時の各skillを選択 |
 | `modules.claude-code.contextMode.enable` | boolean | `true` | context-mode MCP serverとCLIを登録 |
+| `modules.claude-code.lsp.<name>.enable` | boolean | `false` | `nixd` / `rust-analyzer` / `gopls`をClaude CodeのLSPへ登録 |
 
-skill名: `find-skills`, `grilling`, `improve-codebase-architecture`,
+skill名: `grilling`, `improve-codebase-architecture`,
 `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`,
 `ponytail-help`, `ponytail-review`, `context-mode`, `ctx-doctor`,
 `ctx-index`, `ctx-insight`, `ctx-purge`, `ctx-search`, `ctx-stats`。
@@ -29,6 +30,7 @@ Pi catalogから次は除外します:
 
 - `pi-mermaid-studio`: Pi extensionの`mermaid_diagram` toolが前提です。
 - `ctx-upgrade`: GitHubから取得してinstallを書き換えるため、read-onlyのNix管理installと両立しません。更新は共有側の`packages/by-name/co/context-mode/package.nix`で行います。
+- `find-skills`: `npx skills add`でNix管理外へskillを追加するため除外します。
 
 関連するHM標準optionと共有設定:
 
