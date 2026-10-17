@@ -8,7 +8,7 @@
 
 | package / image | バージョン |
 | --- | --- |
-| `pkgs.forgejo-runner` | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `pkgs.forgejo-runner` | 利用ホストのnixpkgsに依存 |
 | job既定image `node:24.21.0-bookworm` | Node.js 24.21.0、digest `sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4` 固定 |
 
 ```sh
@@ -72,4 +72,3 @@ services.gitea-actions-runner.instances.forgejo = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo-actions-runner/nixos.nix)
-- [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): registry導出・標準name/url override・state bindの評価テスト。

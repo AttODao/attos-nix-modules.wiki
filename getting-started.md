@@ -122,16 +122,7 @@ nix build --no-write-lock-file --no-link '.#nixosConfigurations.HOST.config.syst
 nix build --no-write-lock-file --no-link '.#nixosConfigurations.HOST.config.home-manager.users.USER.home.activationPackage'
 ```
 
-共有repoのルートでも対象テストと統合テストを評価します。利用側で固定したnixpkgs sourceと、sharedが固定したHM sourceの実パスを渡します。
-
-```sh
-nix-instantiate --eval --strict tests/integrated.nix \
-  --arg nixpkgs /path/to/nixpkgs --arg homeManager /path/to/home-manager
-# 対象tests/<name>.nixも同じ引数で評価（tests/lib.nixはhelper）
-```
-
-source取得・実体化が必要な評価だけ `--read-write-mode` を追加します。成功結果は `true`。
-このflakeは `checks` を公開しないため、`nix flake check` だけでは `tests/*.nix` を実行したことになりません。
+共有repoにテストはありません。共有repoのルートでは `nix flake check --no-build 'path:.'` を実行し、未commitの共有repoは利用側で `--override-input shared "path:$(realpath ../attos-nix-modules)"` を付けて上記を評価します。
 評価成功はbuild成功を、build成功はboot・PAM・desktop・user service・外部機器の正常動作を保証しません。
 
 生成設定を比較し、バックアップ・前のgeneration・復旧経路を確保した後、利用者が実機適用を判断します。

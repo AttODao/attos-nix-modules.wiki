@@ -12,7 +12,7 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 | --- | --- |
 | `paseo` wrapper | `npx --yes --prefer-online @getpaseo/cli@latest`を実行。**`latest`は未固定**、実行時npm取得 |
 | Pi / context-mode | [pi](module-pi)経由で**1.0.2 / 1.0.169** |
-| Node.js、Bash、Git、OpenSSH、ripgrep等 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Node.js、Bash、Git、OpenSSH、ripgrep等 | 利用ホストのnixpkgsに依存 |
 
 OCI imageは使いません。Node.jsの実versionは利用側flakeで確認できます（`HOST`は構成名）。
 
@@ -96,4 +96,3 @@ modules.paseo = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、npx wrapper、user unit。
 - [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 公開namespaceとruntime path型。
-- [Paseo評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/paseo.nix) / [公開サービス評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix)。評価成功はruntime npm版の実動作保証ではありません。

@@ -6,7 +6,7 @@ Zshのautosuggestion・syntax highlightingとStarshipのGruvbox風promptをNixOS
 
 ## Packageとバージョン
 
-Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM moduleから供給します。**利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。custom derivationやOCI imageはありません。
+Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM moduleから供給します。**利用ホストのnixpkgsに依存**。custom derivationやOCI imageはありません。
 
 利用側flakeで確認できます（`HOST`は構成名）。
 
@@ -70,4 +70,3 @@ NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です�
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/default.nix): enable、静的NixOS import、HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/nixos.nix): system側plugin・Starship。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/home.nix): HM側plugin・Starship。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/zsh.nix): 両scopeのsettings一致、Zsh integration、default shellを変更しないことを検証。

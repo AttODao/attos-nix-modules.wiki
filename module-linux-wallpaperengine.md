@@ -6,7 +6,7 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 
 ## Packageとバージョン
 
-標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。生成する`linux-wallpaperengine-commands`は共有の起動scriptで、独立した固定upstream versionはありません。
+標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。利用ホストのnixpkgsに依存。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。生成する`linux-wallpaperengine-commands`は共有の起動scriptで、独立した固定upstream versionはありません。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
 
@@ -78,4 +78,3 @@ home-manager.users.alice.services.linux-wallpaperengine = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/default.nix): wallpaperの型と公開option。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/home.nix): assets導出、shell引数のescape、複数起動script、service置換。
-- [tests/linux-wallpaperengine.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/linux-wallpaperengine.nix): native package/assets/audio/fps/extras/wallpapers/playlistの置換によるExecStart derivation変更、cursor、unitとactivationを評価。実際の壁紙描画は未検証です。

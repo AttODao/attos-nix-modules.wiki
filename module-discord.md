@@ -6,7 +6,7 @@ Discordクライアントを全Home Manager（HM）ユーザーへ導入し、�
 
 ## Packageとバージョン
 
-- HMの`programs.discord.package`（標準では`pkgs.discord`）。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
+- HMの`programs.discord.package`（標準では`pkgs.discord`）。利用ホストのnixpkgsに依存。
 - Fcitx5関連packageもホスト依存。Discordのunfree許可は利用側が設定します。
 
 利用ホストのflakeディレクトリで、`HOST`・`USER`を置換して確認します。
@@ -56,10 +56,9 @@ Fcitx5のenableを別途指定する必要はありません。起動確認は`s
 - ユーザー作成、認証、Discordのデータは管理しません。設定は全HMユーザーに適用されます。
 - デスクトップ側にもDiscordの自動起動を登録すると二重起動し得ます。グラフィカルセッションとuser systemdの接続はホストで確認してください。
 - commandLineArgsは実行commandへの追記でなく、既存nixpkgsのpackage overrideへ渡します。KillMode/packageは標準HMで上書き可能な既定値です。無効時はどちらも設定しません。
-- 共有の通常優先度設定を置き換える際は`lib.mkForce`等が必要です。評価テストは実機の日本語入力・起動成功を保証しません。
+- 共有の通常優先度設定を置き換える際は`lib.mkForce`等が必要です。評価成功は実機の日本語入力・起動成功を保証しません。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/discord/default.nix): enable、Fcitx5依存、HM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/discord/home.nix): packageとuser service。
-- [tests/discord.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/discord.nix): 依存、unit、package、型、activationの評価を検証。

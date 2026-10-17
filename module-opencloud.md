@@ -14,7 +14,7 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 | directory準備 | `pkgs.coreutils` | ホスト依存 |
 | Docker実行基盤 | `pkgs.docker`等 | ホスト依存 |
 
-ホストpackageは、利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。image内のOpenCloud versionは`latest`からは特定できません。ホスト側のpackage versionは利用環境で評価できます。
+ホストpackageは、利用ホストのnixpkgsに依存。image内のOpenCloud versionは`latest`からは特定できません。ホスト側のpackage versionは利用環境で評価できます。
 
 ```sh
 nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in { docker = pkgs.docker.version; coreutils = pkgs.coreutils.version; }'
@@ -104,7 +104,5 @@ modules.public-services."cloud.example.org".opencloud = {
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud/default.nix): 公開option・singleton検査・依存、tmpfiles/prepare unit、OCI定義。
-- [tests/public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image/pull/user/mount/command、標準environmentの上書き、remote/無効時の分離、headless利用、必須値を評価。
-- [tests/public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): hostname・HTTP route・visibility・latest activation等の共通評価テスト。
 
 評価成功はimageのbuild・初期化成功・既存データでの起動・共有linkの実機動作を保証しません。consumer移行・rebuild・実機適用は別作業です。

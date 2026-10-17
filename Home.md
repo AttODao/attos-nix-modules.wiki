@@ -25,7 +25,7 @@ NixOSの機能moduleを、カテゴリ別のsidebarから探せます。各ペ�
 
 ## バージョンの読み方
 
-- この共有flakeは **nixpkgsを固定しません**。通常の `pkgs.*` は利用ホストのnixpkgs・overlay・package上書きに依存します。Wikiでは未確認の数値を固定版のようには記載しません。
+- moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#claude-code` 等）専用です。Wikiでは未確認の数値を固定版のようには記載しません。
 - custom packageの固定versionとOCIの既定image tagは各ページに記載します。バージョンtagだけではdigest固定にはならず、`latest` / `release` / major tagなどは可変です。
 - Home Managerのsourceは `acd21c5a3420a9d5fd0ed06299b10828267ef9ba` 固定。stateVersionとは別です。
 - 実際のホストのサービスpackageは、利用側flakeで確認します（`HOST` とpathを置換）。ビルド・switchは実行しません。
@@ -52,15 +52,16 @@ nix eval --no-write-lock-file --raw \
 
 ## 評価と適用
 
-本体リポジトリのルートで、利用ホストの固定nixpkgs sourceと、このflakeの固定Home Manager sourceを指定します。該当機能のテストと統合テストを実行してください。
+本体リポジトリにテストはありません。本体のルートで評価し、利用側では共有inputを上書きして全OS・HM・imageを評価します。
 
 ```sh
-nix-instantiate --eval --strict tests/integrated.nix \
-  --arg nixpkgs /path/to/nixpkgs --arg homeManager /path/to/home-manager
-# 同じ引数で対象のtests/<name>.nixも評価（tests/lib.nixはhelper）
+nix flake check --no-build 'path:.'
+# 利用側のルートで（HOSTは置換）
+nix eval --no-write-lock-file --override-input shared "path:$(realpath ../attos-nix-modules)" \
+  --raw '.#nixosConfigurations.HOST.config.system.build.toplevel.drvPath'
 ```
 
-source取得・実体化が必要な評価だけ `--read-write-mode` を追加します。成功結果は `true`。`nix flake check` だけではこのrepoの `tests/*.nix` は実行されません。評価成功はビルド・実機動作の保証ではなく、consumerでのlock更新・build・bootやuser service確認は別作業です。このWiki作成ではrebuild・switchを行っていません。
+評価成功はビルド・実機動作の保証ではなく、consumerでのlock更新・build・bootやuser service確認は別作業です。このWiki作成ではrebuild・switchを行っていません。
 
 ## Wikiの更新
 

@@ -43,7 +43,6 @@ Remote Play等が必要な場合のみ対応する公開firewall optionをtrue�
 - PCManFMの依存先も有効になります。依存先へ通常代入でfalseを指定すると競合します。
 - URI handlerは全HMユーザーへ適用されます。firewall開放は認証や公開範囲の保証ではありません。
 
-## 実装・検証
+## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/nixos.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/home.nix)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/steam.nix): 依存、handler、標準firewall指定。実Steam build・ログイン・ゲーム実行は別検証です。

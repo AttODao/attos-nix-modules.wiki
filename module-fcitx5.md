@@ -8,7 +8,7 @@ Wayland向けFcitx5とSKK日本語入力を全Home Manager（HM）ユーザー�
 
 Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`pkgs.qt6Packages.fcitx5-with-addons`）をaddons付きで構成します。追加は`pkgs.fcitx5-gtk`、`pkgs.fcitx5-skk`、`pkgs.qt6Packages.fcitx5-configtool`。activationには`pkgs.coreutils`を使います。
 
-すべて利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。利用ホストのflakeで`HOST`・`USER`を置換して確認できます。
+すべて利用ホストのnixpkgsに依存。利用ホストのflakeで`HOST`・`USER`を置換して確認できます。
 
 ```sh
 nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.i18n.inputMethod.package.version'
@@ -58,4 +58,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/home.nix): 入力設定、実ファイル配置、再起動・autostart対策。
-- [tests/fcitx5.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/fcitx5.nix): addons、通常代入によるhotkey/入力設定変更、保存先、service、activationを評価。入力・GUI再起動の実機動作は未検証です。

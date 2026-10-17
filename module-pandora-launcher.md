@@ -8,9 +8,9 @@ Pandora Launcherと、GitHub releaseのMinecraft mod管理CLI `pandoragh`を全H
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `attopkgs.pandora-launcher` | `pkgs.pandora-launcher`のlocale wrapper override。versionは利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `attopkgs.pandora-launcher` | `pkgs.pandora-launcher`のlocale wrapper override。versionは利用ホストのnixpkgsに依存 |
 | `attopkgs.pandoragh` | repo内Python scriptを包装。独立した固定version属性なし |
-| `pkgs.python3` | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `pkgs.python3` | 利用ホストのnixpkgsに依存 |
 
 launcher自体のversionは利用側flakeで確認します（`HOST`は構成名）。
 
@@ -73,5 +73,4 @@ Fabric / Forge / NeoForge / Quiltを認識します。旧instanceの`mmc-pack.js
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/home.nix): enableとpackage導入。
 - [pandoragh.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/pandoragh.py) / [pandoragh_core.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/pandoragh_core.py): CLIと実行時mod管理。
-- [launcher package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pandora-launcher.nix) / [pandoragh package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pandoragh.nix)。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pandora-launcher.nix): package接続とlocale wrapperを検証。
+- [launcher package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/pandora-launcher/package.nix) / [pandoragh package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/pandoragh/package.nix)。

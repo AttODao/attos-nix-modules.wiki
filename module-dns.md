@@ -8,7 +8,7 @@
 
 | package | バージョン |
 | --- | --- |
-| dnsmasq | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| dnsmasq | 利用ホストのnixpkgsに依存 |
 
 ```sh
 nix eval --no-write-lock-file --raw --expr '(import /path/to/nixpkgs {}).dnsmasq.version'

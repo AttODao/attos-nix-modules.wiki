@@ -4,7 +4,7 @@
 
 ## Packageとバージョン
 
-NetworkManager（libnm・NM typelib・cleanup用nmcli）とPython 3 + PyGObjectはホストのnixpkgs依存です。`python3.withPackages (ps: [ ps.pygobject3 ])` とNetworkManagerの `lib/girepository-1.0` を使います。共有flakeはnixpkgsを固定しません。native WireGuard importerはlibnm 1.40以降が必要で、今回のAPI確認対象はNetworkManager 1.58.1です。独自WireGuard parserはありません。
+NetworkManager（libnm・NM typelib・cleanup用nmcli）とPython 3 + PyGObjectはホストのnixpkgs依存です。`python3.withPackages (ps: [ ps.pygobject3 ])` とNetworkManagerの `lib/girepository-1.0` を使います（共有flakeのnixpkgsはpackages出力専用）。native WireGuard importerはlibnm 1.40以降が必要で、今回のAPI確認対象はNetworkManager 1.58.1です。独自WireGuard parserはありません。
 
 ## 設定項目
 
@@ -59,7 +59,6 @@ service名は `[-a-zA-Z0-9@_.:]+[.]service` に一致する必要があります
 - profileは非永続です。再起動/NetworkManager再起動/secret rotation後のimport・再接続を確認してください。secret由来のnmcli出力・libnm例外内容はerror logへ出さず、generic errorだけを表示します。
 - secret内容・鍵・passwordをNix式やstoreへ入れず、fileの権限、復号順、rotation、バックアップをconsumerで管理します。moduleはsecretの探索/取得/復号をしません。
 
-## 実装・検証
+## 実装
 
 - [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/default.nix)、[unit](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/nixos.nix)、[import script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/import-tunnels.py)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/wireguard-client.nix)、[mock libnm/nmcli test](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/test-import-tunnels.py)。実NetworkManager/WireGuard接続・secret供給・VPN経路の検証ではありません。

@@ -15,7 +15,7 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `forgejo` | `codeberg.org/forgejo/forgejo:16.0.5@sha256:cf5f5ae6acf2ababca0ee3d255705b83a47f35b25e07fc931d694d60664053fe` | 16.0.5、digest固定 |
 | `forgejo-db` | `postgres:14.24@sha256:c2427de38f998489d36de7ca3553db2134872c400f2b08be4b824e5c50e4d619` | 14.24、digest固定 |
 
-ネットワーク作成の`pkgs.docker`等は、利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。ホストのversionは次のように評価できます。OCI imageのversionとは独立しており、ビルド・実機起動の確認ではありません。
+ネットワーク作成の`pkgs.docker`等は、利用ホストのnixpkgsに依存。ホストのversionは次のように評価できます。OCI imageのversionとは独立しており、ビルド・実機起動の確認ではありません。
 
 ```sh
 nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
@@ -110,8 +110,5 @@ modules.public-services."forge.example.org".forgejo = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
 - [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/ensure-network.sh): create-only bridge作成、競合時のinspect再試行。
-- [test-ensure-network.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/test-ensure-network.py)・[test-networks.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/test-networks.py): fake Dockerで既存・新規・競合作成・失敗を検査（後者はImmich/Karakeepも対象）。
-- [tests/public-apps-heavy.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps-heavy.nix): image、mount、依存、標準optionの上書き、remote/無効時の分離、singleton等の評価テスト。
-- [tests/public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): 共通namespace・gateway制約。
 
-評価・fake CLIテストは、OCI imageのbuild・実データでの起動・外部SMTP/SSH疎通を保証しません。利用側への移行・rebuild・実機適用は別作業です。
+評価成功は、OCI imageのbuild・実データでの起動・外部SMTP/SSH疎通を保証しません。利用側への移行・rebuild・実機適用は別作業です。

@@ -8,7 +8,7 @@ OpenSSH serverを有効化する最小のpresetです。scope: NixOS。依存な
 
 | package | バージョン |
 | --- | --- |
-| OpenSSH | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| OpenSSH | 利用ホストのnixpkgsに依存 |
 
 ```sh
 nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.services.openssh.package.version'
@@ -65,4 +65,3 @@ port・packageは標準 `services.openssh.{ports,package}`、鍵は `users.users
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/openssh/default.nix)
-- [consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix): native既定の保持、認証/listen/firewall入力、常駐・socket両経路のnetwork待機、無効時を評価。

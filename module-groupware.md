@@ -7,7 +7,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 ## Packageとバージョン
 
 - `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHP・認証生成用Pythonもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。
-- **利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: Roundcube `1.7.4`、CardDAV plugin `5.1.3`、Radicale `3.8.0`、nginx `1.30.5`、PHP `8.4.26`、Python `3.14.7`。利用先の値や標準override後の値とは区別する。
+- **利用ホストのnixpkgsに依存**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: Roundcube `1.7.4`、CardDAV plugin `5.1.3`、Radicale `3.8.0`、nginx `1.30.5`、PHP `8.4.26`、Python `3.14.7`。利用先の値や標準override後の値とは区別する。
 - 依存Mailserverのupstream module revisionは[Mailserver](module-mailserver)を参照。メールdaemonのversionも利用ホスト側に依存する。
 
 ```sh
@@ -121,5 +121,3 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/default.nix): 公開option、同一FQDNのmailserver依存、local target検査。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/nixos.nix): Roundcube package overlay、nginx DAV proxy、Radicale設定・unit。
 - [radicale-users.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/radicale-users.py): runtime bcrypt検査・atomic auth生成。
-- [test-radicale-users.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/test-radicale-users.py): file mode・group・不正入力時の既存auth保持。
-- [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): 同一namespaceの依存・不正target、local/remote、保存先・unit評価。

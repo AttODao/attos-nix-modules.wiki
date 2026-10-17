@@ -8,7 +8,7 @@ Docker Swarmのmanager初期化 / worker参加とattachableな `traefik` overlay
 
 | package | バージョン |
 | --- | --- |
-| Docker / curl / coreutils / Python 3（readiness server） | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Docker / curl / coreutils / Python 3（readiness server） | 利用ホストのnixpkgsに依存 |
 | `swarm.sh` / `readiness-server.py` | repo内script、独立したrelease versionなし |
 
 ## 設定項目
@@ -103,5 +103,3 @@ modules.swarm.tokenFetch = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/nixos.nix)
-- [swarm.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/swarm.nix): IPv4/hostname/IPv6のURL導出・不正address拒否・LoadCredentialの評価テスト。
-- [test-swarm.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/test-swarm.py): mock Docker/curlによるatomic token保護・fetch失敗とprefix検査・readiness既定非公開・制限付きHTTP endpointのテスト。

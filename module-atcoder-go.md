@@ -15,7 +15,7 @@ AtCoder向けGo・direnv・CLIとproject scaffoldを全Home Manager（HM）ユ�
 | bundled `atcoder-snippet` | 0.1.1、Go標準libraryだけでlibraryと提出sourceを結合 |
 | project assets | 共有`modules/atcoder-go/assets/`に同梱。consumerの元scaffoldを内容・pin変更なしで移動 |
 
-共有flakeはnixpkgsを固定しません。toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの`devenv.yaml`にあるrolling/unstable inputsと、runtimeの`go get`は従来どおりで、moduleのpinだけではproject依存を固定しません。
+moduleは利用ホストのnixpkgsを使います（共有flakeのnixpkgsはpackages出力専用）。toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの`devenv.yaml`にあるrolling/unstable inputsと、runtimeの`go get`は従来どおりで、moduleのpinだけではproject依存を固定しません。
 
 ## 設定項目
 
@@ -61,8 +61,6 @@ atcoder-go version
 
 認証・cookie・履歴は同梱しません。実行時の`~/.local/share/online-judge-tools/cookie.jar`と`~/.config/atcoder-cli-nodejs/session.json`の保護、project内の生成設定・go.mod/go.sum・devenv.lockの確認はconsumer責任です。Zsh有効化はログインshell変更ではありません。
 
-## 実装・検証
+## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/default.nix) / [HM](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/home.nix) / [assets](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/atcoder-go.nix): enable、全HMユーザー、typed入力、既定assetsとnull時の分離。
-- [minimal commands](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/test-commands.py) / [scaffold sandbox](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/test-project.py): mock Goだけで既存file保持・init/sync/errorを検証。snippetのGo testは結合した実sourceを実行します。実AtCoderログイン・提出・devenv起動の検証とは別です。

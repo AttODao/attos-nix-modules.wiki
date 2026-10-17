@@ -7,7 +7,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 ## Packageとバージョン
 
 - upstream moduleはrevision `2c3a8c4e36ab8190010f9f104e48d042cc65b05f`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/2c3a8c4e36ab8190010f9f104e48d042cc65b05f/nixos-mailserver-2c3a8c4e36ab8190010f9f104e48d042cc65b05f.tar.gz`、NAR hash `sha256-jnU8wDRoMIUxuT0AgGYxqPucIf3cOAwWrmB23xarCXI=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。
-- Postfix・Dovecot・Rspamd・DNS resolver等は **利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。このmodule用の`attopkgs`やOCI imageはない。
+- Postfix・Dovecot・Rspamd・DNS resolver等は **利用ホストのnixpkgsに依存**。このmodule用の`attopkgs`やOCI imageはない。
 - 執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）での参考評価値: Postfix `3.11.7`、Dovecot `2.4.5`、Rspamd `4.2.0`。利用先への保証値ではなく、標準package overrideがあればそちらを確認する。
 
 ```sh
@@ -111,5 +111,3 @@ modules.public-services."mail.example.org".mailserver = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/default.nix): 公開option・固定upstream import。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/nixos.nix): credential検査、native設定、state directory、relay。
-- [server-mail.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-mail.nix): local/remote、Groupware依存、標準override、inline hash/store key拒否。
-- [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): gatewayのmail TCP転送。

@@ -8,7 +8,7 @@ PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く�
 
 `pkgs.pcmanfm`を導入します。Papirusの`system-file-manager.svg`から`pkgs.librsvg`の`rsvg-convert`で256×256 PNGアイコンを生成するため、`pkgs.papirus-icon-theme`と`pkgs.librsvg`もbuildで使用します。
 
-いずれも利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。アイコン生成derivationに独立したupstream versionはありません。
+いずれも利用ホストのnixpkgsに依存。アイコン生成derivationに独立したupstream versionはありません。
 
 利用ホストのflakeで`HOST`を置換し、実際に導入されるPCManFMのversionを確認できます。
 
@@ -61,4 +61,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.pcmanfm.ver
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/home.nix): icon生成、desktop entry置換、MIME設定。
 - [pcmanfm.desktop](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/pcmanfm.desktop): entryテンプレート。
-- [tests/pcmanfm-user-dirs.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pcmanfm-user-dirs.nix): MIMEリストの通常置換、Exec、icon derivation、userDirsからの独立・ユーザー別path、activationを評価。mount等の実機動作は別途確認します。

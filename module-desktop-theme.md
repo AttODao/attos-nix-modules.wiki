@@ -56,7 +56,6 @@ consumerの `pkgs.fetchurl { url = <実際の固定URL>; hash = <検証済みhas
 - Fcitx用変数に加え、systemd user sessionへ `QT_QPA_PLATFORM=wayland;xcb` 等を設定します。変更後は既存セッションを再起動し、GUIで確認してください。
 - 既存.xprofile等の管理済みファイルと競合し得ます。バックアップ後に差分を確認してください。package選択以外の調整も標準HM optionを使います。
 
-## 実装・検証
+## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/default.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/home.nix)、[custom-cursors](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/custom-cursors.nix)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/desktop-theme.nix): 必須package・全ユーザー・標準上書き・環境設定。[consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix)は公開cursor入力・Xresources・無効時も検証。実archive buildやGUI表示の保証ではありません。
+- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/default.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/home.nix)、[custom-cursors](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix)。

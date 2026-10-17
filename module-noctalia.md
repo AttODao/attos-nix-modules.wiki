@@ -8,7 +8,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 
 - HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（desktopの5.1.0を更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
 - `screenRecorder.convertToX.enable`時は`pkgs.ffmpeg-full`を使う`recording-to-x`と、`lib.hiPrio`の`gpu-screen-recorder` wrapperを追加。同名binaryの衝突を避け、wrapperは上記NixOS選択packageの絶対pathを呼びます。この分岐ではNixOSの`programs.gpu-screen-recorder.enable = true`も設定します（録画enableだけでは設定しません）。
-- すべて利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
+- すべて利用ホストのnixpkgsに依存。HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
 - EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
@@ -140,16 +140,9 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 }
 ```
 
-変換scriptsとmock回帰testはconsumer assetsではなく共有`modules/noctalia/`にあります。wrapperは録画成功後、明示された出力file（なければ保存先で録画開始後に更新された最新の非`-x.mp4`）をバックグラウンド変換し、`*-x.log`を残します。元recorderの引数・終了statusを保持します。
+変換scriptsはconsumer assetsではなく共有`modules/noctalia/`にあります。wrapperは録画成功後、明示された出力file（なければ保存先で録画開始後に更新された最新の非`-x.mp4`）をバックグラウンド変換し、`*-x.log`を残します。元recorderの引数・終了statusを保持します。
 
 `recording-to-x [INPUT [OUTPUT]]`はHDRをSDR/BT.709へtone-mapし、1280×720に収めたH.264/AAC MP4を既定の`*-x.mp4`へ出力します。INPUT省略時は保存先の最新MP4（非`-x.mp4`優先）を選択。元の録画は保持し、一時fileで変換成功後に出力を置換します（同じ出力先への再実行は上書き）。HDR検出や実機での対応保証はしません。
-
-mock回帰testの実行場所は**共有repo**です（consumer repoではありません）。実際の録画・ffmpegの検証ではありません。このWiki更新では実行していません。
-
-```sh
-cd /home/attodao/attos-nix-modules
-python3 modules/noctalia/test-recording.py
-```
 
 ## 設定の注意
 
@@ -165,6 +158,4 @@ python3 modules/noctalia/test-recording.py
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location転送、録画・変換package、保存先activation。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/nixos.nix): 変換のassertionと条件付きrecorder有効化。
 - [gpu-screen-recorder-auto-x.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/gpu-screen-recorder-auto-x.sh)・[recording-to-x.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/recording-to-x.sh): 自動変換wrapperと変換処理。
-- [test-recording.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/test-recording.py): recorder/ffmpegをmockする回帰test。
 - [Everforest.json](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/Everforest.json): 同梱palette。[upstream出典](https://github.com/noctalia-dev/community-palettes/blob/0132bda247fb305e6d4829917563f4505a64a9a0/Everforest/Everforest.json)。
-- [tests/noctalia.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/noctalia.nix): 型、置換、転送、録画と保存先、palette、activationを評価。実機描画・録画は別途確認します。

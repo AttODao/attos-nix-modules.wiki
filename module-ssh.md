@@ -8,7 +8,7 @@ OpenSSH **client**の共通接続先・多重化・keepaliveを全Home Manager�
 
 ## Packageとバージョン
 
-HM標準`programs.ssh`でOpenSSH clientを使用します。**利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。custom package・OCI imageはありません。
+HM標準`programs.ssh`でOpenSSH clientを使用します。**利用ホストのnixpkgsに依存**。custom package・OCI imageはありません。
 
 利用側flakeで確認します（`HOST`は構成名）。
 
@@ -118,4 +118,3 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host・registry FQDNのDAG順序、mkDefault、実ファイルactivation。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/nixos.nix): systemd SSH proxyの既定無効化。
 - [公開namespace](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存（これも新規source）。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/ssh.nix): server非有効化、設定上書き、実ファイル配置、複数HMユーザーを検証（新規source）。

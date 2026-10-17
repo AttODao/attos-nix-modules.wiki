@@ -53,6 +53,5 @@ local [Ollamaの任意WebUI](module-ollama)（公開`ollama.webui=true`）が自
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix)
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): WebUI連携・standalone CORS・標準option上書きの評価。
 
 評価成功はimageのbuild・コード実行の安全性・実機起動の保証ではありません。consumer移行・適用は別作業です。

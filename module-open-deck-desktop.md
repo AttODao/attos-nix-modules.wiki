@@ -9,7 +9,7 @@ Open-Deck Desktopの固定AppImageをHome Manager（HM）の全ユーザーへ�
 | Package | バージョン・供給元 |
 | --- | --- |
 | `attopkgs.open-deck-desktop` | **1.0.6**。`Open-Deck-1.0.6-linux-x86_64.AppImage`を固定URL・SHA-256で取得 |
-| AppImage実行環境 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| AppImage実行環境 | 利用ホストのnixpkgsに依存 |
 
 AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応platformは`x86_64-linux`のみです。OCI imageは使いません。
 
@@ -52,5 +52,4 @@ AppImage supportは依存として設定されるため二重指定不要です�
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/default.nix): enable、AppImage support、HM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/home.nix): AppImage前提のassertionとpackage導入。
-- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/open-deck-desktop.nix): AppImage包装・upstream icon/desktop entry。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/open-deck-desktop.nix): version/hash、AppImage設定、activation更新処理がないことを検証。
+- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/op/open-deck-desktop/package.nix): AppImage包装・upstream icon/desktop entry。

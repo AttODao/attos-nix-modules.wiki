@@ -7,7 +7,7 @@ native WireGuard interfaceにruntime keyからpeerを同期し、client設定と
 ## Packageとバージョン
 
 - `networking.wireguard`のnative script backend、`pkgs.wireguard-tools`・`python3`・`iproute2`・`qrencode`を使う。共有scriptを包む`wireguard-peer-sync`・`wireguard-client-config-sync`・`wg-qr`を生成する。OCI image・独自取得version・`attopkgs`はない。
-- **利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: wireguard-tools `1.0.20260223`、Python `3.14.7`、iproute2 `7.1.0`、qrencode `4.1.1`。kernel側WireGuardのversionも利用ホストのkernelに依存する。
+- **利用ホストのnixpkgsに依存**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: wireguard-tools `1.0.20260223`、Python `3.14.7`、iproute2 `7.1.0`、qrencode `4.1.1`。kernel側WireGuardのversionも利用ホストのkernelに依存する。
 
 ```sh
 nix-instantiate --eval --strict --json --expr '
@@ -127,8 +127,5 @@ modules.public-services."vpn.example.org".wireguard-server = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-server/default.nix): 全option、native設定とのassertion、metadata・wrapper・unit。
 - [wireguard-runtime.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-server/wireguard-runtime.py): runtime key検査、peer同期、client設定・QR生成。
-- [test-wireguard-runtime.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-server/test-wireguard-runtime.py): 不正入力・duplicate拒否、mode、古いconfig削除、namespace、失敗時一時file削除、QR。
-- [server-dynamic.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-dynamic.nix): local/remote、native peers/useNetworkd/duplicate address拒否、unit評価。
-- [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): WireGuard hostnameのDNS/CNAME登録。
 
-`tests/server-infra-options.nix` は公開identity・mode・capability・forwardingとremote登録の非干渉を検証します。runtimeテストは既定0600と明示0640/0660のatomic公開・不正mode拒否を確認します。評価やmock成功は実機のkey読取権限・ネットワーク動作を保証しません。
+評価成功は実機のkey読取権限・ネットワーク動作を保証しません。

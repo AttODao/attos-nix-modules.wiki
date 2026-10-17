@@ -10,7 +10,7 @@ JellyfinメディアサーバーをDocker OCI containerで配置し、consumer�
 | --- | --- | --- |
 | Jellyfin OCI | `jellyfin/jellyfin:12.1@sha256:78d3ea1207d1322471fcac39a614f004f2ccf7e878f95ab2977d752f07e4dd7e` | tag・digest固定 |
 | 依存ytdl-sub OCI | `ghcr.io/jmbannon/ytdl-sub:latest` | 未固定、`pull = "always"` |
-| Docker・設定生成用ホストpackage | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） | 利用側のlockに従う |
+| Docker・設定生成用ホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
 
 image・container user・environmentの既定は`lib.mkDefault`です。nativeの`services.jellyfin` / `pkgs.jellyfin`は使いません。ホストDocker版の確認例（`HOST`を置換）:
 
@@ -98,7 +98,5 @@ modules.public-services."media.example.org".jellyfin = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/jellyfin/default.nix): 公開option、依存、mount・OCI・unit設定。
 - [ytdl-sub/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix): 取得サービス・runtime設定stage。
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image・media mount・依存・user上書き・remote動作の評価。
-- [server-dynamic.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-dynamic.nix): ytdl-subの保存先・cookie・unit順序を評価。
 
 評価手順は[共通設定](Home)参照。評価成功はimageのbuild、GPU・再生・既存libraryの実機動作を保証しません。

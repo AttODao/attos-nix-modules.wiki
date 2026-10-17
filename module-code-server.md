@@ -85,7 +85,6 @@ helperの公開引数は**srcだけ**です。fontを変える場合は返され
 - 無効・別host・`deploy = false` ではpackageSourceを読み取らず、local package・identity設定を作りません。
 - `deploy = false` ではlocal unit・environmentFileを要求せず、host/backendUrlは引き続き必須です。登録だけではserviceの稼働を保証しません。
 
-## 実装・検証
+## 実装
 
-- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/nixos.nix)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/code-server.nix)、[install script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/code-server/install.sh)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/code-server.nix)、[mock install test](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/code-server/test-install.py)。実release/fontの全体build・service起動・外部認証は未検証です。
+- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/nixos.nix)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/code-server/package.nix)、[install script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/code-server/install.sh)。

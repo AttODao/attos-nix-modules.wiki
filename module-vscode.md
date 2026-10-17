@@ -6,7 +6,7 @@ VS Codeを全Home Manager（HM）ユーザーへ有効化し、共通keybinding�
 
 ## Packageとバージョン
 
-moduleは`programs.vscode.package`を指定せず、固定HM revisionの標準既定値を使います。VS Codeのversionは**利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。共有moduleでextensionやOCI imageを固定していません。
+moduleは`programs.vscode.package`を指定せず、固定HM revisionの標準既定値を使います。VS Codeのversionは**利用ホストのnixpkgsに依存**。共有moduleでextensionやOCI imageを固定していません。
 
 利用側flakeで実際に選ばれたpackageのversionを確認します（`HOST`・`alice`を置換）。
 
@@ -70,4 +70,3 @@ Microsoft版の代わりにVSCodiumを使うなら`home-manager.users.alice.prog
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/home.nix): 11件のkeybinding。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/vscode.nix): package導入・bindingの順序/command/when・activationを検証。

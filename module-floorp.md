@@ -6,7 +6,7 @@ Floorpブラウザーへ検索・Sync・拡張機能の共通policyを配布し�
 
 ## Packageとバージョン
 
-- ブラウザーは`pkgs.floorp-bin`。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。HMはpolicyを組み込んだ`programs.floorp.finalPackage`を導入します。
+- ブラウザーは`pkgs.floorp-bin`。利用ホストのnixpkgsに依存。HMはpolicyを組み込んだ`programs.floorp.finalPackage`を導入します。
 - Ghostery、Bitwarden、youtube-addon、adblock-for-youtube、youtube-nonstop、Open-Deck、ttv-ab-twitch-ad-blockerはMozilla Add-onsの`downloads/latest/.../latest.xpi`から強制インストール。拡張のバージョン・hashは**未固定**です。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
@@ -62,4 +62,3 @@ Vaultwardenサーバーの構築は別機能です。必要なら[公開サー�
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/default.nix): enableとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/home.nix): package、全policy、拡張IDとURL。
-- [tests/floorp.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/floorp.nix): package、Sync、拡張、activationを評価。ブラウザー実起動のテストではありません。

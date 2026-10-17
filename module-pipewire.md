@@ -6,7 +6,7 @@ PipeWireのALSA / PulseAudio互換音声とrtkitを有効化するNixOS専用mod
 
 ## Packageとバージョン
 
-NixOS標準`services.pipewire`が選ぶpackageを使用します。PipeWire・session manager・rtkitのversionは**利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。独自derivationやOCI imageはありません。
+NixOS標準`services.pipewire`が選ぶpackageを使用します。PipeWire・session manager・rtkitのversionは**利用ホストのnixpkgsに依存**。独自derivationやOCI imageはありません。
 
 利用側flakeで実際のPipeWire package versionを確認します（`HOST`は構成名）。
 
@@ -148,4 +148,3 @@ modules.pipewire = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/default.nix): enable、型付きalsaDevices/loopbacksと静的import。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/nixos.nix): rtkit・ALSA・Pulse、WirePlumber rules、loopback生成と排他assertion。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pipewire.nix): 未有効時、enableと関連標準option、型を検証。

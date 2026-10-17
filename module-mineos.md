@@ -13,7 +13,7 @@ MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保�
 
 両方`pull = "always"`を共有既定にする。imageは標準OCI optionで上書き可能。Minecraft本体・各profileのversionは共有moduleで固定しない。
 
-Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。このサービス用の`attopkgs`はない。執筆時のホスト`<nixpkgs>`のDocker参考値は`29.8.1`（`nix-instantiate --eval --strict --expr '(import <nixpkgs> {}).docker.version'`）。gatewayのTraefik imageは[Traefik](module-traefik)を参照。
+Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存**。このサービス用の`attopkgs`はない。執筆時のホスト`<nixpkgs>`のDocker参考値は`29.8.1`（`nix-instantiate --eval --strict --expr '(import <nixpkgs> {}).docker.version'`）。gatewayのTraefik imageは[Traefik](module-traefik)を参照。
 
 ## 設定項目
 
@@ -114,7 +114,5 @@ modules.public-services."mine.example.org".mineos = {
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mineos/default.nix): 公開option、依存、OCI image/env/mount、tmpfiles・unit設定。
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): local/remote、必須入力、保存先・UID/GID・origin・標準override。
-- [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): Minecraft TCP/UDP転送・private UDP拒否。
 
-このディレクトリには独立runtime script/testはない。評価成功はimageのビルド・実機起動・consumer移行の保証ではなく、これらは別作業。
+このディレクトリには独立runtime scriptはない。評価成功はimageのビルド・実機起動・consumer移行の保証ではなく、これらは別作業。

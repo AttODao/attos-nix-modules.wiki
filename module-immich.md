@@ -17,7 +17,7 @@
 | `immich-database` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23` | PostgreSQL 14 / VectorChord 0.4.3 / pgvectors 0.2.0のtag、digest固定 |
 | `immich-redis` | `docker.io/valkey/valkey:9.1.2@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd` | Valkey 9.1.2、digest固定（unit名はredisを維持） |
 
-network scriptで使う`pkgs.docker`等は、利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。ホストのversionは次のように評価できます。package versionの評価のみで、OCI起動の検証ではありません。
+network scriptで使う`pkgs.docker`等は、利用ホストのnixpkgsに依存。ホストのversionは次のように評価できます。package versionの評価のみで、OCI起動の検証ではありません。
 
 ```sh
 nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
@@ -100,9 +100,6 @@ modules.public-services."photos.example.org".immich = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/default.nix): 公開option・singleton検査・Docker/Swarm依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/nixos.nix): tmpfiles・network unit・4つのOCI定義。
-- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/ensure-network.sh)・[test-ensure-network.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/test-ensure-network.py): fake Dockerで既存・作成・競合・失敗・prune後の再検査を確認。
-- [共通networkテスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/test-networks.py)。
-- [tests/public-apps-heavy.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps-heavy.nix): image・mount・remote/無効時の分離・必須値・型・singleton・依存・標準optionの上書き等。
-- [tests/public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): 共通namespace・gatewayの評価テスト。
+- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/ensure-network.sh): 既存・作成・競合・失敗・prune後の再検査を扱うnetwork作成script。
 
-評価・fake CLIテストの成功は、imageのbuild・実データ起動・写真処理・実機動作の保証ではありません。consumer移行・rebuild・適用は別作業です。
+評価成功は、imageのbuild・実データ起動・写真処理・実機動作の保証ではありません。consumer移行・rebuild・適用は別作業です。

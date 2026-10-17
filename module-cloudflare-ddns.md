@@ -8,7 +8,7 @@ consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します
 
 | package | バージョン |
 | --- | --- |
-| Python 3 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Python 3 | 利用ホストのnixpkgsに依存 |
 | `sync-dns.py` | このrepoのscript。独立したrelease versionなし |
 
 ```sh

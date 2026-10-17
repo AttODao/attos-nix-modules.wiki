@@ -19,7 +19,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | `pi-keep-going`（npm公式metadataの`ohlulu/pi-keep-going`） | **1.1.0**、`0c646fb606ddbf7e7bebaa379a43e29e9920a47a`、`sha256-8odkgve5sx3x52Vl+ICoeTcLJUD4Yrv802l60idu/mo=` |
 | `vercel-labs/skills` | `18f96ea131dab3b0fcc9b27cf7c6f6cbb6174680`（find-skills） |
 | `mattpocock/skills` | `006a52be23e0178375e083e30535fa8224471f3e`（grilling / improve-codebase-architecture） |
-| `pkgs.bun` / `pkgs.git` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `pkgs.bun` / `pkgs.git` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存 |
 
 GitHub取得物にもhashを指定します。OCI imageはありません。ホスト側tool versionの例（利用側flake、`HOST`は構成名）:
 
@@ -137,7 +137,4 @@ firewall開放・公開bind・`ssh -g`は不要です。development VMのPi 1.0.
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension・skills取得。
-- [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pi.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/context-mode.nix): version/hashとadapter依存のoverride。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pi.nix) / [consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix): settings、version、skills、追加extensionのmanifest/entry/source配置・無効時の分離、configDir移動、system-wide導入を検証。取得物の実体化には`--read-write-mode`が必要になる場合があります。
-- `modules/pi/test-resources.mjs`: Pi package rootとbuild済みHM manifest directoryを渡し、実loaderで自動探索・元entryのimport・Mermaid validate/create・token付きHTTPと未認証拒否をtemp projectだけで確認します。実provider認証・対話UIは使いません。
-- [merge sandboxテスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/test-merge-settings.py): `python3 modules/pi/test-merge-settings.py /path/to/nixpkgs /path/to/home-manager`。評価した実activationを一時directoryだけで実行し、再帰merge・0600/owner・不正入力・旧symlink・dry-runを検証します。
+- [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pi/package.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/context-mode/package.nix): version/hashとadapter依存のoverride。

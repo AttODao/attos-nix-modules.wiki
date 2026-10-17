@@ -7,7 +7,7 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 ## Packageとバージョン
 
 - NixOS標準の`programs.solaar.package`をHMへの導入とserviceの実行先にも使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
-- すべて利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
+- すべて利用ホストのnixpkgsに依存。
 - 同梱`config.yaml`先頭の`1.1.19`は移行元の設定ファイルに記録された値です。実行packageのversion固定ではありません。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
@@ -87,4 +87,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): unit、絶対command pathの生成、Kando window rule。
 - [config.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。
-- [tests/solaar.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/solaar.nix): 選択packageのHM導入・service実行先、設定source/textの通常置換、Noctalia/Kando command、Logitech有効化を評価。deviceの実動作は未検証です。

@@ -8,9 +8,9 @@ Thunderbird ESRを日本語language packと共有メールprofile付きで全Hom
 
 | Package・取得物 | バージョン・供給元 |
 | --- | --- |
-| `pkgs.thunderbird-esr` / 日本語language pack | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `pkgs.thunderbird-esr` / 日本語language pack | 利用ホストのnixpkgsに依存 |
 | Minimize on Startup拡張 | **1.1**、固定XPI URLとhash `sha256-Q6YeL6JSFQDy3Vt8WbIIoEI6paJ1uzgejVskwaujQb0=` |
-| Evolution Data Server / GNOME Keyring | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Evolution Data Server / GNOME Keyring | 利用ホストのnixpkgsに依存 |
 
 OCI imageはありません。ホストの実ESR versionは利用側flakeで確認します（`HOST`は構成名）。
 
@@ -98,4 +98,3 @@ home-manager.users.alice = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/default.nix): optionとHM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/nixos.nix): EDS / Keyring。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/home.nix): ESR、XPI、profile、メールaccount。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/thunderbird.nix): package・profile・account・service・activationを検証。実際のメール認証・送受信は移行後に確認します。

@@ -8,7 +8,7 @@
 
 | package | バージョン |
 | --- | --- |
-| Python 3 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Python 3 | 利用ホストのnixpkgsに依存 |
 | `sync-dns.py` | `cloudflare-ddns` のrepo内script、独立したrelease versionなし |
 
 ## 設定項目

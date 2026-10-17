@@ -6,7 +6,7 @@
 
 ## Packageとバージョン
 
-`pkgs.nerd-fonts.inconsolata`、`pkgs.noto-fonts-cjk-sans`、`pkgs.noto-fonts-cjk-serif`をNixOSとHM双方に登録します。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。NixOS標準の追加font群も既定で有効です。
+`pkgs.nerd-fonts.inconsolata`、`pkgs.noto-fonts-cjk-sans`、`pkgs.noto-fonts-cjk-serif`をNixOSとHM双方に登録します。利用ホストのnixpkgsに依存。NixOS標準の追加font群も既定で有効です。
 
 利用ホストのflakeで`HOST`を置換すると、実際のfont package一覧とversionを確認できます。
 
@@ -65,4 +65,3 @@ nix eval --json --no-write-lock-file '.#nixosConfigurations.HOST.config.fonts.pa
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/default.nix): enable、NixOS import、HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/nixos.nix): システムfont設定。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/home.nix): ユーザーfont設定。
-- [tests/modules.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/modules.nix): Fonts単独、Foot依存、package、既定値上書きを評価。

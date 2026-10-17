@@ -42,4 +42,4 @@ modules.zed = {
 
 ## 実装
 
-`modules/zed/default.nix` が公開optionとHM接続、`home.nix` がeditor設定とnpm policyを実装します。[guest-consumer-options評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/guest-consumer-options.nix)は公開入力の転送・npmrc・無効時の分離とNixOS/HMのdrvPathを検証します。評価成功はbuildや実機でのZed起動・agent download・認証成功を保証しません。
+`modules/zed/default.nix` が公開optionとHM接続、`home.nix` がeditor設定とnpm policyを実装します。評価成功はbuildや実機でのZed起動・agent download・認証成功を保証しません。

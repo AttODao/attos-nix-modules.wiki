@@ -81,11 +81,9 @@ UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.
 - UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。Terminal実行・CORS・workspace UID/GIDを確認してください。
 - 公開registryにはhostが必須ですが、modules.ollamaの単独利用には不要です。同じ所有OSに同種local deploymentは1件までです。
 
-## 実装と検証
+## 実装
 
 - [ollama/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix): 公開schema・WebUI flag/依存・OCI。
 - [ollama/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): native backend・既存runtime既定。
-- [tests/ollama.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/ollama.nix): backend-only/UI toggle・型・配置・HTTP route・保存先検査。
-- [tests/public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): OCI image/env・Terminal/CORS・remoteとnative上書き。
 
 評価手順は[共通設定](Home)参照。評価成功はbuild・モデル取得・GPU・chat/search/Terminalの実機動作を保証しません。

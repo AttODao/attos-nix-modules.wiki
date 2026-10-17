@@ -6,7 +6,7 @@ WaylandターミナルFootとFoot serverを全Home Manager（HM）ユーザー�
 
 ## Packageとバージョン
 
-HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。Fontsの3 packageもホスト依存です。
+HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。利用ホストのnixpkgsに依存。Fontsの3 packageもホスト依存です。
 
 利用ホストのflakeで`HOST`・`USER`を置換します。
 
@@ -60,4 +60,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/default.nix): enable、Fonts依存、HM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/home.nix): Foot serverと既定font・透過度。
-- [tests/modules.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/modules.nix): 依存、unit、INI、上書き、型を評価。

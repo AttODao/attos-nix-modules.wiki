@@ -16,7 +16,7 @@ Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・�
 | `attopkgs.karakeep-monolith` | `pkgsStatic.monolith.overrideAttrs` + `karakeep-monolith.patch` | base version/sourceはホスト依存。derivation自身はversionを固定しない |
 | Chromeの日本語font | `pkgs.noto-fonts-cjk-sans` | ホスト依存 |
 
-Monolith・font・network scriptの`pkgs.docker`等は、利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。package内コメントの「2.10.1」は固定version宣言ではありません。実際のbase versionは利用環境で評価し、patch適用・static buildも別途確認してください。
+Monolith・font・network scriptの`pkgs.docker`等は、利用ホストのnixpkgsに依存。package内コメントの「2.10.1」は固定version宣言ではありません。実際のbase versionは利用環境で評価し、patch適用・static buildも別途確認してください。
 
 ```sh
 nix eval --impure --expr 'let pkgs = import <nixpkgs> {}; in { monolith = pkgs.pkgsStatic.monolith.version; font = pkgs.noto-fonts-cjk-sans.version; docker = pkgs.docker.version; }'
@@ -109,11 +109,8 @@ modules.public-services."keep.example.org".karakeep = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/default.nix): 公開option・singleton検査・依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/nixos.nix): tmpfiles・network unit・OCI・Monolith/font mount。
-- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/ensure-network.sh)・[test-network.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/test-network.py): fake Dockerで既存・新規・競合・失敗を検査。
-- [共通networkテスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/test-networks.py)。
-- [packages/karakeep-monolith.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/karakeep-monolith.nix)・[patch](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/karakeep-monolith.patch): static overrideとinstall check。
-- [packages/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix): `attopkgs`への登録。
-- [tests/public-apps-heavy.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps-heavy.nix): image・環境・mount・依存・上書き・remote分離・singleton・Monolith patch/version継承を評価。
-- [tests/public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): 共通namespace・gateway制約。
+- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/ensure-network.sh): 既存・新規・競合・失敗を扱うnetwork作成script。
+- [packages/by-name/ka/karakeep-monolith/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)・[patch](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/karakeep-monolith.patch): static overrideとinstall check。
+- [packages/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix): `attopkgs`へのby-name自動登録。
 
-評価・fake CLIテストは、Monolithの実ビルド・install check実行、OCI image起動、実ページ収集、外部推論APIの疎通を保証しません。consumerへの移行・rebuild・実機適用は別作業です。
+評価成功は、Monolithの実ビルド・install check実行、OCI image起動、実ページ収集、外部推論APIの疎通を保証しません。consumerへの移行・rebuild・実機適用は別作業です。

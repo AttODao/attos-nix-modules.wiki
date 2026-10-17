@@ -8,7 +8,7 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 
 | package | バージョン |
 | --- | --- |
-| Docker / systemd | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| Docker / systemd | 利用ホストのnixpkgsに依存 |
 
 ```sh
 nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.virtualisation.docker.package.version'

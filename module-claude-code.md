@@ -8,7 +8,7 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、[pi](module-pi)と
 
 | Package・取得物 | 固定version / revision |
 | --- | --- |
-| `attopkgs.claude-code` | **2.1.302**。[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)の`package.nix`を`69ea6acabd545898cd2764a12c293ead05fd7e84`（`sha256-h0ocvti7xZNzf6bhS1bvwr7L0fLTicWfvO11Xn1zR3s=`）で固定し、利用ホストのpkgsでbuild。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
+| `attopkgs.claude-code` | **2.1.302**。共有flakeのinput `claude-code-nix`（[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)、`flake = false`）の`package.nix`を利用ホストのpkgsでbuild。revisionは共有`flake.lock`で`69ea6acabd545898cd2764a12c293ead05fd7e84`（`sha256-h0ocvti7xZNzf6bhS1bvwr7L0fLTicWfvO11Xn1zR3s=`）に固定。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
 | `attopkgs.context-mode` | **1.0.169**（[pi](module-pi)と同じoverride） |
 | skills | `modules/pi/resources.nix`のrevision/hashをPiと共有 |
 
@@ -28,11 +28,11 @@ skill名: `find-skills`, `grilling`, `improve-codebase-architecture`,
 Pi catalogから次は除外します:
 
 - `pi-mermaid-studio`: Pi extensionの`mermaid_diagram` toolが前提です。
-- `ctx-upgrade`: GitHubから取得してinstallを書き換えるため、read-onlyのNix管理installと両立しません。更新は共有側の`packages/context-mode.nix`で行います。
+- `ctx-upgrade`: GitHubから取得してinstallを書き換えるため、read-onlyのNix管理installと両立しません。更新は共有側の`packages/by-name/co/context-mode/package.nix`で行います。
 
 関連するHM標準optionと共有設定:
 
-- `programs.claude-code.enable=true`、`package=attopkgs.claude-code`（auto updater無効のwrapper）。更新は`packages/claude-code.nix`のrevision/hashを同時に変更します。Cachixは使わず各ホストでbuildします。
+- `programs.claude-code.enable=true`、`package=attopkgs.claude-code`（auto updater無効のwrapper）。更新は共有repoで`nix flake update claude-code-nix`を実行します。Cachixは使わず各ホストでbuildします。
 - `programs.claude-code.skills.<name>`: `<configDir>/skills/<name>`へ配置します。共有値は`lib.mkDefault`です。
 - `programs.claude-code.mcpServers.context-mode.command`: `attopkgs.context-mode`のCLI（引数なしでMCP serverを起動）。HMの生成personal plugin `~/.claude/skills/claude-code-home-manager`（manifest名`hm`）から読み込まれ、toolは`mcp__plugin_hm_context-mode__ctx_*`になります。
 - context-mode有効時は`home.packages`にもCLIを追加します（skillのCLI fallback用）。
@@ -69,5 +69,4 @@ Pi catalogから次は除外します:
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/home.nix): enable、skill選択、MCP登録。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/claude-code.nix): 未有効時の分離、package version、Pi catalogとのskill source一致、除外skill、MCP command、個別switch、標準HMでの上書き、settings/認証を管理しないことを検証します。`--read-write-mode`が必要です。
 - 実体化したHM home filesをsandbox HOMEへ置き、Claude Code 2.1.285（nixpkgs版）の`claude plugin list`で生成plugin `hm@skills-dir`が`loaded`になることを確認しました。context-mode 1.0.169のMCP initialize / tools/listも確認済みです。実認証での対話・skill起動は未検証です。

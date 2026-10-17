@@ -9,7 +9,7 @@
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
 | SearXNG OCI | `searxng/searxng:2026.10.4-d48c4b555` | version tag指定、digest未指定 |
-| Docker・YAML生成等のホストpackage | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） | 利用側のlockに従う |
+| Docker・YAML生成等のホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
 
 nativeの`pkgs.searxng` / `services.searx`は使いません。imageは`lib.mkDefault`で上書き可能です。ホストDocker版の確認例（`HOST`を置換）:
 
@@ -93,7 +93,5 @@ modules.public-services."search.example.org".searxng = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/searxng/default.nix): option・YAML生成・OCI・unit設定。
 - [public-services/lib.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): local/remote選択・runtime path型。
-- [public-apps.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image、env、YAML restart trigger、別hostの検索登録・固定検索経路と標準option上書きの評価。
-- [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): gatewayのprivate route・CNAME・重複制約。
 
 評価手順は[共通設定](Home)参照。評価成功はimageのbuildや実検索・proxy到達性を保証しません。

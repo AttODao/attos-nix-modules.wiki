@@ -6,7 +6,7 @@
 
 ## Packageとバージョン
 
-- `pkgs.python3`、`pkgs.coreutils`、標準PAM packageの`pam_exec.so`を使用。利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
+- `pkgs.python3`、`pkgs.coreutils`、標準PAM packageの`pam_exec.so`を使用。利用ホストのnixpkgsに依存。
 - `check-login-pin`と`set-login-pin`は同directory内のscriptから生成します。独立したupstream version・取得archive・OCI tagはありません。
 - helperが生成する形式は`pbkdf2_sha256$200000$<base64 salt>$<base64 hash>`。saltはランダム16 byteです。これは認証形式でありpackage versionではありません。
 
@@ -80,12 +80,10 @@ helperは確認入力を求め、ASCII数字6桁だけを許可し、hashをroot
 - PIN失敗で通常パスワード認証を禁止しません。6桁PINは低エントロピーです。hashが流出するとoffline総当たりの危険があり、PBKDF2だけで防ぎ切れません。root管理と権限を厳守してください。
 - この実装には独自の試行回数制限・ロックアウトがありません。ホストのPAM全体のpolicyと物理アクセス対策を確認してください。
 - ローカルhashは可変データとして保持し、activationで内容を上書きしません。SOPS管理に切り替えるとhelperは導入されなくなり、既存の`/etc/security/login-pin`のhashは自動削除されません。
-- PAM変更は別の管理セッションと復旧手段を確保して適用し、greetd/TTYを実機で検証してください。評価・scriptテストはログイン成功の保証ではありません。
+- PAM変更は別の管理セッションと復旧手段を確保して適用し、greetd/TTYを実機で検証してください。評価成功はログイン成功の保証ではありません。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/default.nix): enable。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/nixos.nix): SOPS検出、生成script、PAM rule。
 - [check-login-pin.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/check-login-pin.py)、[set-login-pin.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/set-login-pin.sh): 照合と対話的生成。
-- [test-check-login-pin.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/test-check-login-pin.py): 正常PIN、誤PIN、対象外ユーザー、不正hashを検証。実行: `python3 modules/login-pin/test-check-login-pin.py`。
-- [tests/login-pin.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/login-pin.nix): local/SOPS分岐、PAM順序、SSH非変更、型を評価。

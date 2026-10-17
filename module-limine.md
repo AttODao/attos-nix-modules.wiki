@@ -4,7 +4,7 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 
 ## Packageとバージョン
 
-Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共有flakeはnixpkgsを固定しません。loader packageは標準 `boot.loader.limine.package`、kernelは `boot.kernelPackages` で選択します。
+Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します（共有flakeのnixpkgsはpackages出力専用）。loader packageは標準 `boot.loader.limine.package`、kernelは `boot.kernelPackages` で選択します。
 
 ## 設定項目
 
@@ -54,7 +54,6 @@ Limine、kernel、Plymouthは利用ホストのnixpkgsに依存します。共�
 - quietBoot=falseでもLimine/EFI設定は維持します。splashImageはこの場合使いません。別moduleがPlymouth等を有効にしている場合は無効化しません。
 - quiet bootは障害表示を減らします。トラブル時はquietBootを無効にし、必要な追加診断設定を選びます。評価成功はboot成功ではありません。
 
-## 実装・検証
+## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/nixos.nix)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/limine.nix): quiet既定値と標準上書き。[consumer入力テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/common-consumer-options.nix)はquietBoot=falseとnative kernel引数の保持も検証。system build・loader install・実機bootは別検証です。

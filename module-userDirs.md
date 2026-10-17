@@ -6,7 +6,7 @@ XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存�
 
 ## Packageとバージョン
 
-専用custom package・OCI imageはありません。標準HMの`xdg.userDirs`が設定生成とactivationを担当し、通常はホストの`pkgs.xdg-user-dirs`等を利用します。関連toolは利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
+専用custom package・OCI imageはありません。標準HMの`xdg.userDirs`が設定生成とactivationを担当し、通常はホストの`pkgs.xdg-user-dirs`等を利用します。関連toolは利用ホストのnixpkgsに依存。
 
 利用ホストのflakeで`HOST`・`USER`を置換して関連toolのversionを確認できます（標準optionでpackageをnullにした場合は導入されません）。
 
@@ -93,4 +93,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/default.nix): 2項目のAPI、絶対文字列型、HM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/home.nix): HOME/dataの導出とXDG設定。
-- [tests/pcmanfm-user-dirs.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pcmanfm-user-dirs.nix): 既定、移設、path literal拒否、PCManFMからの独立、複数ユーザー、activationを評価。実際のmount・データ移行は未検証です。

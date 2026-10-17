@@ -6,7 +6,7 @@ HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・タ
 
 ## Packageとバージョン
 
-Hyprland、UWSM、XWayland、portal、dconf、GVFSと各依存moduleのpackageは利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
+Hyprland、UWSM、XWayland、portal、dconf、GVFSと各依存moduleのpackageは利用ホストのnixpkgsに依存。HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
 
 利用ホストのflakeで`HOST`を置換します。HM側でpackageを変更した場合はそちらも確認してください。
 
@@ -142,4 +142,3 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/default.nix): 公開option・依存・HM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/nixos.nix): UWSM・logind・GVFS。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hyprland/home.nix): Lua、bind、装飾、起動hook、shader。
-- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): 共通settingsの再帰的上書き・list置換・複数HMユーザーへの適用・ユーザー別上書き・Moonlight rule生成・無効/不正入力、モニター、package選択、cursor、空白付き保存先、蓋、neowall、greeterとderivationを評価。実機ログインや描画の検証ではありません。

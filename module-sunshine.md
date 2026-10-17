@@ -96,7 +96,6 @@ IP/FQDNは例です。gatewayは別途 [Traefik](module-traefik) を設定し、
 - privateはgateway Web UI制限であり、backend直通やstreaming portの保護ではありません。
 - `deploy = false` またはhost不一致ではlocal Sunshine/Hyprland/Steamを有効にしません。host/backendUrlは有効な登録すべてで必須です。
 
-## 実装・検証
+## 実装
 
 - [options/依存](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/nixos.nix)、[gateway transport](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)。
-- [Nix評価](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/sunshine.nix): local/endpoint-only分離、標準上書き、依存。system/package build・pairing・headless/streamingの実機動作は未検証です。

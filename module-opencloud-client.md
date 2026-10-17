@@ -6,7 +6,7 @@ OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユ
 
 ## Packageとバージョン
 
-`pkgs.opencloud-desktop`を使用します。**利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）**。OCI imageは使いません。
+`pkgs.opencloud-desktop`を使用します。**利用ホストのnixpkgsに依存**。OCI imageは使いません。
 
 利用側flakeのディレクトリで、`HOST`を実際の構成名へ置換して確認できます。
 
@@ -61,4 +61,3 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.opencloud-d
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/default.nix): optionとHM接続。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/nixos.nix): システムwizard設定。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/home.nix): package、非表示entry、user service。
-- [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/opencloud-client.nix): autostart抑止・service・wizard設定を検証。

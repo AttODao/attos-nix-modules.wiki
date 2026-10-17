@@ -10,7 +10,7 @@ Wine / ProtonのASIO音声をPipeWireへ接続するPipeASIOと管理GUIを導�
 | --- | --- |
 | `attopkgs.pipeasio` | **1.10.0**、`M0n7y5/pipeasio`の`v1.10.0`。hash `sha256-eshgze/3awp0iJBSonUlZ/URXvbJ2cYMC72Ewiuf70I=` |
 | 登録helper | repoの`register-steam-prefixes.py`を包装。独立versionなし |
-| `pkgs.umu-launcher` / `pkgs.python3` / `pkgs.steam` / Wine stable、Qt6、PipeWire等 | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） |
+| `pkgs.umu-launcher` / `pkgs.python3` / `pkgs.steam` / Wine stable、Qt6、PipeWire等 | 利用ホストのnixpkgsに依存 |
 
 PipeASIOのplatformは`x86_64-linux`のみです。settings panelをbuildし、upstream tests・ARM64 buildは無効です。Protonは対象ゲームの既存runnerを使い、umu runtimeは手動登録時に取得される場合があります。OCI imageはありません。
 
@@ -78,7 +78,5 @@ STEAM_ROOTS=/mnt/games/Steam pipeasio-register-steam-prefixes --skip-registered
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/default.nix) / [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/nixos.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/home.nix)。
-- [登録script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/register-steam-prefixes.py) / [実行可能テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/test-register-steam-prefixes.py)。
-- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/pipeasio.nix) / [評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/pipeasio.nix)。
-
-scriptの検証コマンドはrepo rootで`python3 modules/pipeasio/test-register-steam-prefixes.py`です。一時prefixとmock実行で検証し、実機のASIO動作は別途確認します。
+- [登録script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/register-steam-prefixes.py)。
+- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pipeasio/package.nix)。

@@ -87,17 +87,10 @@ vm-rebuild build worker --override-input MODULE path:/path/to/checkout
 - `switch`はprofile更新＋即時適用、`boot`は次回起動用profileだけ。`test`は一時適用、`dry-activate`はimport＋変更予告。HMはOS適用に含み、image更新とは別です。
 - 自動rollback/自動停止はありません。`switch`前にdry-activateとconsole等の復旧経路を確認します。rollbackはDB・認証・可変stateを戻しません。
 
-## 実装と検査
+## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus)
-- [vm-rebuild package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/vm-rebuild.nix)
-- [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/vm-bootstrap.nix)
-- [module fixture](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/server-shared-inputs.nix)
+- [vm-rebuild package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-rebuild/package.nix)
+- [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-bootstrap/package.nix)
 
-```sh
-python3 modules/incus/test-provision.py
-python3 modules/incus/test-rebuild.py
-python3 modules/incus/test-bootstrap.py
-```
-
-テストはmock/temp-onlyで、実際のVM・認証・unitを変更しません。build成功はagent/SSH/GPU/encoding/streamingの実機検証ではありません。Incus管理権限は強いhost権限なので、group/API公開とconsole経路をconsumerで安全に管理してください。
+build成功はagent/SSH/GPU/encoding/streamingの実機検証ではありません。Incus管理権限は強いhost権限なので、group/API公開とconsole経路をconsumerで安全に管理してください。

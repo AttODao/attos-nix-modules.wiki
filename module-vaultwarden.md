@@ -9,7 +9,7 @@ Bitwarden互換のパスワード管理サーバーをDocker OCI containerとし
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
 | Vaultwarden OCI | `vaultwarden/server:latest` | 未固定（floating tag）、`pull = "always"` |
-| Docker・systemd等のホストpackage | 利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない） | 利用側のlockに従う |
+| Docker・systemd等のホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
 
 OCIのimageは`lib.mkDefault`で、標準optionから上書きできます。利用ホストのDocker版の確認例（`HOST`を置換）:
 
@@ -87,6 +87,5 @@ modules.public-services."vault.example.org".vaultwarden = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vaultwarden/default.nix): 公開option、singleton、tmpfiles、OCI・unit依存を実装。
 - [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path・local/remote選択。
 - [Docker実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): latest更新・prune。
-- [public-apps評価テスト](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-apps.nix): image、保存先、secret、remote時の依存抑制、必須値・singletonを検証。
 
 評価手順は[共通設定](Home)参照。評価成功だけではimageのbuild・実機での起動や既存データの移行成功を保証しません。

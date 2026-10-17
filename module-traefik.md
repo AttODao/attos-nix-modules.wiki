@@ -84,8 +84,6 @@ modules.traefik.publishedPortRanges = [
 ];
 ```
 
-`tests/server-infra-options.nix` はこのpublish引数の完全一致と不正rangeを評価します。route/backend/TCP/UDP生成は既存の公開serviceテストで確認します。
-
 ## 設定の注意
 
 - static/dynamic設定を `/etc/traefik/{traefik,dynamic}.yml` に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
@@ -101,5 +99,4 @@ modules.traefik.publishedPortRanges = [
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)
-- [public-services.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/public-services.nix): registry・TCP転送・Sunshine限定transport・通常OCI overrideの評価テスト。
 - [参照元Traefik](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/commit/492d18d88ec56135be1d9d5e9e50bd9e04d6b258/modules/features/services/traefik/nixos.nix): 固定した非秘密の旧設定。

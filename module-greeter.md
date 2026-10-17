@@ -6,7 +6,7 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 
 ## Packageとバージョン
 
-- 標準NixOSの`services.displayManager.noctalia-greeter.package`（`pkgs.noctalia-greeter`）、greetdおよびHyprland関連packageは利用ホストのnixpkgsに依存（共有flakeはnixpkgsを固定しない）。
+- 標準NixOSの`services.displayManager.noctalia-greeter.package`（`pkgs.noctalia-greeter`）、greetdおよびHyprland関連packageは利用ホストのnixpkgsに依存。
 - `attopkgs.custom-cursors { cursor = ...; }`は共有側のcustom derivation。`pname = "custom-cursors"`、`version = "1.0"`。これは包装のversionであり、入力カーソルのupstream versionではありません。
 - 入力archiveのURL・hash・versionはconsumerが固定します。変換toolは`pkgs.hyprcursor`、`pkgs.unzip`、`pkgs.xcur2png`で、ホスト依存です。
 
@@ -68,5 +68,4 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.services.
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開optionとHyprland依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/nixos.nix): greeter設定・cursor生成。
-- [packages/custom-cursors.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/custom-cursors.nix): archive展開とHyprcursor変換。
-- [tests/hyprland.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/hyprland.nix): 必須cursor、出力省略、packageとsession設定を評価。[tests/desktop-hosts.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/tests/desktop-hosts.nix)はnative user/session/cursor/outputの通常置換も評価します。評価はbuild・実機動作の保証ではありません。
+- [packages/by-name/cu/custom-cursors/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix): archive展開とHyprcursor変換。
