@@ -31,7 +31,7 @@ runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・sto
 - `services.roundcube.{hostName,package,plugins,extraConfig}`: 共有既定は登録FQDN、CardDAV設定入りpackage、`[ "carddav" ]`。IMAP `ssl://<FQDN>:993`、SMTP `tls://<FQDN>:587`、ログイン名/パスワードを利用。
 - `services.roundcube.database.{host,username,dbname,passwordFile}`: 標準既定の`host = "localhost"`ではPostgreSQLを自動有効化し、peer認証で接続する。remote DBではdatabase/user/権限を利用側で用意し、`.pgpass`形式のruntime `passwordFile`文字列を渡す（inline `password`は使わない）。`services.postgresql`と`services.phpfpm.pools.roundcube`も標準調整先。
 - `services.nginx.virtualHosts."<FQDN>"`: RoundcubeのvhostにDAV locationを追加する。`forceSSL` / `enableACME`は共有の強めの既定値false（優先度900）。通常代入で変更可能。
-- `services.radicale.{user,group,settings,rights}`: 認証は`auth.type = "imap"`。Roundcubeと同じ`<FQDN>:993`へTLS（証明書検証あり）で接続し、`cache_logins = true`（Radicale既定の期限: 成功15秒・失敗90秒）。いずれも`mkDefault`。collection保存先は`<dataDir>/collections`。共有rightsは認証ユーザーにroot一覧参照、自分のprincipalのRW、配下collectionのrwを付与。listener等はnative標準optionで調整する。
+- `services.radicale.{user,group,settings,rights}`: 認証は`auth.type = "imap"`。同一hostのDovecotへloopback（`127.0.0.1:143`、`imap_security = "none"`）で接続し、`cache_logins = true`（Radicale既定の期限: 成功15秒・失敗90秒）。いずれも`mkDefault`。collection保存先は`<dataDir>/collections`。共有rightsは認証ユーザーにroot一覧参照、自分のprincipalのRW、配下collectionのrwを付与。listener等はnative標準optionで調整する。
 - `mailserver.accounts`: DAVのログイン名・passwordはmail accountのIMAPログインと同じ。メール側の入力は[Mailserver](module-mailserver)の公開namespaceに置く。
 
 ## 設定例
@@ -98,7 +98,7 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 - サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一FQDNの有効なmailserver等と`private`を一致させる。1 hostnameにHTTP backendは1つ、同じbackendのpublic/private alias混在は不可。
 - 同じregistryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`はlocalの保存先・secretを要求しない。
 - 同一hostname mailserverへの自動enableは`groupware.enable && groupware.deploy`時の通常優先度の代入。`host`は`mkDefault`で継承するが、明示overrideして別OSへ分離したlocal Groupwareは拒否する。利用側の`mailserver.enable = false`等と競合する。mailserverの保存先・account・ACME等が不要になるわけではない。
-- DAV認証は都度MailserverのIMAP（Dovecot）ログインに委ねる。mail側のpassword変更は再生成・再起動なしで反映される（login cacheの期限内は前の結果）。Mailserver停止中やIMAP証明書が無効な間はDAVへログインできない。hash方式の制約はMailserver側に従う。
+- DAV認証は都度MailserverのIMAP（Dovecot）ログインに委ねる。mail側のpassword変更は再生成・再起動なしで反映される（login cacheの期限内は前の結果）。Mailserver停止中はDAVへログインできない。公開FQDNはgatewayを指し同一hostから到達できないことがあるため、loopbackを使う（Dovecotはloopbackでの平文loginを許可し、資格情報はhost外へ出ない。Radicaleは起動時に"INSECURE"警告を出す）。hash方式の制約はMailserver側に従う。
 - `sendOnly = true`のaccountもIMAPログインできるため、DAVへもログインできる（以前のhtpasswd生成では除外していた）。DAVを使わせないaccountは標準`services.radicale.rights`で制限する。
 - `dataDir`はRadicale用のみ。Roundcubeの`/var/lib/roundcube`（des_key等）やPostgreSQLのstateはnative標準moduleの保存先であり、この値へ移動しない。
 - 元のmail hash・collectionは上書きしない。collectionsはRadicale user/groupの0750。旧版が生成した`<dataDir>/secrets/users`は使われず、自動削除もしない。
