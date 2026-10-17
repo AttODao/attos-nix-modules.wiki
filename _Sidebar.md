@@ -1,7 +1,7 @@
 # Module一覧
 
 - [はじめに・共通設定](Home)
-- [導入・適用方法（共通）](getting-started)
+- [新しい環境の作成手順](getting-started)
 
 ## 共通基盤
 

@@ -9,16 +9,9 @@
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
 
-## 導入・適用方法（共通）
+## 新しい環境の作成
 
-[導入・適用方法](getting-started)に、個別moduleによらない共通手順をまとめています。
-既存構成を移行するエージェントは、本体の[利用側dotfilesの移行手順](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/migration.md)を最初に読んでください。
-次の作業は[残作業台帳](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/inventory.md)で管理し、完了した項目は削除します。
-
-- canonical shared inputの固定・更新・lock管理、入口の一度だけのimport。
-- `common.nix` とホスト別ファイルの構成例、ホストnixpkgs・unfree・固定raw-source HMの扱い。
-- ユーザー・両stateVersion・shell・権限、runtime secretとassets、標準NixOS/HM optionによる上書き。
-- 既存ソフト・生成設定の同等性確認後の旧resolver/standalone HM整理。
+[新しい環境の作成手順](getting-started)に、flake・ユーザー・公開サービス配置・秘密・サービス固有の前提・評価をまとめています。
 
 ## バージョンの読み方
 

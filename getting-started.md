@@ -1,112 +1,95 @@
-# 導入・適用方法（共通）
+# 新しい環境の作成手順
 
 共有側は機能設定・依存・Home Manager（HM）の組み込み・package引数を担当し、利用側はhardware・ユーザー・秘密・永続データを所有します。
-既存構成を移行するエージェントは、本体の[利用側dotfilesの移行手順](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/migration.md)を先に読み、現地checkout・全構成・秘密/永続データ・既存guest・remote復旧経路を確認してください。未完了項目は[残作業台帳](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/docs/inventory.md)へ集約し、完了した履歴はGit履歴/PR等へ残します。
 
-## 1. inputと入口
-
-利用側のflakeにcanonical URLを追加します。既存ホストではnixpkgsのURL・pin・overlay・systemを維持してください。
-以下のnixpkgs inputは新規構成用の例で、既存ホストをこのbranchへ更新する指示ではありません。
+## 1. flakeと入口
 
 ```nix
 # flake.nix
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    shared.url = "git+https://forgejo.attodao.cc/AttODao/attos-nix-modules.git?ref=main";
+    shared = {
+      url = "git+https://forgejo.attodao.cc/AttODao/attos-nix-modules.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = { nixpkgs, shared, ... }: {
     nixosConfigurations.node-a = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      modules = [ shared.nixosModules.default ./common.nix ./node-a.nix ];
-    };
-    nixosConfigurations.node-b = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      modules = [ shared.nixosModules.default ./common.nix ./node-b.nix ];
+      modules = [
+        shared.nixosModules.default
+        ./hardware/node-a.nix
+        ./common.nix
+        ./node-a.nix
+      ];
     };
   };
 }
 ```
 
-`common.nix` に共通選択、rootの `node-a.nix` / `node-b.nix` にホスト固有の選択・設定を置き、各ホストから既存のhardware configurationをimportします。
+- 入口は各NixOS構成で一度だけimportします（`nixos.default` は別名）。個別module import・HM module import・standalone HM出力は不要です。
+- URLの `?ref=main` は省略しません。初回に `nix flake lock` し、共有側の更新は `nix flake update shared` だけで行います。
+- 共有flakeのnixpkgsは `packages` / `legacyPackages` 出力専用です。moduleの通常package・`attopkgs`・HMは各ホストの `pkgs` で構築されます（`useGlobalPkgs` / `useUserPackages`）。`follows` はlockのnixpkgs重複を避けるためです。
+- HMは共有flakeが固定したraw source（`acd21c5a3420a9d5fd0ed06299b10828267ef9ba`）を使います。別のHM inputは追加しません。
 
-入口は各NixOS構成で一度だけimportします。`nixos.default` は `nixosModules.default` の別名です。
-個別module import、feature resolver、手動のHM module import、standalone HM出力は必要ありません。
-
-### 固定と更新
-
-```sh
-nix flake lock             # 初回導入。既存lockも差分を確認
-nix flake metadata --no-write-lock-file
-# 後日のshared更新（全inputの一括更新にしない）
-nix flake update shared
-git diff -- flake.nix flake.lock
-```
-
-remoteのHEADに依存しないよう、URLの `?ref=main` は省略しません。
-末尾に `&rev=<40桁のcommit>` を追加する固定方法も使えます。その場合、更新時はURLのrevも変更します。
-共有設定導入とnixpkgs更新を混ぜません。
-
-### nixpkgs / Home Manager / package供給
-
-- 共有flakeのnixpkgs inputは `packages` / `legacyPackages` 出力専用です。moduleの通常package・`attopkgs`・HMはホストの `pkgs` を使い、HMは `useGlobalPkgs = true` / `useUserPackages = true` です。
-- unfreeは利用側の `nixpkgs.config.allowUnfreePredicate` 等で必要なlicenseだけ許可します。全許可は導入の必須条件ではありません。
-- HMは共有flakeの `flake = false` のraw sourceでrevision固定（現在 `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`）。別のHM input/importや `home-manager.inputs.nixpkgs.follows` は追加しません。HM revisionとホストnixpkgsの更新は別の判断です。
-- custom package引数 `attopkgs` は共有側がホストの `pkgs` から構築し、NixOS/HMへ供給します。利用側で同じ供給処理を重ねません。
-
-## 2. 利用側に必要な設定
+## 2. ホスト・ユーザー
 
 ```nix
-# common.nix（ユーザー名・両stateVersionは既存値へ置換）
-{ pkgs, ... }:
+# common.nix
+{ lib, pkgs, ... }:
 {
-  users.users.attodao.isNormalUser = true;
-  users.users.attodao.shell = pkgs.zsh;
-  modules.home-manager.users = [ "attodao" ];
-  modules.zsh.enable = true;
-  modules.foot.enable = true;
-
-  system.stateVersion = "25.11";
-  home-manager.users.attodao = {
-    home.stateVersion = "25.11";
-    programs.foot.settings.main.font = "monospace:size=13";
+  system.stateVersion = "26.05";
+  users.users.alice = {
+    isNormalUser = true;
+    shell = pkgs.zsh;
   };
+  modules.home-manager = {
+    users = [ "alice" ];
+    backupFileExtension = "backup";
+  };
+  home-manager.users.alice.home.stateVersion = "26.05";
+  nixpkgs.config.allowUnfreePredicate =
+    pkg: builtins.elem (lib.getName pkg) [ "claude-code" "context-mode" ];
+  modules.zsh.enable = true;
 }
 ```
 
-- ユーザー作成・home・group/sudo・ログインshell・lingerは利用側に残します。`modules.home-manager.users` の既定は `[]` で、ユーザーを作成せず、重複や未宣言ユーザーを拒否します。
-- HM設定は `home-manager.sharedModules` 経由で全HMユーザーへ適用されます。複数ユーザーでは固定account/device・port競合を確認します。
-- `system.stateVersion` とユーザーごとの `home.stateVersion` は別々に従来値を保持します。HMの共有既定 `mkDefault "26.05"` は既存値を更新する理由ではありません。
-- 機能選択はNixOS側の `modules.<name>.enable`、公開サービスは `modules.public-services.<FQDN>.<service>`（localhost単独利用は対応serviceの `modules.<service>`）に書きます。公開配置の共通契約は[公開サービスAPI](module-public-services)を参照してください。
+- `networking.hostName` は公開サービスの `host` 照合に使うため、各ホストで明示します。
+- ユーザー作成・group/sudo・shell・lingerは利用側で宣言します。`modules.home-manager.users` は宣言済みのユーザーだけを受け付けます。
+- HM設定は全HMユーザーへ適用されます。固定port（Paseo 6767等）や固定account/deviceを使うmoduleは、ユーザーが複数のホストで競合しないようにします。
+- unfreeは使うmoduleが必要とするlicenseだけ許可します（例: Pi・Claude Codeの `context-mode`、`claude-code`）。
 
-### 上書き・assets・秘密
+## 3. 機能と公開サービスの配置
 
-通常の機能選択・consumer共通入力は各moduleの公開 `modules.*` optionを優先します。
-公開APIで表さないユーザー差分は標準 `home-manager.users.<name>`、ホスト差分は標準NixOS optionへ書きます（上書き用escape hatch）。
-自動依存を無条件に強制無効化しません。
+- 一般機能は `modules.<name>.enable`。依存は自動で有効になり、依存先へ通常代入で `false` を書くと競合します。
+- 公開サービスは全ホスト共通の `common.nix` に `modules.public-services."<FQDN>".<service>` として書き、`host` に所有OSの `networking.hostName` を指定します。各ホストは同じ一覧を読み、`host` が一致するOSだけが実体を起動します。
+- 管理外のendpointだけを登録する場合は `deploy = false`（HTTP backendは `backendUrl` 必須）。別ホストのrecordを `false` にはしません。
+- localhostだけで使う場合は対応serviceの `modules.<service>` を使います。詳細は[公開サービスAPI](module-public-services)。
+- 公開OCIサービスはSwarmの `backend-<service>` overlayを使います。managerを1台決め、workerはruntime join tokenファイルを読めるようにします（[Swarm](module-swarm)）。
 
-取得可能なカーソル等のassetsは利用側でURL/hashを固定します。壁紙・ゲーム資産・プロジェクト資産、保存先・mount・ownershipも維持してください。
-package導入だけのアプリは標準 `home.packages` / `environment.systemPackages`、標準program設定や外部moduleも利用側に保持し、不要な共有enableを作りません。
+## 4. 秘密と永続データ
 
-secretsは復号後の `"/run/secrets/..."` のようなruntime絶対パス文字列を参照します。
-秘密の取得・復号、owner/group/modeと実行ユーザーの読取権限、serviceの起動順・rotation時の再起動は利用側の責務です。
-復号unitへの依存はそのunitが実際に存在する場合だけ指定します。SOPSの既定はactivation scriptで、`sops-install-secrets.service` は `sops.useSystemdActivation = true` のときだけ作られます。
+- 秘密は復号後のruntime絶対パス文字列（例: `"/run/secrets/..."`）で渡します。復号・owner/mode・読取権限・rotation時の再起動は利用側で用意します。
+- SOPSの既定はactivation時の復号です。`sops-install-secrets.service` は `sops.useSystemdActivation = true` のときだけ存在するため、それ以外で依存unitに指定しません。
+- `ConditionPathExists` / `LoadCredential` を使うunitは、ファイルが揃うまでskipされるだけで復号はしません。Hermes・Paseo・code-server等は初回に手動でruntime fileを置きます。
+- Pi・Claude Code・Paseoの認証と履歴、各サービスの `dataDir` は利用側でbackupします。Incusの `stateDir` はstamp用で、guest・storageのbackupではありません。
 
-## 3. 移行の順序
+## 5. サービス固有の前提
 
-1. ホストごとに既存アプリ、package供給元、stateVersion、生成設定、起動経路を記録します。
-2. sharedを固定し、共通選択とホスト差分を分離します。旧featureの暗黙依存が共有側と同じとは限りません。必要なソフトはenableまたは標準 `home.packages` / `environment.systemPackages` で保持します。
-3. 全HMユーザーの設定・package・activationとNixOS全体を比較・評価し、同等性を確認します。評価式が変わることと、利用可能なソフトを失うことは区別します。
-4. 全参照の置換と同等性確認の後に、旧resolver・featureMatrix・wrapper・重複HM import・不要なstandalone HM経路を削除します。未移行のホスト固有設定を先に消しません。
+- Groupwareは同じホストのMailserverを有効にします。受信accountにはruntime bcryptの `hashedPasswordFile` が必要です。
+- MailserverのRspamdは `127.0.0.1:53` の `kresd@1.service` を前提にします。`modules.dns` はdnsmasqでkresdを作らないため、Knot Resolverを別に用意するか、Rspamdのresolverを合わせます。
+- Incusの `launchConfig` とimageはstoreへ入るため秘密を含めません。preseedは指定poolが既にあると全体をskipし、guestのOS更新は `vm-rebuild` で行います（[Incus](module-incus)）。
+- Paseoは毎起動 `~/paseo/config.json` を置換し、env fileとlingerは利用側で用意します。
+- SSH clientの生成configはactivationで置換されます。追加設定は標準HMへ書きます。
 
-## 4. 評価
-
-利用側ルートで実行します。`HOST` / `USER` は対象へ置換し、移行対象の各ホスト・全HMユーザーを確認します。
+## 6. 評価
 
 ```sh
+nix flake check --no-build --no-write-lock-file .
 nix eval --no-write-lock-file --raw '.#nixosConfigurations.HOST.config.system.build.toplevel.drvPath'
 nix eval --no-write-lock-file --raw '.#nixosConfigurations.HOST.config.home-manager.users.USER.home.activationPackage.drvPath'
 ```
 
-共有repoにテストはありません。共有repoのルートでは `nix flake check --no-build 'path:.'` を実行し、未commitの共有repoは利用側で `--override-input shared "path:$(realpath ../attos-nix-modules)"` を付けて上記を評価します。
+未commitの共有repoを使う場合は `--override-input shared "path:$(realpath ../attos-nix-modules)"` を付けます。共有repoにテストはありません。
