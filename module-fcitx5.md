@@ -2,17 +2,11 @@
 
 Wayland向けFcitx5とSKK日本語入力を全Home Manager（HM）ユーザーに設定します。
 
-**Scope:** HM。独自moduleの自動依存なし。[Discord](module-discord)・[Hyprland](module-hyprland)から自動有効化されます。導入基盤は[共通設定](Home)を参照してください。
+**Scope:** HM。独自moduleの自動依存なし。[Discord](module-discord)・[Hyprland](module-hyprland)から自動有効化されます。
 
 ## Packageとバージョン
 
 Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`pkgs.qt6Packages.fcitx5-with-addons`）をaddons付きで構成します。追加は`pkgs.fcitx5-gtk`、`pkgs.fcitx5-skk`、`pkgs.qt6Packages.fcitx5-configtool`。activationには`pkgs.coreutils`を使います。
-
-すべて利用ホストのnixpkgsに依存。利用ホストのflakeで`HOST`・`USER`を置換して確認できます。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.i18n.inputMethod.package.version'
-```
 
 ## 設定項目
 
@@ -31,8 +25,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ## 設定例
 
-[共通設定](Home)に従い共有moduleをimport済みのNixOS設定です。
-
 ```nix
 {
   users.users.alice.isNormalUser = true;
@@ -45,14 +37,14 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 }
 ```
 
-レイアウトを変更する場合は各IM項目の`Layout`も実際のキーボードに合わせて調整してください。`systemctl --user status fcitx5-daemon.service`でdaemonを確認します。
+レイアウトを変更する場合は各IM項目の`Layout`も実際のキーボードに合わせて調整してください。
 
 ## 設定の注意
 
 - Fcitx5が設定を保存できるよう、HMのstoreへのsymlinkを無効化し、activationの`linkGeneration`後に`config`・`profile`を実ファイルとしてコピーします。directoryは0700、ファイルは0600です。
 - GUIでの変更はその場では保存できますが、次回activationで宣言した`config`・`profile`に置換されます。保持したい設定はNixへ移してください。SKK辞書などをこのコピー処理で生成・管理するわけではありません。
 - `autostart/org.fcitx.Fcitx5.desktop`を`Hidden=true`で隠し、systemdに起動を一本化しています。別の自動起動を重ねないでください。
-- NixOS側の別入力method設定ではなくHM設定です。Wayland frontendやアプリごとの入力挙動は実機確認が必要です。
+- NixOS側の別入力method設定ではなくHM設定です。
 
 ## 実装
 

@@ -2,18 +2,12 @@
 
 consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します。scope: NixOS。共通DNS同期scriptを使用します。
 
-[共通設定と対象範囲](Home)を参照してください。
-
 ## Packageとバージョン
 
 | package | バージョン |
 | --- | --- |
 | Python 3 | 利用ホストのnixpkgsに依存 |
 | `sync-dns.py` | このrepoのscript。独立したrelease versionなし |
-
-```sh
-nix eval --no-write-lock-file --raw --expr '(import /path/to/nixpkgs {}).python3.version'
-```
 
 ## 設定項目
 
@@ -30,8 +24,6 @@ timerは標準 `systemd.timers.cloudflare-ddns.timerConfig` で調整可。共�
 
 ## 設定例
 
-[共通設定](Home)のimport後、NixOS側へ追加します。
-
 ```nix
 {
   modules.cloudflare-ddns = {
@@ -46,7 +38,6 @@ timerは標準 `systemd.timers.cloudflare-ddns.timerConfig` で調整可。共�
 
 ## 設定の注意
 
-- envの内容はsecret管理で配置します。必要なzoneだけに権限を限定したAPI tokenを使用してください。
 - IPv4 A record用です。AAAA/MX/SPF/DKIM/DMARC/逆引きは管理しません。
 - 生成設定は `/etc/cloudflare/ddns.json`、oneshot serviceはDynamicUserで実行します。
 - A/CNAMEのtype変換はCloudflare batch transactionを使い、失敗前に既存recordを削除しません。DNSの外部伝播自体はatomicではありません。

@@ -2,7 +2,7 @@
 
 Thunderbird ESRを日本語language packと共有メールprofile付きで全Home Manager（HM）ユーザーへ導入します。scopeはNixOS + HM。NixOSのEvolution Data ServerとGNOME Keyringを自動有効化します。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。**固定メールアカウントも全HMユーザーへ適用される**ため、移行時に必ず確認してください。
+**固定メールアカウントも全HMユーザーへ適用される**ため、移行時に必ず確認してください。
 
 ## Packageとバージョン
 
@@ -11,12 +11,6 @@ Thunderbird ESRを日本語language packと共有メールprofile付きで全Hom
 | `pkgs.thunderbird-esr` / 日本語language pack | 利用ホストのnixpkgsに依存 |
 | Minimize on Startup拡張 | **1.1**、固定XPI URLとhash `sha256-Q6YeL6JSFQDy3Vt8WbIIoEI6paJ1uzgejVskwaujQb0=` |
 | Evolution Data Server / GNOME Keyring | 利用ホストのnixpkgsに依存 |
-
-OCI imageはありません。ホストの実ESR versionは利用側flakeで確認します（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.thunderbird-esr.version'
-```
 
 ## 設定項目
 
@@ -39,7 +33,7 @@ HM `accounts.email.accounts`の固定定義:
 | `attodao` | primary。address/userName `attodao@attodao.cc`、realName `AttODao`。IMAP `mail.attodao.cc:993` TLS・plain認証、SMTP `mail.attodao.cc:587` STARTTLS・plain認証 |
 | `gmail` | address `atsuatat@gmail.com`、realName `AttODao`、flavor `gmail.com` |
 
-両accountで`thunderbird.enable=true`。password・OAuth tokenは定義しません。共有値は通常優先度なので、同じscalarの変更には`lib.mkForce`が必要です。
+両accountで`thunderbird.enable=true`。password・OAuth tokenは定義しません。
 
 ## 設定例
 
@@ -83,15 +77,12 @@ home-manager.users.alice = {
 };
 ```
 
-後者は`{ lib, ... }:`を受け取るホストmoduleへ追加します。認証は起動後に安全に設定し、秘密をNix式/storeへ取り込まないでください。
-
 ## 設定の注意
 
 - moduleは汎用の空メールclientではなく、AttODaoの2 accountを含む共有設定です。複数ユーザーへの配布・既存profileとの衝突に注意してください。
-- EDS / Keyring enableだけでログイン時のkeyring unlockや全desktop統合を保証しません。PAM・セッション・credentialの運用は利用側で確認します。
+- EDS / Keyring enableだけでログイン時のkeyring unlockや全desktop統合を保証しません。
 - 拡張はMinimize on Startupですが、自動起動service自体は作りません。desktop起動を希望する場合は利用側で設定します。
-- profile・メール・既存password DBを事前にバックアップします。認証・メール履歴をこのmoduleで宣言的に上書きする設計ではありません。
-- 依存するGNOME serviceへの通常の`false`は競合します。共有scalarを変更する場合は動作条件を確認して標準optionへ上書きします。
+- 認証・メール履歴をこのmoduleで宣言的に上書きする設計ではありません。
 
 ## 実装
 

@@ -1,10 +1,8 @@
 # paseo
 
-単独利用は既存 `modules.paseo.enable = true`。`hostname`はlocalhostが既定で、公開recordやDNS/gateway登録は不要です。HM・runtime environmentFileの要件は従来どおりです。
+単独利用は既存 `modules.paseo.enable = true`。`hostname`はlocalhostが既定で、公開recordやDNS/gateway登録は不要です。
 
 Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerとして有効化します。scopeはHM。依存する[pi](module-pi)を自動有効化します。公開登録は[公開サービス](module-public-services)のnamespaceへ置き、既存`modules.paseo` APIとの互換bridgeを保持しています。
-
-[共通設定](Home)の共有flake import・HM設定が前提です。
 
 ## Packageとバージョン
 
@@ -12,13 +10,6 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 | --- | --- |
 | `paseo` wrapper | `npx --yes --prefer-online @getpaseo/cli@latest`を実行。**`latest`は未固定**、実行時npm取得 |
 | Pi / context-mode | [pi](module-pi)経由で**1.0.2 / 1.0.169** |
-| Node.js、Bash、Git、OpenSSH、ripgrep等 | 利用ホストのnixpkgsに依存 |
-
-OCI imageは使いません。Node.jsの実versionは利用側flakeで確認できます（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.nodejs.version'
-```
 
 ## 設定項目
 
@@ -50,7 +41,7 @@ pathは引用符付き文字列で指定します。store内・colon・改行・
 
 ## 設定例
 
-共有flakeをimportしたホストにHMユーザー1名とruntime envを用意します。Piのcontext-modeに対するunfree許可も必要です。
+HMユーザー1名とruntime envを用意します。Piのcontext-modeに対するunfree許可も必要です。
 
 ```nix
 { lib, ... }:
@@ -70,7 +61,7 @@ pathは引用符付き文字列で指定します。store内・colon・改行・
 }
 ```
 
-`/run/secrets/paseo.env`は利用側で復号・配置し、`dev`が読める権限にします。secretの内容はNixに書きません。legacyのみ使うなら公開登録の代わりに次を指定します。
+`/run/secrets/paseo.env`は利用側で復号・配置し、`dev`が読める権限にします。legacyのみ使うなら公開登録の代わりに次を指定します。
 
 ```nix
 modules.paseo = {
@@ -80,7 +71,7 @@ modules.paseo = {
 };
 ```
 
-共有moduleで管理しないendpointの登録だけなら`enable=true; host="<所有OS>"; deploy=false;`とします。local HMユーザー・env・Piはその登録には不要です。共有管理する別OS/guestは同じregistryを読み、`deploy`を既定trueのままにします。非所有OSではhost不一致によりlocal daemonは作られません。DNS/CNAMEを実際に運用する場合は[公開サービス](module-public-services)のinfrastructure設定を別途用意します。
+共有moduleで管理しないendpointの登録だけなら`enable=true; host="<所有OS>"; deploy=false;`とします。local HMユーザー・env・Piはその登録には不要です。共有管理する別OS/guestは同じregistryを読み、`deploy`を既定trueのままにします。非所有OSではhost不一致によりlocal daemonは作られません。
 
 ## 設定の注意
 
@@ -88,7 +79,7 @@ modules.paseo = {
 - `relay.enabled=true`、Piを常に有効化し、[claude-code](module-claude-code)有効時だけClaude Code providerも有効化します（daemon PATHのHM profileにある`claude`を使用し、認証は各ユーザーの`~/.claude`）。MCP/injection・dictation・voiceMode・webUiと他agent providerは無効です。hostname指定だけでHTTP UIが公開されるわけではありません。
 - envがないと`ConditionPathExists`により起動しません。unitは`default.target`で起動し`Restart=on-failure`、5秒後再試行、起動timeoutは5分です。
 - 起動前に`~/paseo`を0700で作成し、**`config.json`を0600で置き換えます**。手編集のconfigは維持されません。npm cacheは`~/paseo/npm-cache`、`UMask=0077`。
-- 初回・更新時のnpm通信とfloating版の変更を考慮してください。認証・履歴・可変データを宣言的管理しません。ログアウト後の常駐に必要なlinger、secret producerの順序・再起動は利用側の責務です。
+- 認証・履歴・可変データを宣言的管理しません。ログアウト後の常駐に必要なlingerは利用側の責務です。
 - `modules.pi.enable=false`を通常代入すると依存と競合します。
 
 ## 実装

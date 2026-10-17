@@ -2,8 +2,6 @@
 
 Claude Codeを標準HMの`programs.claude-code`で導入し、[pi](module-pi)と同じcatalogのうちClaude Codeで動くskillsとcontext-mode MCP serverを全Home Manager（HM）ユーザーへ適用します。scopeはHMです。別moduleの自動依存はありません。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。
-
 ## Packageとバージョン
 
 | Package・取得物 | 固定version / revision |
@@ -66,7 +64,6 @@ Pi catalogから次は除外します:
 - [paseo](module-paseo)も有効なホストでは、Paseoの`claude` providerを自動で有効にします。
 - Ponytailはskillのみを導入し、upstream Claude plugin（mode自動有効化hooks）は含めません。
 - skillとMCPのswitchは独立です。`contextMode.enable = false`でもctx系skillを有効にできますが、MCP toolは使えなくなります。
-- 有効な設定は、`home-manager.users`へ直接追加したユーザーにも適用されます。
 
 ## 実装
 

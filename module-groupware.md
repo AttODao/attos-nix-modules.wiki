@@ -2,21 +2,13 @@
 
 単独利用は `modules.groupware.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 80）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、メールaccountのruntime bcrypt hashからRadicale認証を生成する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。共有importは[共通設定](Home)、hostnameの規則は[公開サービス](module-public-services)を参照。
+Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、メールaccountのruntime bcrypt hashからRadicale認証を生成する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。hostnameの規則は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン
 
 - `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHP・認証生成用Pythonもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。
 - **利用ホストのnixpkgsに依存**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: Roundcube `1.7.4`、CardDAV plugin `5.1.3`、Radicale `3.8.0`、nginx `1.30.5`、PHP `8.4.26`、Python `3.14.7`。利用先の値や標準override後の値とは区別する。
-- 依存Mailserverのupstream module revisionは[Mailserver](module-mailserver)を参照。メールdaemonのversionも利用ホスト側に依存する。
-
-```sh
-nix-instantiate --eval --strict --json --expr '
-  let p = import <nixpkgs> {}; in
-  { roundcube = p.roundcube.version;
-    carddav = p.roundcubePlugins.carddav.version;
-    radicale = p.radicale.version; nginx = p.nginx.version; }'
-```
+- 依存Mailserverのupstream module revisionは[Mailserver](module-mailserver)を参照。
 
 ## 設定項目
 
@@ -38,14 +30,14 @@ runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・sto
 
 - `services.roundcube.{hostName,package,plugins,extraConfig}`: 共有既定は登録FQDN、CardDAV設定入りpackage、`[ "carddav" ]`。IMAP `ssl://<FQDN>:993`、SMTP `tls://<FQDN>:587`、ログイン名/パスワードを利用。
 - `services.roundcube.database.{host,username,dbname,passwordFile}`: 標準既定の`host = "localhost"`ではPostgreSQLを自動有効化し、peer認証で接続する。remote DBではdatabase/user/権限を利用側で用意し、`.pgpass`形式のruntime `passwordFile`文字列を渡す（inline `password`は使わない）。`services.postgresql`と`services.phpfpm.pools.roundcube`も標準調整先。
-- `services.nginx.virtualHosts."<FQDN>"`: RoundcubeのvhostにDAV locationを追加する。`forceSSL` / `enableACME`は共有の強めの既定値false（優先度900）。通常代入で変更可能。nginxのlisten address・portとfirewallは利用側。
+- `services.nginx.virtualHosts."<FQDN>"`: RoundcubeのvhostにDAV locationを追加する。`forceSSL` / `enableACME`は共有の強めの既定値false（優先度900）。通常代入で変更可能。
 - `services.radicale.{user,group,settings,rights}`: 認証はhtpasswd/bcrypt、`<dataDir>/secrets/users`、collection保存先は`<dataDir>/collections`。共有rightsは認証ユーザーにroot一覧参照、自分のprincipalのRW、配下collectionのrwを付与。listener等はnative標準optionで調整する。
 - `mailserver.accounts`: 受信account（`sendOnly = false`）すべてにruntimeの`hashedPasswordFile`が必要。メール側の入力は[Mailserver](module-mailserver)の公開namespaceに置く。
 - `systemd.services.{radicale-users,radicale}`: secret producerとの起動順・rotation時の再実行/再起動を利用側で調整する。
 
 ## 設定例
 
-[共通設定](Home)をimport済みのNixOSホストに追加するnative HTTPS構成例。Groupwareが同じnamespaceのmailserverを有効化し、`host`を既定として継承するため、そのlocal必須入力もすべて渡す。Traefikは使わず、native nginxの証明書設定を明示する。
+native HTTPS構成例。Groupwareが同じnamespaceのmailserverを有効化し、`host`を既定として継承するため、そのlocal必須入力もすべて渡す。Traefikは使わず、native nginxの証明書設定を明示する。
 
 ```nix
 { ... }:
@@ -87,8 +79,6 @@ runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・sto
 }
 ```
 
-secret管理でbcrypt hash、DKIM private key、Cloudflare tokenをruntimeに配置し、起動前の供給と読取権限を用意する。bcrypt hashの内容やtokenをNix式に書かない。DNS/MXや送信環境、hardware・NixOS stateVersion等は利用側。
-
 local Groupwareの依存先は同じFQDN・同じ所有OSのmailserverに限る。別namespaceや別ホストを選択する独自optionはない。メール証明書は標準`mailserver.x509.useACMEHost`で選び、既定はこのFQDN（[Mailserver](module-mailserver)参照）。
 
 共有moduleで管理しないHTTP endpointをTraefik gatewayに登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)設定は別途必要）。共有管理するGroupware OSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。非所有OSではhost不一致で実体が作られない:
@@ -110,11 +100,11 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 - 同じregistryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`はlocalの保存先・secretを要求しない。
 - 同一hostname mailserverへの自動enableは`groupware.enable && groupware.deploy`時の通常優先度の代入。`host`は`mkDefault`で継承するが、明示overrideして別OSへ分離したlocal Groupwareは拒否する。利用側の`mailserver.enable = false`等と競合する。mailserverの保存先・account・ACME等が不要になるわけではない。
 - Radicale auth生成は全入力を検査してからatomic交換する。対応hashは`$2a$` / `$2b$` / `$2y$`のbcrypt（cost 04–31）、末尾改行は任意。account名のcolon・改行・NULは不可。plain password fileのみや他方式のhashでは受信accountのDAV認証は構成できない。
-- `dataDir`はRadicale用のみ。Roundcubeの`/var/lib/roundcube`（des_key等）やPostgreSQLのstateはnative標準moduleの保存先であり、この値へ移動しない。バックアップ・移行時はメール/Radicale/DB/Roundcubeのstateをそれぞれ確認する。
-- 元のmail hash・collectionは上書きしない。生成authは`<dataDir>/secrets/users`（root所有、Radicale group、0640）。secret directoryは0750、collectionsはRadicale user/groupの0750。既存データのownership・mountは利用側で確認する。
+- `dataDir`はRadicale用のみ。Roundcubeの`/var/lib/roundcube`（des_key等）やPostgreSQLのstateはnative標準moduleの保存先であり、この値へ移動しない。
+- 元のmail hash・collectionは上書きしない。生成authは`<dataDir>/secrets/users`（root所有、Radicale group、0640）。secret directoryは0750、collectionsはRadicale user/groupの0750。
 - `radicale-users.service`が`radicale.service`より先に認証を生成する。同一pathのsecret rotationだけでは再実行を保証しない。secret管理のrestartUnitsやunit順序を設定する。
 - nginxは`/.well-known/carddav`・`/.well-known/caldav`を`/radicale/`へredirectし、`/radicale/`を`http://127.0.0.1:5232/`へproxyする。Roundcube CardDAV discoveryは`https://<FQDN>/`。HTTPS終端とRadicale listenerを独自変更する場合は両方を合わせる。
-- remote登録はlocal mailserver・Roundcube・Radicaleを作らない。`private`はnative listenerを自動遮断しない。TLS・backend firewall・account rotation・既存stateでの起動は実環境で検証する。
+- remote登録はlocal mailserver・Roundcube・Radicaleを作らない。`private`はnative listenerを自動遮断しない。
 
 ## 実装
 

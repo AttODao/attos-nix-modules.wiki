@@ -7,7 +7,6 @@
 | 対象 | バージョン・供給元 |
 | --- | --- |
 | Home Manager | source revision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba` 固定、raw source input |
-| HMで使う通常package | 利用ホストのnixpkgsに依存 |
 | custom package set | `flake.nix` の `nixosModules.default` が `packages/default.nix`（by-name自動登録）を利用ホストの `pkgs` で構築し、`attopkgs` として渡す。詳細は各機能ページ |
 
 `home.stateVersion = "26.05"` は互換性の既定値で、HMのpackage versionではありません。
@@ -18,14 +17,12 @@
 | --- | --- | --- |
 | `modules.home-manager.users` | 非空文字列のlist、`[]` | HM管理対象の既存NixOSユーザー。重複不可 |
 | `modules.home-manager.backupFileExtension` | null または非空文字列、`null` | 既存ファイルbackup suffix。標準 `home-manager.backupFileExtension` へmkDefaultで転送。nullはbackup無効 |
-| `home-manager.users.<name>` | 標準HM user設定 | ユーザーごとの調整。直接宣言したユーザーにも共通設定が適用される |
+| `home-manager.users.<name>` | 標準HM user設定 | ユーザーごとの調整 |
 | `home-manager.users.<name>.home.stateVersion` | 標準文字列、共有既定 `mkDefault "26.05"` | 既存ホストは移行前の値を保持 |
 
 独自enableはありません。常時HMを組み込みます。`useGlobalPkgs` / `useUserPackages` はtrue、`attopkgs` は`nixosModules.default`がNixOSへ、このmoduleがHMへ自動供給します。
 
 ## 設定例
-
-[共通設定](Home)のflake importに加えて、NixOS側へ書きます。
 
 ```nix
 {
@@ -44,11 +41,10 @@
 
 ## 設定の注意
 
-- 一般ユーザーは利用側で作成します。root以外は `isNormalUser` / `isSystemUser` を明示する必要があります。ホームとユーザー名はNixOS定義から導出します。
+- 一般ユーザーは利用側で作成します。ホームとユーザー名はNixOS定義から導出します。
 - HM機能にはNixOS側のenableを使い、HM側に別enableやstandalone exportはありません。
 - 全ユーザーへ同じ設定が配布されるため、Thunderbirdの固定account、Solaarのdevice、Paseoの固定portなどを確認してください。credentialは配布しません。
-- backup suffixは標準HMで上書き可能です。既存backupとの衝突・データ保護はconsumerで確認します。backup設定は可変データの全面バックアップやrollbackの代わりではありません。
-- HM revision変更とstateVersion変更は別作業です。ホストのlock更新・rebuildもWiki公開では実行されません。
+- HM revision変更とstateVersion変更は別作業です。
 
 ## 実装
 

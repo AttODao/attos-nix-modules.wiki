@@ -25,8 +25,6 @@ cache優先でありネットワーク禁止ではありません。codex-acpの
 
 ## 設定例
 
-[共通設定](Home)の共有入口をimportした構成で使います。
-
 ```nix
 modules.zed = {
   enable = true;
@@ -38,8 +36,8 @@ modules.zed = {
 };
 ```
 
-標準HM `programs.zed-editor` のpackage・mutableUserSettings等は既存の上書き方法を維持します。userSettingsはHM標準のmutable mergeに渡し、独自activationは作りません。秘密・token・履歴はuserSettingsやstore内fileに含めないでください。無効時はeditor設定・npmrcを作りません。`"default"` は既存npmrcの手動削除やruntime変更を行う意味ではありません。
+標準HM `programs.zed-editor` のpackage・mutableUserSettings等は既存の上書き方法を維持します。userSettingsはHM標準のmutable mergeに渡し、独自activationは作りません。無効時はeditor設定・npmrcを作りません。`"default"` は既存npmrcの手動削除やruntime変更を行う意味ではありません。
 
 ## 実装
 
-`modules/zed/default.nix` が公開optionとHM接続、`home.nix` がeditor設定とnpm policyを実装します。評価成功はbuildや実機でのZed起動・agent download・認証成功を保証しません。
+`modules/zed/default.nix` が公開optionとHM接続、`home.nix` がeditor設定とnpm policyを実装します。

@@ -2,17 +2,11 @@
 
 WaylandターミナルFootとFoot serverを全Home Manager（HM）ユーザーに設定します。
 
-**Scope:** HM。自動依存は[Fonts](module-fonts)（NixOS + HM）。[Hyprland](module-hyprland)からも有効化されます。導入基盤は[共通設定](Home)を参照してください。
+**Scope:** HM。自動依存は[Fonts](module-fonts)（NixOS + HM）。[Hyprland](module-hyprland)からも有効化されます。
 
 ## Packageとバージョン
 
-HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。利用ホストのnixpkgsに依存。Fontsの3 packageもホスト依存です。
-
-利用ホストのflakeで`HOST`・`USER`を置換します。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.programs.foot.package.version'
-```
+HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。
 
 ## 設定項目
 
@@ -29,8 +23,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - 標準HMが`foot/foot.ini`と`systemd.user.services.foot`（`foot --server`）を構成。
 
 ## 設定例
-
-共有moduleを[共通設定](Home)に従いimport済みのNixOS設定です。
 
 ```nix
 {
@@ -51,10 +43,8 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ## 設定の注意
 
-- font・alphaは通常代入で変更できます。enableやserver enableは通常優先度で共有設定されるため、無効化には優先度の調整が必要です。
+- enableやserver enableは通常優先度で共有設定されるため、無効化には優先度の調整が必要です。
 - `modules.fonts.enable = false;`という通常代入は依存と競合します。
-- Waylandセッションが必要です。serverが起動しない場合は`systemctl --user status foot.service`とセッション環境を確認してください。
-- ログインシェル・ユーザー作成・stateVersionは利用側の責任です。Footはシェル設定を自動変更しません。
 
 ## 実装
 

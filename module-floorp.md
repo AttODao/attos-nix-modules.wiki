@@ -2,18 +2,12 @@
 
 Floorpブラウザーへ検索・Sync・拡張機能の共通policyを配布します。
 
-**Scope:** Home Manager（HM）。独自moduleの自動依存なし。共有flakeとHMの準備は[共通設定](Home)を参照してください。
+**Scope:** Home Manager（HM）。独自moduleの自動依存なし。
 
 ## Packageとバージョン
 
-- ブラウザーは`pkgs.floorp-bin`。利用ホストのnixpkgsに依存。HMはpolicyを組み込んだ`programs.floorp.finalPackage`を導入します。
+- ブラウザーは`pkgs.floorp-bin`。HMはpolicyを組み込んだ`programs.floorp.finalPackage`を導入します。
 - Ghostery、Bitwarden、youtube-addon、adblock-for-youtube、youtube-nonstop、Open-Deck、ttv-ab-twitch-ad-blockerはMozilla Add-onsの`downloads/latest/.../latest.xpi`から強制インストール。拡張のバージョン・hashは**未固定**です。
-
-利用ホストのflakeで`HOST`・`USER`を置換します。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.programs.floorp.package.version'
-```
 
 ## 設定項目
 
@@ -31,8 +25,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - 上記7拡張を`installation_mode = "force_installed"`に設定。
 
 ## 設定例
-
-共有moduleを[共通設定](Home)の手順でimportしたNixOS設定です。Bitwarden接続先の個別変更例も含みます。
 
 ```nix
 { lib, ... }:
@@ -53,7 +45,7 @@ Vaultwardenサーバーの構築は別機能です。必要なら[公開サー�
 
 ## 設定の注意
 
-- 固定Bitwarden接続先と拡張の強制導入は全HMユーザーに適用されます。自分の環境に合うか確認してください。サーバー・アカウント・秘密は作成しません。
+- 固定Bitwarden接続先と拡張の強制導入は全HMユーザーに適用されます。サーバー・アカウント・秘密は作成しません。
 - `latest.xpi`の内容は更新され、オフライン時の導入や将来の拡張互換性は保証しません。
 - 共有policyは通常優先度なので同じ値の変更は`lib.mkForce`等が必要です。policyを変更するNix優先度と、ブラウザー内の`Status = "default"`は別の概念です。
 - プロファイル、履歴、ログイン情報を共有moduleが宣言的に初期化することはありません。内蔵保存を無効にしても既存データの削除を保証しません。

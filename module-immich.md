@@ -4,7 +4,7 @@
 
 写真・動画管理のImmichを、server・machine-learning・PostgreSQL・Valkeyの4つのDockerコンテナーで動かすNixOS専用moduleです。既存の保存レイアウトを維持し、利用側から公開名・保存先・runtime envを受け取ります。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
-共有importは[共通設定](Home)、公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
+公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
@@ -16,12 +16,6 @@
 | `immich-machine-learning` | `ghcr.io/immich-app/immich-machine-learning:v3.2.4@sha256:e16c2f166a8174901959fdf85e2e4c7bd1ebc4b37e0b6655de97c41408a260c4` | v3.2.4、digest固定 |
 | `immich-database` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23` | PostgreSQL 14 / VectorChord 0.4.3 / pgvectors 0.2.0のtag、digest固定 |
 | `immich-redis` | `docker.io/valkey/valkey:9.1.2@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd` | Valkey 9.1.2、digest固定（unit名はredisを維持） |
-
-network scriptで使う`pkgs.docker`等は、利用ホストのnixpkgsに依存。ホストのversionは次のように評価できます。package versionの評価のみで、OCI起動の検証ではありません。
-
-```sh
-nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
-```
 
 ## 設定項目
 
@@ -49,7 +43,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 
 ## 設定例
 
-[共通設定](Home)の入口をimport済みとします。[Swarm](module-swarm)のrole・役割別入力が前提で、managerの必須入力を含めた例です。IPとnetworkはホスト・既存clusterに合わせます。
+[Swarm](module-swarm)のrole・役割別入力が前提で、managerの必須入力を含めた例です。
 
 ```nix
 { ... }:
@@ -71,7 +65,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 }
 ```
 
-runtime envは利用側で配置し、使用imageが要求するDB名・ユーザー・password・接続先等を整合させます。moduleはenvの内容を生成・検査しません。DBのnetwork aliasは`database`、Valkeyのaliasは`redis`です。認証情報をNix式やstoreへ埋め込まないでください。secret producerの起動順序も利用側の責務です。
+runtime envは利用側で配置し、使用imageが要求するDB名・ユーザー・password・接続先等を整合させます。moduleはenvの内容を生成・検査しません。DBのnetwork aliasは`database`、Valkeyのaliasは`redis`です。
 
 Web公開には別途[Traefik](module-traefik)・DNS・証明書が必要です。[公開サービス](module-public-services)の設定を併用します。このmoduleだけではgatewayを有効化せず、ホストへ2283を直接publishする設定もありません。
 
@@ -87,13 +81,13 @@ modules.public-services."photos.example.org".immich = {
 
 ## 設定の注意
 
-- pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。存在・権限・復号・rotation後のコンテナー再起動は利用側で管理します。
+- pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。
 - FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
 - Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。
-- mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。既定directoryはroot:rootで、redisは0700、その他は0755。既存DB・libraryのownershipを確認し、移行前のバックアップとversion間のDB migrationを別途計画してください。
+- mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。既定directoryはroot:rootで、redisは0700、その他は0755。
 - server・DB・machine-learningは同じ`environmentFile`を参照します。Valkeyは参照しません。DBには`--shm-size=128mb`を設定します。serverの`dependsOn`はDBとValkeyであり、machine-learningへの依存やアプリケーションのhealth/readiness保証ではありません。
 - 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。serverのみ`traefik` overlayにも接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。
-- `RequiresMountsFor`は保存rootを含みますが、Immich unitではenvファイルのsecret生成完了を保証しません。secret管理側の依存・restart連携を別途設定してください。
+- `RequiresMountsFor`は保存rootを含みますが、Immich unitではenvファイルのsecret生成完了を保証しません。
 - GPU・hardware acceleration・unfree許可・追加library mountは利用側で管理します。Docker/Swarm依存の通常優先度`true`と通常優先度`false`は競合します。HMユーザーは不要です。
 
 ## 実装
@@ -101,5 +95,3 @@ modules.public-services."photos.example.org".immich = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/default.nix): 公開option・singleton検査・Docker/Swarm依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/nixos.nix): tmpfiles・network unit・4つのOCI定義。
 - [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/ensure-network.sh): 既存・作成・競合・失敗・prune後の再検査を扱うnetwork作成script。
-
-評価成功は、imageのbuild・実データ起動・写真処理・実機動作の保証ではありません。consumer移行・rebuild・適用は別作業です。

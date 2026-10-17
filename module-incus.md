@@ -1,10 +1,10 @@
 # incus
 
-宣言済みimageから不足するKVM VMだけを作成します。scope: NixOS。native Incus / nftablesを使い、別のhost/guest台帳は持ちません。[共通設定と対象範囲](Home)も参照してください。
+宣言済みimageから不足するKVM VMだけを作成します。scope: NixOS。native Incus / nftablesを使い、別のhost/guest台帳は持ちません。
 
 ## Package
 
-Incus server/client、QEMU、Pythonはconsumerのnixpkgsに依存します。既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをprovisioning・credential配送・CLIに使います。guestのversionはconsumerのmetadata/qcow2から決まり、自動更新しません。
+既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをprovisioning・credential配送・CLIに使います。guestのversionはconsumerのmetadata/qcow2から決まり、自動更新しません。
 
 ## 設定項目
 
@@ -50,7 +50,7 @@ consumerはnative `virtualisation/incus-virtual-machine.nix` によるimageを�
 - image aliasは `server-dotfiles-<name>`。source pathとalias fingerprint/typeをstampし、partial import後のretryは既存fingerprintを再利用します。同一pathのmutable file内容変更はcache検出対象外なのでimmutable image pathを使用してください。
 - `managedDeviceNames`だけは供給された非type propertyをupsertします。type・省略property・削除したdevice名は変更しません。実機device更新は影響を確認して明示的に行います。
 - `incus-vm-credentials-<name>.service` はagentが利用可能になるまで再試行し、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
-- rotation時はconsumerがhostのcredential供給を更新し、配送unitを明示的に再起動します。hostのAge identityやsecret内容をimage/Nix式/store/logへ入れません。
+- rotation時はconsumerがhostのcredential供給を更新し、配送unitを明示的に再起動します。
 - pool/VG/diskのreset・VM停止/再作成は通常activationにも下記CLIにも含めません。破壊的移行はconsumerが別途許可・手順を用意します。
 
 ## 人が供給する初期認証
@@ -84,13 +84,11 @@ vm-rebuild build worker --override-input MODULE path:/path/to/checkout
 - buildは呼出userで実行し、lockを更新しません。`build/dry-build`はguestへimport/適用しません。適用にはlocal Incus管理権限が必要で、root SSH・host trusted-users等は変更しません。
 - 宣言済みRunning KVM VMとagentを検査し、選択flakeもVM/agent設定を要求します。未知名、Stopped、container、host用flakeは拒否。guest execはNixOSのPATHを明示します。
 - missing closureだけrootへstream importし、guest標準 `nixos-rebuild <action> --store-path` を使います。import/build失敗時は適用せず、host profileは変更しません。
-- `switch`はprofile更新＋即時適用、`boot`は次回起動用profileだけ。`test`は一時適用、`dry-activate`はimport＋変更予告。HMはOS適用に含み、image更新とは別です。
-- 自動rollback/自動停止はありません。`switch`前にdry-activateとconsole等の復旧経路を確認します。rollbackはDB・認証・可変stateを戻しません。
+- HMはOS適用に含み、image更新とは別です。
+- 自動rollback/自動停止はありません。
 
 ## 実装
 
 - [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus)
 - [vm-rebuild package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-rebuild/package.nix)
 - [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-bootstrap/package.nix)
-
-build成功はagent/SSH/GPU/encoding/streamingの実機検証ではありません。Incus管理権限は強いhost権限なので、group/API公開とconsole経路をconsumerで安全に管理してください。

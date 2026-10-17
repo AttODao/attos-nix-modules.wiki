@@ -2,8 +2,6 @@
 
 Docker Swarmのmanager初期化 / worker参加とattachableな `traefik` overlayを準備します。scope: NixOS。依存: [Docker](module-docker)。
 
-[共通設定と対象範囲](Home)を参照してください。
-
 ## Packageとバージョン
 
 | package | バージョン |
@@ -36,8 +34,6 @@ containerサービスからenableが入る場合もrole等の入力はconsumer�
 workerのreadiness URLは検証済み`managerAddress`のhost部分と`readinessPort`から`http://<host>:<readinessPort>/traefik-network-ready`へ導出します。join用の任意portはreadinessへ引き継ぎません。例: `10.250.0.1:2377`、`manager.example.org`、`[2001:db8::1]:2377`。IPv6はzone IDなしの16進group形式のみ。scheme・userinfo・path・query・fragment・裸のIPv6・不正IP/port・曖昧な入力は評価時に拒否します。
 
 ## 設定例
-
-[共通設定](Home)のimport後、NixOS側へ追加します。
 
 manager:
 
@@ -92,12 +88,12 @@ modules.swarm.tokenFetch = {
 ## 設定の注意
 
 - 既存role/clusterを変更しません。既存overlayのsubnet/gatewayも再構成しないため、設定変更でnetworkが移行されると思わないでください。
-- tokenの外部供給はconsumer管理、既存private linkの自動配送はopt-in `tokenTransport` / `tokenFetch` で共有moduleが担当します。managerは`tokenOutputFile`へ0600でatomic交換し、初期tokenをjournalへ流しません。workerはruntime `joinTokenFile`をsystemd `LoadCredential`の`join-token`として読み、`%d/join-token`をscriptへ渡します。Nix式・storeへtokenを埋め込みません。
-- worker join時のtokenはDocker CLIのprocess引数に短時間現れます。ローカルユーザーの信頼・`/proc`制限も考慮してください。
+- tokenの外部供給はconsumer管理、既存private linkの自動配送はopt-in `tokenTransport` / `tokenFetch` で共有moduleが担当します。managerは`tokenOutputFile`へ0600でatomic交換し、初期tokenをjournalへ流しません。workerはruntime `joinTokenFile`をsystemd `LoadCredential`の`join-token`として読み、`%d/join-token`をscriptへ渡します。
+- worker join時のtokenはDocker CLIのprocess引数に短時間現れます。
 - 既定readiness serverは非秘密の `/traefik-network-ready` の状態だけを返し、token/directoryを公開しません。tokenTransportを明示した場合だけ同じunitに `LoadCredential = worker-token:<tokenOutputFile>` を付け、credential snapshotの `/worker-token` とmarkerだけを配信します。tokenの0600を変えず、directory listing/access logを作りません。allowlistは両endpointを制限し、応答はno-storeです。token rotation時のlistener credential更新には再起動が必要です。
 - tokenFetchはjoinのrequires/after依存で、systemdがjoin credentialをsnapshotする前に取得します。既参加workerでも取得が必要です。HTTP proxyを迂回し、sourceAddressを指定でき、60回/2秒間隔でretry、SWMTKN-1 prefixを検査して0600のruntime fileへatomic交換します。失敗は既存tokenを置換しません。
 - **このopt-in transportは平文HTTPです。** source IP allowlistは認証や暗号化ではありません。既存の信頼した専用ケーブルとfirewallを維持する用途だけに使い、共有LAN/Internetへ拡大する前に別途SSH/TLS等のidentityを用意してください。manual token配置を自動参加の新しい前提にしません。
-- 2377/TCP、7946/TCP+UDP、4789/UDP、readinessの2378/TCPをLAN/VPNだけに許可します。interface名/IP/subnetは実機に合わせて変更してください。
+- 2377/TCP、7946/TCP+UDP、4789/UDP、readinessの2378/TCPをLAN/VPNだけに許可します。
 
 ## 実装
 

@@ -2,17 +2,9 @@
 
 PipeWireのALSA / PulseAudio互換音声とrtkitを有効化するNixOS専用moduleです。HM設定はありません。[pipeasio](module-pipeasio)から自動有効化されます。
 
-[共通設定](Home)の共有flake importが前提です。
-
 ## Packageとバージョン
 
 NixOS標準`services.pipewire`が選ぶpackageを使用します。PipeWire・session manager・rtkitのversionは**利用ホストのnixpkgsに依存**。独自derivationやOCI imageはありません。
-
-利用側flakeで実際のPipeWire package versionを確認します（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.services.pipewire.package.version'
-```
 
 ## 設定項目
 
@@ -98,7 +90,7 @@ modules.pipewire = {
 }
 ```
 
-任意の機器調整・ルーティング例です。識別子はgenericなplaceholderで実機の値に置換してください。数値は共有の既定・推奨calibrationではなく例示です。
+任意の機器調整・ルーティング例です。数値は共有の既定・推奨calibrationではなく例示です。
 
 ```nix
 {
@@ -139,10 +131,7 @@ modules.pipewire = {
 
 ## 設定の注意
 
-- サウンドカードの選択、音量、latency校正、Bluetooth、ルーティング方針は利用側の責務です。ALSA調整・loopbackの定型設定はpublic APIで表現でき、それ以外の機器別WirePlumber設定は標準optionで指定します。JACK互換は明示的には有効化しません。
-- rtkitを使いますが、利用ユーザーの作成・権限・hardware設定をこのmoduleでは決めません。
-- 上記4個の共有設定は通常優先度です。明示的な`false`との競合を避け、変更が必要なら動作条件を確認して`lib.mkForce`を使います。
-- HM activationの評価では実際の音声出力を保証できません。移行後に`systemctl --user status pipewire.service pipewire-pulse.service`等で確認してください。
+- ALSA調整・loopbackの定型設定はpublic APIで表現でき、それ以外の機器別WirePlumber設定は標準optionで指定します。JACK互換は明示的には有効化しません。
 
 ## 実装
 

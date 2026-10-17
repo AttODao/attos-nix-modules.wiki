@@ -2,17 +2,11 @@
 
 XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存先から導出し、activationでdirectoryを作成します。
 
-**Scope:** Home Manager（HM）。独自moduleの自動依存なし。[Hyprland](module-hyprland)から自動有効化されます。[PCManFM](module-pcmanfm)とは独立した機能です。共有flake・HMの準備は[共通設定](Home)を参照してください。
+**Scope:** Home Manager（HM）。独自moduleの自動依存なし。[Hyprland](module-hyprland)から自動有効化されます。[PCManFM](module-pcmanfm)とは独立した機能です。
 
 ## Packageとバージョン
 
 専用custom package・OCI imageはありません。標準HMの`xdg.userDirs`が設定生成とactivationを担当し、通常はホストの`pkgs.xdg-user-dirs`等を利用します。関連toolは利用ホストのnixpkgsに依存。
-
-利用ホストのflakeで`HOST`・`USER`を置換して関連toolのversionを確認できます（標準optionでpackageをnullにした場合は導入されません）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.xdg.userDirs.package.version'
-```
 
 ## 設定項目
 
@@ -28,8 +22,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 - `xdg.enable = true`、`xdg.userDirs.enable = true`、`createDirectories = true`。
 - `xdg.userDirs.{desktop,documents,download,music,pictures,publicShare,templates,videos}`を以下のpathに設定。
 - `home.homeDirectory`はNixOSのユーザー定義由来で、常にHOME側の基準です。共有moduleに別のHOME aliasはありません。
-- `xdg.userDirs.package`は標準で`pkgs.xdg-user-dirs`。`projects`・`extraConfig`も標準HMで追加調整できます。共有moduleは`projects`を指定しないため標準の`${HOME}/Projects`も既定で作成対象です。
-- `xdg.userDirs.setSessionVariables`はHM stateVersionが26.05未満なら既定true、26.05以降はfalse。path取得は`xdg-user-dir PICTURES`など、または`user-dirs.dirs`を参照してください。
+- 共有moduleは`projects`を指定しないため標準の`${HOME}/Projects`も既定で作成対象です。
 
 | 標準field | 基準directory | 末尾 |
 | --- | --- | --- |
@@ -46,7 +39,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ### HOMEへ配置
 
-[共通設定](Home)の共有moduleをimport済みのNixOS設定です。未指定なら各ユーザーのHOMEに別々にdirectoryを作ります。
+未指定なら各ユーザーのHOMEに別々にdirectoryを作ります。
 
 ```nix
 {
@@ -59,7 +52,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ### dataの保存先を分離
 
-外部mount・owner・権限をconsumerで準備した上で指定します。Desktop/Public/TemplatesはHOMEのままです。
+Desktop/Public/TemplatesはHOMEのままです。
 
 ```nix
 {
@@ -79,14 +72,10 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 }
 ```
 
-この最後の例を使う場合は両ユーザーをNixOS/HMへ登録し、保存先の所有権も準備してください。
-
 ## 設定の注意
 
-- storageのmount、権限、既存ファイル移動は行いません。pathを変えても旧directoryのデータは自動移行・削除されません。
-- 標準HMは`$XDG_CONFIG_HOME/user-dirs.dirs`をread-onlyで生成し、`user-dirs.conf`の自動更新を無効化します。GUIからのpath変更ではなくNixへ設定してください。
-- 共通`dataDirectory`などは全HMユーザーに適用されます。複数ユーザーで同一pathにすると共有データ・権限競合の危険があります。必要なら標準HMでユーザーごとに調整してください。
-- 実データをNix storeへ取り込ませないため、path literalを受け付けません。秘密や可変データを`home.file`で初期化する処理もありません。
+- 共通`dataDirectory`などは全HMユーザーに適用されます。複数ユーザーで同一pathにすると共有データ・権限競合の危険があります。
+- 実データをNix storeへ取り込ませないため、path literalを受け付けません。
 - [Hyprland](module-hyprland)のスクリーンショットは`pictures/Screenshots`、[Noctalia](module-noctalia)の録画は`videos/Recordings`へ追従します。userDirsはXDG基底directoryだけを作成します。Screenshotsは共有Hyprlandの `ensureHyprlandScreenshotsDir` activation、Recordingsは共有Noctaliaの録画有効時activationが作成し、consumerの空 `.keep` は不要です。
 
 ## 実装

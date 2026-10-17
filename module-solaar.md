@@ -10,14 +10,6 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 - すべて利用ホストのnixpkgsに依存。
 - 同梱`config.yaml`先頭の`1.1.19`は移行元の設定ファイルに記録された値です。実行packageのversion固定ではありません。
 
-利用ホストのflakeで`HOST`・`USER`を置換します。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.solaar.package.version'
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.kando.version'
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.programs.noctalia.package.version'
-```
-
 ## 設定項目
 
 | 独自option | 型 | 既定値・必須条件 |
@@ -47,7 +39,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ## 設定例
 
-[共通設定](Home)の共有moduleをimportしたNixOS設定です。Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window ruleを利用します。
+Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window ruleを利用します。
 
 ```nix
 {
@@ -70,16 +62,16 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 }
 ```
 
-確認した移行元（`.dotfiles` `68c1ab04de84`）ではSolaarはattodeskのみです。attolapの依存ではありません。Kando menuはアプリ側で準備してください。`systemctl --user status solaar.service kando.service`で起動を確認します。
+確認した移行元（`.dotfiles` `68c1ab04de84`）ではSolaarはattodeskのみです。attolapの依存ではありません。
 
 ## 設定の注意
 
-- 同梱設定は固定device向けで全HMユーザーへ配布されます。複数ログインユーザーから同じdeviceを操作する構成は競合し得ます。対象機器、serial識別、権限を必ず確認してください。
-- Solaarのconfig/rulesはstore-backedな宣言ファイルになります。既存のGUI設定をバックアップし、GUIが書き換える可変設定と宣言設定の責任を整理してください。このmoduleはFcitx5のような実ファイルへのコピーを行いません。
+- 同梱設定は固定device向けで全HMユーザーへ配布されます。複数ログインユーザーから同じdeviceを操作する構成は競合し得ます。
+- Solaarのconfig/rulesはstore-backedな宣言ファイルになります。このmoduleはFcitx5のような実ファイルへのコピーを行いません。
 - Noctaliaの依存は設定を有効化するだけです。Hyprlandを使わない場合は別途Noctalia起動を設定し、Kando window ruleも使用compositor向けに調整してください。
 - NixOSのSolaar userServiceを別途有効化するとHM serviceと二重起動し得ます。
 - `modules.noctalia.enable = false;`という通常代入は依存と競合します。標準HMでNoctaliaを強制無効化してもassertionが失敗します。
-- Haptic release ruleは実際に左clickを送ります。誤操作・upstream/deviceの対応差を実機で確認し、必要ならrulesを置換してください。
+- Haptic release ruleは実際に左clickを送ります。
 
 ## 実装
 

@@ -2,8 +2,6 @@
 
 Pi coding agentにcontext-mode、session連携、review・usage・継続支援のextension、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHM、任意のCLI共通導入はNixOSです。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。
-
 ## Packageとバージョン
 
 | Package・取得物 | 固定version / revision |
@@ -20,13 +18,6 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | `vercel-labs/skills` | `18f96ea131dab3b0fcc9b27cf7c6f6cbb6174680`（find-skills） |
 | `mattpocock/skills` | `006a52be23e0178375e083e30535fa8224471f3e`（grilling / improve-codebase-architecture） |
 | `pkgs.bun` / `pkgs.git` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存 |
-
-GitHub取得物にもhashを指定します。OCI imageはありません。ホスト側tool versionの例（利用側flake、`HOST`は構成名）:
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.bun.version'
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.version'
-```
 
 ## 設定項目
 
@@ -47,11 +38,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
 - `settings.sessions.autoTitle.refreshTurns=4`。
 - `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory、共通探索先`~/.agents/skills/`の個別skill。従来のextension directory symlinkを同じHM管理pathで置換し、manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
 
-共有のpackage・設定値は通常優先度です。重複するscalarの変更は`lib.mkForce`、listは必要に応じて`mkAfter` / `mkForce`で調整します。API認証はこのmoduleの独自optionではありません。
-
 ## 設定例
-
-共有flakeをimportしたホスト:
 
 ```nix
 { lib, ... }:
@@ -77,22 +64,19 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.tmux.versio
 }
 ```
 
-Piの認証は各ユーザーがruntimeで行います。API keyをNix式や`home.file`へ書き込まないでください。
-
 ## 設定の注意
 
 - **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
-- Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。nixpkgs更新時はoverride互換性も検証します。
+- Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。
 - extensionのsourceはHM管理です。settingsは既定のdeclarativeではHM symlink、`settingsMode = "merge"`ではactivationが既定設定に既存設定を再帰mergeし、**既存値を優先**します。provider/model・独自のnested設定を保持し、未指定の共有設定を追加します。
 - merge結果は各ユーザー所有の実ファイル（0600）へ同じdirectory内でatomicに置換します。旧symlinkもsourceを変更せず実ファイルへ移行します。旧generationのlink cleanupより前、HMのwriteBoundaryより後にmergeします。空ファイル・不正JSON・非object・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。dry-runでは書きません。
-- mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。activation前にbackupを取り、実機で確認してください。`auth.json`、session履歴、その他可変データは管理しません。
+- mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。`auth.json`、session履歴、その他可変データは管理しません。
 - 管理extensionはHM生成manifestの`pi.extensions`をPiが自動探索します。生成manifestの`pi.skills = []`と別配置のskillsで個別switchを独立させます。既存`settings.packages`が共有既定を上書きするmergeモードでも管理extensionは失われません。`pi-review`は`pi-review/`（entry `extensions/index.ts`）、`pi-usage`はrepo root（entry `index.ts`）、`pi-keep-going`もrepo root（entry `src/index.ts`）です。runtimeの`npm install`は不要です。追加の利用者extensionは標準HMの`settings.packages` / `settings.extensions`で登録してください。
 - `/review`はGitを利用します。`@bacnh85/pi-subagent`は任意で、未導入時は同じsessionのread-only reviewへfallbackします。このmoduleはsubagentを追加しません。
 - `/usage`はproviderのruntime認証を利用してstartup・定期チェックとfooter表示を行います。widgetはupstream既定でopt-inです。providerによってfallbackの最小model probeが課金・quotaを消費し得ます。自動network checkを止める場合は標準HMの`home.sessionVariables.PI_USAGE_PROACTIVE = "false";`を利用できます（手動`/usage`はチェックします）。credentialや`pi-usage.json`はこのmoduleで管理しません。
 - `/kg`は一度だけのfollow-up予約とusage-limit後の自動継続を提供します。**auto-resumeはupstream既定で有効**（reset + 90秒、session上限5回、最大待ち24時間）です。設定は`<agentDir>/keep-going.json`とtrusted projectの`.pi/keep-going.json`で、無効化は`{"autoResume":{"enabled":false}}`。scheduled jobsはsession custom entries、leaseは`<agentDir>/keep-going/locks`へruntimeで保存され、このmoduleは管理しません。provider認証はPiから取得し、Gemini project IDのみPiのstored credential APIを参照します。実認証・quota reset・予約発火は未検証です。
 - 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.0.0` / `>=0.85.0 <1`で、Pi 1.0.2は範囲外です。3つとも1.0.2の実loaderでHM評価sourceのsymlink探索・import・command/event登録は確認していますが、認証付きprovider通信・対話reviewの実動作は未検証です。keep-goingのpeer範囲`>=0.80.8`は1.0.2を含みます。
 - Ponytail・context-mode・Mermaid Studioもmanifestのskill探索を抑制し、各skillだけを`~/.agents/skills/`へ登録します。pluginとskillのswitchは独立です。plugin無効でもskillを有効にできますが、extensionのtoolを使うskillはそのtoolが利用できません。context-mode CLIはplugin有効時だけHM/system-wideへ追加します。
-- 有効な設定は直接`home-manager.users`へ追加したユーザーにも適用されます。provider/model・秘密・実行権限・ネットワークアクセスの運用は各利用側で管理します。
 
 ## 個別switchと追加方法
 
@@ -128,11 +112,11 @@ ssh -N -T -o ExitOnForwardFailure=yes -L 127.0.0.1:LOCAL_PORT:127.0.0.1:REMOTE_P
 ```
 
 URLのportだけをLOCAL_PORTへ変更してlocalブラウザで開き、
-`/t/TOKEN/`と`?id=...`はそのまま保持します。SSH aliasやport/jump設定は既存のものを使います。
+`/t/TOKEN/`と`?id=...`はそのまま保持します。
 tokenは図の閲覧・編集権限を持つruntime capabilityなので公開・永続記録しないでください。
 PiとSSHを起動したままにし、新session/projectのURLではport/tokenを再確認します。
 headless環境では`open` / `/mermaid`によるserver側browser起動を避けます。
-firewall開放・公開bind・`ssh -g`は不要です。development VMのPi 1.0.2で図のvalidate/create・token付きHTTP・未認証拒否と、実際の動的portへのSSH local転送を確認しています。tokenは検証logへ出していません。実ブラウザの描画・編集・export UIは別途確認してください。
+development VMのPi 1.0.2で図のvalidate/create・token付きHTTP・未認証拒否と、実際の動的portへのSSH local転送を確認しています。実ブラウザの描画・編集・export UIは別途確認してください。
 
 ## 実装
 

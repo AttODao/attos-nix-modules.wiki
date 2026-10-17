@@ -2,18 +2,12 @@
 
 標準Gitea Actions runner moduleをForgejo Runnerで利用し、既存登録stateを指定directoryからbindします。scope: NixOS。依存: [Docker](module-docker)。外部Forgejoも利用できます。
 
-[共通設定と対象範囲](Home)を参照してください。
-
 ## Packageとバージョン
 
 | package / image | バージョン |
 | --- | --- |
 | `pkgs.forgejo-runner` | 利用ホストのnixpkgsに依存 |
 | job既定image `node:24.21.0-bookworm` | Node.js 24.21.0、digest `sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4` 固定 |
-
-```sh
-nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.services.gitea-actions-runner.package.version'
-```
 
 ## 設定項目
 
@@ -30,8 +24,6 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
 ## 設定例
-
-[共通設定](Home)のimport後、NixOS側へ追加します。
 
 ```nix
 {
@@ -61,12 +53,12 @@ services.gitea-actions-runner.instances.forgejo = {
 
 ## 設定の注意
 
-- `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。secretの配置・rotation・起動順はconsumerで設定してください。
-- 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。別runnerのstateを混ぜず、dataDirを変える場合は別途移行手順を決めます。共有moduleはデータを移動しません。
+- `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。
+- 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。共有moduleはデータを移動しません。
 - 既定はstatic system user `gitea-runner` とdataDirからnative保存先へのbind。既存native登録を保つ場合は`dynamicUser=true; dataDir="/var/lib/gitea-runner/forgejo";`を選び、推測UIDへのchown・static-user移行をしません。
 - local Forgejo登録がある場合は`docker-forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
 - registration envがなければunitの `ConditionPathExists` で起動をskipします。
-- Dockerは通常優先度で必須依存として有効になります。Docker groupへの所属・socketアクセスはhost root相当の権限です。不特定のPR等、信頼できないjobをそのまま実行しないでください。
+- Dockerは通常優先度で必須依存として有効になります。
 
 ## 実装
 

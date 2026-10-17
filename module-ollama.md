@@ -1,6 +1,6 @@
 # Ollama / Open WebUI
 
-`modules/ollama/` がnative Ollamaと任意のOpen WebUIを一つのmoduleとして提供します。NixOS scopeのみ、HMユーザー不要です。入口は[共通設定](Home)、配置は[公開サービスAPI](module-public-services)に従います。
+`modules/ollama/` がnative Ollamaと任意のOpen WebUIを一つのmoduleとして提供します。NixOS scopeのみ、HMユーザー不要です。配置は[公開サービスAPI](module-public-services)に従います。
 
 ## 公開API
 
@@ -37,7 +37,7 @@ modules.ollama = {
 };
 ```
 
-APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。Swarm・公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。public branchの以下の要件は従来どおりです。
+APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。Swarm・公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。
 
 ## 設定例
 
@@ -63,27 +63,23 @@ UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal]
 
 | 対象 | 既定 |
 | --- | --- |
-| native Ollama | 利用ホストのnixpkgsに依存。package/GPU driver/unfreeはconsumerが選択 |
 | Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4`（tag、digest未指定） |
 | Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0`（tag、digest未指定） |
 
-Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`を共有既定とし、`openFirewall`は公開recordならtrue、単独利用ならfalseです。env公開入力はkeyごとにmergeし、標準native optionの明示上書きも可能です。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
+Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`を共有既定とし、`openFirewall`は公開recordならtrue、単独利用ならfalseです。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
 
-home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。orderingはendpoint healthの保証ではありません。
+home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。
 
 UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.5のcontext compactionを維持します。認証keyは`/app/backend/data/.webui_secret_key`、既存`dataDir/data`を同じcontainer pathへmountします。DBのConfigVarはenvironmentより優先するため、変更時はUIのAdmin Settingsを確認してください。
 
 ## 保持と安全性
 
 - module統合・webui切替で既存モデル・認証・DB・保存先・pairingは移動・削除しません。UI無効化は可変データの削除ではありません。
-- runtime pathへsecret内容を読み込んだりstoreへ埋め込んだりしません。owner/mode・復号順・rotationのrestartはconsumerの責務です。
 - containerのloopbackではhost Ollamaへ届きません。listenAddress、ollamaUrl、routing/firewallを揃えます。
-- UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。Terminal実行・CORS・workspace UID/GIDを確認してください。
-- 公開registryにはhostが必須ですが、modules.ollamaの単独利用には不要です。同じ所有OSに同種local deploymentは1件までです。
+- UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。
+- 同じ所有OSに同種local deploymentは1件までです。
 
 ## 実装
 
 - [ollama/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix): 公開schema・WebUI flag/依存・OCI。
 - [ollama/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): native backend・既存runtime既定。
-
-評価手順は[共通設定](Home)参照。評価成功はbuild・モデル取得・GPU・chat/search/Terminalの実機動作を保証しません。

@@ -2,7 +2,7 @@
 
 単独利用は `modules.mineos.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3002）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保存先と公開endpointを構成するNixOS専用module。Home Manager設定はなく、HMユーザーなしで使える。local有効化で[Docker](module-docker)・[Swarm](module-swarm)を自動有効化するが、Swarmのrole・network入力は利用側で必須。HTTPとゲームportのgateway公開には別途[Traefik](module-traefik)を使う。共有importは[共通設定](Home)、登録規則は[公開サービス](module-public-services)を参照。
+MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保存先と公開endpointを構成するNixOS専用module。Home Manager設定はなく、HMユーザーなしで使える。local有効化で[Docker](module-docker)・[Swarm](module-swarm)を自動有効化するが、Swarmのrole・network入力は利用側で必須。HTTPとゲームportのgateway公開には別途[Traefik](module-traefik)を使う。
 
 ## Packageとバージョン
 
@@ -13,14 +13,12 @@ MineOSのAPI・Web UIをDockerコンテナで動かし、Minecraft serverの保�
 
 両方`pull = "always"`を共有既定にする。imageは標準OCI optionで上書き可能。Minecraft本体・各profileのversionは共有moduleで固定しない。
 
-Docker・systemd等のhost packageは **利用ホストのnixpkgsに依存**。このサービス用の`attopkgs`はない。執筆時のホスト`<nixpkgs>`のDocker参考値は`29.8.1`（`nix-instantiate --eval --strict --expr '(import <nixpkgs> {}).docker.version'`）。gatewayのTraefik imageは[Traefik](module-traefik)を参照。
-
 ## 設定項目
 
 ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://web:3000`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
 同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
 
-すべて`modules.public-services."<FQDN>".mineos`以下。globalな`modules.mineos.enable`はない。「local」は前述の配備条件を満たすとき。
+すべて`modules.public-services."<FQDN>".mineos`以下。「local」は前述の配備条件を満たすとき。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
@@ -43,7 +41,7 @@ runtime pathはNix pathではなく引用符付き絶対文字列。store内・c
 
 ## 設定例
 
-[共通設定](Home)のimport済みホストで、Swarm managerとgatewayを同時に構成する例。**[Swarm](module-swarm)の設定が前提**で、例はmanagerの必須入力をすべて含む。実際のhost IP・network・UID/GID・runtime secret pathへ置き換える。
+Swarm managerとgatewayを同時に構成する例。**[Swarm](module-swarm)の設定が前提**で、例はmanagerの必須入力をすべて含む。
 
 ```nix
 { ... }:
@@ -83,7 +81,7 @@ runtime pathはNix pathではなく引用符付き絶対文字列。store内・c
 }
 ```
 
-`mineos.env`は採用imageの認証要件に従って利用側のsecret管理で供給する（共有moduleはcredential変数名や内容を検査・生成しない）。`cloudflare.env`にはTraefik用`CLOUDFLARE_API_TOKEN`をruntimeで用意する。両fileの起動前供給・権限、保存先のmount/ownership、DNS、Swarm内部portのLAN-only許可は利用側。Docker/Swarm enableは依存で有効になるので二重指定は不要。
+`mineos.env`は採用imageの認証要件に従って利用側のsecret管理で供給する（共有moduleはcredential変数名や内容を検査・生成しない）。`cloudflare.env`にはTraefik用`CLOUDFLARE_API_TOKEN`をruntimeで用意する。Docker/Swarm enableは依存で有効になるので二重指定は不要。
 
 remote登録だけなら:
 
@@ -104,15 +102,15 @@ modules.public-services."mine.example.org".mineos = {
 - サービスごとのlocal deploymentは各所有hostで1件まで。FQDNは小文字の有効なDNS label。同一hostnameの他サービスともvisibilityを一致させる。HTTP backendは1 hostnameにつき1件、同じbackendのpublic/private alias混在は不可。
 - gatewayはWeb UIへ`http://web:3000`、ゲームのTCP/UDPへ`api:<port>`で接続する。これらは`traefik` overlay内の固定network aliasで、登録だけでは到達性を作らない。
 - Traefikは同じゲームlistenerへのbackend・port list・visibility不一致やlistener衝突を拒否する。HTTP/TCP allowlistでUDPを制限できない。local MineOSだけではgateway/firewallを自動有効化しない。
-- rootと各subdirectoryはtmpfilesで0755 root/rootとして作成する。UID/GIDはfile管理用API envへ渡す値で、NixOSユーザー作成や保存先の再帰chownではない。既存データの権限を確認する。
+- rootと各subdirectoryはtmpfilesで0755 root/rootとして作成する。UID/GIDはfile管理用API envへ渡す値で、NixOSユーザー作成や保存先の再帰chownではない。
 - APIは`<dataDir>:/var/games/minecraft`、`<dataDir>/data:/app/data`をmountし、SQLiteを`/app/data/mineos.db`に保存する。archives・backups・imports・profiles・serversのレイアウトを維持する。
-- **APIには`/var/run/docker.sock`をmountする。Docker socketへのアクセスはhost root相当**。Web UIの認証・公開範囲・imageの信頼性を確認する。
+- **APIには`/var/run/docker.sock`をmountする。Docker socketへのアクセスはhost root相当**。
 - API portは5078、Web UIは3000。WebからAPIへ`http://api:5078`で接続し、起動依存も保持する。両unitにdataDir/env fileの`RequiresMountsFor`とoverlay待機を設定する。
-- APIのshutdown timeoutは600秒、unitの共有既定stop timeoutは10分。`autoRemoveOnStop = false`、restart policyは`unless-stopped`。`:latest`は常時pullし、Docker共有activationで稼働中の該当unitのみtry-restartする。浮動image更新によるstate変更・rollbackは利用側で検証する。
-- 依存enableに通常代入のfalseを指定すると競合する。利用側のsecret管理、stateVersion、network/firewall、既存serverの移行は共有moduleでは行わない。
+- APIのshutdown timeoutは600秒、unitの共有既定stop timeoutは10分。`autoRemoveOnStop = false`、restart policyは`unless-stopped`。`:latest`は常時pullし、Docker共有activationで稼働中の該当unitのみtry-restartする。
+- 依存enableに通常代入のfalseを指定すると競合する。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mineos/default.nix): 公開option、依存、OCI image/env/mount、tmpfiles・unit設定。
 
-このディレクトリには独立runtime scriptはない。評価成功はimageのビルド・実機起動・consumer移行の保証ではなく、これらは別作業。
+このディレクトリには独立runtime scriptはない。

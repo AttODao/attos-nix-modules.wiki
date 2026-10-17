@@ -2,18 +2,6 @@
 
 OpenSSH serverを有効化する最小のpresetです。scope: NixOS。依存なし。SSH client設定は別の [ssh](module-ssh)です。
 
-[共通設定と対象範囲](Home)を参照してください。
-
-## Packageとバージョン
-
-| package | バージョン |
-| --- | --- |
-| OpenSSH | 利用ホストのnixpkgsに依存 |
-
-```sh
-nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.services.openssh.package.version'
-```
-
 ## 設定項目
 
 | option | 型・既定値 | 内容 |
@@ -29,8 +17,6 @@ nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.
 port・packageは標準 `services.openssh.{ports,package}`、鍵は `users.users.<name>.openssh.authorizedKeys` へ残します。
 
 ## 設定例
-
-[共通設定](Home)のimport後、NixOS側へ追加します。
 
 ```nix
 {
@@ -56,11 +42,9 @@ port・packageは標準 `services.openssh.{ports,package}`、鍵は `users.users
 
 ## 設定の注意
 
-- enableだけでは従来どおりsshdを有効にするだけです。標準NixOS optionの既定を含め、認証と公開範囲は必ず確認してください。
-- waitForNetworkは常駐時にservices.sshd、socket activation時にsockets.sshdへ適用します。network-online.targetの実際の待機条件・NIC/DHCP設定はconsumerのnetwork設定に従います。
-- authorized key・host key・secretの供給、ユーザー作成・権限は利用側に残ります。
+- enableだけでは従来どおりsshdを有効にするだけです。
+- waitForNetworkは常駐時にservices.sshd、socket activation時にsockets.sshdへ適用します。
 - [公開サービスAPI](module-public-services)の`ssh.user`はclient設定用で、serverのユーザー作成・権限付与は行いません。portは標準SSH client / OpenSSH optionへ指定します。
-- port・認証を変更する前に別の管理接続を確保し、lockoutを防いでください。
 
 ## 実装
 

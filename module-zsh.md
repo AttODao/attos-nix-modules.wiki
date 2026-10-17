@@ -2,18 +2,11 @@
 
 Zshのautosuggestion・syntax highlightingとStarshipのGruvbox風promptをNixOS / Home Manager（HM）の両scopeで有効化します。別moduleの依存はなく、Starshipを同梱します。ログインシェルの選択は利用側です。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。NixOS側にもHMと同じStarship設定を適用します。
+NixOS側にもHMと同じStarship設定を適用します。
 
 ## Packageとバージョン
 
 Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM moduleから供給します。**利用ホストのnixpkgsに依存**。custom derivationやOCI imageはありません。
-
-利用側flakeで確認できます（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.zsh.version'
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.starship.version'
-```
 
 ## 設定項目
 
@@ -30,13 +23,9 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.starship.ve
 | HM | `programs.zsh.enable=true`、`autosuggestion.enable=true`、`syntaxHighlighting.enable=true` |
 | HM | `programs.starship.enable=true`、`enableZshIntegration=true`と共通`settings` |
 
-NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です。promptは`gruvbox_dark` palette、常時username、OS icon、directory（3階層省略・名前置換）、Git、言語version、Docker/Conda/Pixi、時刻`%R`、改行とstatus文字を表示します。Starshipに言語moduleがあっても、そのcompiler/runtimeを導入する設定ではありません。
-
-ユーザー別調整にはHM標準`programs.zsh.initContent`・`shellAliases`・`history`、`programs.starship.settings`等を使います。共通scalar設定は通常優先度なので変更には`lib.mkForce`が必要です。
+NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です。promptは`gruvbox_dark` palette、常時username、OS icon、directory（3階層省略・名前置換）、Git、言語version、Docker/Conda/Pixi、時刻`%R`、改行とstatus文字を表示します。
 
 ## 設定例
-
-共有flakeをimportしたホスト:
 
 ```nix
 { pkgs, lib, ... }:
@@ -59,11 +48,10 @@ NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です�
 
 ## 設定の注意
 
-- enableだけでは`users.defaultUserShell`や各ユーザーのshellを変更しません。ユーザー作成・rootを含むshell選択は利用側です。
+- enableだけでは`users.defaultUserShell`や各ユーザーのshellを変更しません。
 - NixOS側はsystem-wide shell設定、HM側は全HMユーザーへ適用します。HMだけの変更がNixOSのprompt設定も変えるわけではありません。
 - promptはNerd Font glyphを多数使用します。fontの導入・terminalのfont指定は別設定です。[fonts](module-fonts)等を利用側で選択します。
 - 現在は両scopeでZsh plugin / Starshipを有効化します。既存の手書きinitや別promptとの二重初期化を移行時に確認してください。
-- history・認証情報・可変データをこのmoduleで書き換えません。既存の`.zshrc`等をHMへ移す際はバックアップと設定比較を行います。
 
 ## 実装
 

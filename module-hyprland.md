@@ -2,17 +2,11 @@
 
 HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・ターミナル・ファイル管理をまとめて設定します。
 
-**Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[PCManFM](module-pcmanfm)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。flake・HMの前提は[共通設定](Home)を参照してください。
+**Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[PCManFM](module-pcmanfm)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。
 
 ## Packageとバージョン
 
-Hyprland、UWSM、XWayland、portal、dconf、GVFSと各依存moduleのpackageは利用ホストのnixpkgsに依存。HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
-
-利用ホストのflakeで`HOST`を置換します。HM側でpackageを変更した場合はそちらも確認してください。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.hyprland.package.version'
-```
+HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
 
 ## 設定項目
 
@@ -60,8 +54,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.programs.
 
 ## 設定例
 
-共有moduleを[共通設定](Home)に従いimportしたNixOS設定です。
-
 ```nix
 {
   users.users.alice.isNormalUser = true;
@@ -89,11 +81,11 @@ modules.hyprland.settings.window_rule = [ {
 } ];
 ```
 
-Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingには別途調査が必要です。改善と色再現は実機で確認してください。
+Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingには別途調査が必要です。
 
-モニター名・positionは`hyprctl monitors`と実際の配置から決めてください。greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
+greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
 
-確認した移行元（`.dotfiles` `68c1ab04de84`）のattodeskは、HDMI-A-2 `1920x1080@100` / `0x0`、DP-1 `2560x1440@143.999` / `1920x260`、HDMI-A-1 `1920x1080@60` / `4480x394`。前二つだけ`bitdepth = 10; cm = "hdr";`です。attolapは既定monitor・HDRなしで、`lidSwitch`と`neowall`を有効にします。hardware/GPU設定はconsumerに残します。
+確認した移行元（`.dotfiles` `68c1ab04de84`）のattodeskは、HDMI-A-2 `1920x1080@100` / `0x0`、DP-1 `2560x1440@143.999` / `1920x260`、HDMI-A-1 `1920x1080@60` / `4480x394`。前二つだけ`bitdepth = 10; cm = "hdr";`です。attolapは既定monitor・HDRなしで、`lidSwitch`と`neowall`を有効にします。
 
 ## Headless container API
 
@@ -134,8 +126,8 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
 - `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
 - スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。旧laptopの空 `.keep` は不要です。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。
-- HDR（`bitdepth = 10; cm = "hdr";`）、GPU、hardware cursor無効化、画面ロック、電源・蓋動作は実機で確認してください。logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
-- 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。録画codec/source・GPU権限は[Noctalia](module-noctalia)とconsumer設定で確認してください。
+- logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
+- 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。
 
 ## 実装
 

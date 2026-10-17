@@ -2,17 +2,9 @@
 
 OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユーザーへ導入し、systemd user serviceで起動します。scopeはNixOS + HM。別moduleの自動依存はありません。サーバーを構築する[opencloud](module-opencloud)とは別機能です。
 
-[共通設定](Home)の共有flake import・HMユーザー設定が前提です。
-
 ## Packageとバージョン
 
-`pkgs.opencloud-desktop`を使用します。**利用ホストのnixpkgsに依存**。OCI imageは使いません。
-
-利用側flakeのディレクトリで、`HOST`を実際の構成名へ置換して確認できます。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.opencloud-desktop.version'
-```
+`pkgs.opencloud-desktop`を使用します。
 
 ## 設定項目
 
@@ -31,7 +23,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.opencloud-d
 
 ## 設定例
 
-共有flakeをimport済みのホストで、初回接続先を変更する例:
+初回接続先を変更する例:
 
 ```nix
 { lib, ... }:
@@ -47,13 +39,13 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.opencloud-d
 }
 ```
 
-認証・同期ディレクトリは各ユーザーがクライアントで設定します。グラフィカルセッション内で`systemctl --user status opencloud.service`を確認します。
+認証・同期ディレクトリは各ユーザーがクライアントで設定します。
 
 ## 設定の注意
 
 - 固定された既定サーバーは`cloud.attodao.cc`です。wizardの既定値であり、既存ユーザー設定・認証情報を宣言的には管理しません。
 - セッションが`graphical-session.target`を起動する必要があります。GUIのないサーバー向けdaemonではありません。
-- upstream autostartとの二重起動を避ける構成です。backup entryは強制置換されるので、既存ファイルの必要な内容を移行前に確認してください。
+- upstream autostartとの二重起動を避ける構成です。backup entryは強制置換されます。
 - サーバー側enable、保存先、secretの供給はこのmoduleでは行いません。
 
 ## 実装

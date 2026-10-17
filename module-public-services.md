@@ -2,8 +2,6 @@
 
 FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local PaseoはHM）。別のホスト台帳は使いません。
 
-[対象範囲](Home)を確認してください。
-
 ## Packageとバージョン
 
 このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のcode-server / Sunshine / remote SSHは、そのbackendホストの管理・versionに従います。
@@ -67,7 +65,7 @@ modules.vaultwarden = {
 - WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
 - Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。
 - WireGuardのinterface/address/keyとfirewall policyはcaller所有です。kernel UDP listenerをHTTPサービスのbind optionで置き換えず、routing/NAT/IPv4 forwardingも暗黙追加しません。
-- port/package/listenやURLは既存の標準NixOS/OCI optionで調整でき、広告URLのportも合わせます。任意config/network passthroughは追加しません。localhost以外へのbind overrideは明示的な公開なので、callerが認証・firewall・TLSを確認します。
+- port/package/listenやURLは既存の標準NixOS/OCI optionで調整でき、広告URLのportも合わせます。任意config/network passthroughは追加しません。
 
 ## 複数OSでの共通registry
 
@@ -118,7 +116,7 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
 
 ### Dockerサービスをlocal配置する例
 
-共有moduleをimport済みのNixOS設定です。VaultwardenがDockerとSwarmを依存として有効化するため、個別の`docker.enable`は不要です。例は単一Swarm managerの構成です。保存先のmount・所有権とruntime secretの復号・権限はconsumerで準備します。
+共有moduleをimport済みのNixOS設定です。VaultwardenがDockerとSwarmを依存として有効化するため、個別の`docker.enable`は不要です。例は単一Swarm managerの構成です。
 
 ```nix
 {
@@ -148,10 +146,10 @@ image・volume layout等は[Vaultwarden](module-vaultwarden)および各Docker�
 - 1 hostnameにつきHTTP backendは1つ。同じbackendUrlのpublic/private alias混在も拒否します。
 - 既存unit/container名を保持するため、同じownerの同種localサービスは1件まで。remote登録は複数可です。OCIの固定DNS upstreamはhostごとには分かれず、同種を複数ownerへ置いてもFQDN別の接続先分離にはなりません。
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
-- privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。backendへ直接アクセスできる経路やUDPはconsumerで制限します。
+- privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
 - code-server / Sunshineの管理外endpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
-- TLS証明書検証の例外は現行server-dotfilesと同じくSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。Sunshineは信頼するbackendネットワークでのみ使い、private経路・backendへの直接アクセスもconsumerで制限してください。
+- TLS証明書検証の例外は現行server-dotfilesと同じくSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
 ## 実装

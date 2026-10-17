@@ -1,6 +1,6 @@
 # desktop-theme
 
-全Home Manager（HM）ユーザーへGTK/Qt・カーソル・セッション環境を設定します。**Scope:** HM。自動依存は[Fcitx5](module-fcitx5)。導入は[Home](Home)。
+全Home Manager（HM）ユーザーへGTK/Qt・カーソル・セッション環境を設定します。**Scope:** HM。自動依存は[Fcitx5](module-fcitx5)。
 
 ## Packageとバージョン
 
@@ -30,7 +30,7 @@ archiveは展開後のrootに `cursors/` が必要です。URL/hash・素材のl
 
 ## 設定例
 
-[Home](Home)の共有入口をimport済み。consumerで取得・hash固定したarchiveを `nixosSystem.specialArgs.cursorArchive` に渡します（NixOS module引数）。下記は取得済みarchiveを受け取る設定で、未確認のURL/hashは指定していません。
+consumerで取得・hash固定したarchiveを `nixosSystem.specialArgs.cursorArchive` に渡します（NixOS module引数）。
 
 ```nix
 { cursorArchive, ... }:
@@ -47,14 +47,13 @@ archiveは展開後のrootに `cursors/` が必要です。URL/hash・素材のl
 }
 ```
 
-consumerの `pkgs.fetchurl { url = <実際の固定URL>; hash = <検証済みhash>; }` 等でarchiveを取得します。公開cursor入力は全HMユーザーへ適用されます。共有側が `attopkgs.custom-cursors { cursor = cursorArchive; }` を呼び、汎用名 `Custom-Cursors` を生成します。nullのまま使う場合は全員に標準packageを指定してください。ユーザーごとに別cursor packageを使う場合も標準 `home.pointerCursor.package` を上書きし、nameもそのpackageに合わせます。
+共有側が `attopkgs.custom-cursors { cursor = cursorArchive; }` を呼び、汎用名 `Custom-Cursors` を生成します。nullのまま使う場合は全員に標準packageを指定してください。ユーザーごとに別cursor packageを使う場合も標準 `home.pointerCursor.package` を上書きし、nameもそのpackageに合わせます。
 
 ## 設定の注意
 
-- GTK/Qtやカーソルのpackage/versionはconsumerのnixpkgsに依存します。物理hardware・Wayland/X11セッション・ユーザー/access・stateVersionはconsumer所有です。
 - cursor名/sizeはXresourcesにも、cursor環境はsystemd user sessionと `environment.d/10-cursor.conf`、X login用 `~/.xprofile` に反映します。X用にはxrdb mergeとxsetrootを実行し、別HM X sessionは有効化しません。
-- Fcitx用変数に加え、systemd user sessionへ `QT_QPA_PLATFORM=wayland;xcb` 等を設定します。変更後は既存セッションを再起動し、GUIで確認してください。
-- 既存.xprofile等の管理済みファイルと競合し得ます。バックアップ後に差分を確認してください。package選択以外の調整も標準HM optionを使います。
+- Fcitx用変数に加え、systemd user sessionへ `QT_QPA_PLATFORM=wayland;xcb` 等を設定します。
+- 既存.xprofile等の管理済みファイルと競合し得ます。
 
 ## 実装
 

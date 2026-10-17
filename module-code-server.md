@@ -2,7 +2,7 @@
 
 単独利用は `modules.code-server.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 4444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-ブラウザー用開発環境を標準NixOS serviceで配備し、公開registryへ登録します。**Scope:** NixOS。Docker/SwarmやHMユーザーは不要です。導入は[Home](Home)、共通registryは[公開サービスAPI](module-public-services)。
+ブラウザー用開発環境を標準NixOS serviceで配備し、公開registryへ登録します。**Scope:** NixOS。Docker/SwarmやHMユーザーは不要です。共通registryは[公開サービスAPI](module-public-services)。
 
 ## Packageとバージョン
 
@@ -35,8 +35,6 @@ prefix: `modules.public-services."<FQDN>".code-server`。
 
 ## 設定例
 
-[Home](Home)の共有入口をimport済み。既存hardware/storage/accessとsystem.stateVersionはconsumerが設定します。秘密fileはconsumerの復号処理等で別途用意し、Nixには内容を書きません。
-
 ```nix
 {
   networking.hostName = "development";
@@ -57,7 +55,7 @@ prefix: `modules.public-services."<FQDN>".code-server`。
 }
 ```
 
-IP/FQDNは例です。保存先のmount・作成・ownership、復号のrequires/after、rotation時の再起動は標準 `systemd.services.code-server` 等でconsumerが設定します。gatewayは別途 [Traefik](module-traefik) を有効化し、上のprivate登録なら `modules.traefik.privateNetworks` を指定します。
+保存先のmount・作成・ownership、復号のrequires/after、rotation時の再起動は標準 `systemd.services.code-server` 等でconsumerが設定します。gatewayは別途 [Traefik](module-traefik) を有効化し、上のprivate登録なら `modules.traefik.privateNetworks` を指定します。
 
 ### 任意: consumer供給standalone release
 
@@ -76,14 +74,14 @@ helperの公開引数は**srcだけ**です。fontを変える場合は返され
 
 ## 設定の注意
 
-- environmentFileは引用符付きの絶対パス文字列。Nix path literal・store path・colon/改行を拒否します。plaintext password/hashをNix式・storeへ入れません。secret owner/mode、供給順とrotationはconsumer責任です。
-- native `auth = "none"` ではenvironmentFileは必須でなくなりますが、認証を無効化します。公開/共有networkで安易に使わないでください。
+- environmentFileは引用符付きの絶対パス文字列。Nix path literal・store path・colon/改行を拒否します。
+- native `auth = "none"` ではenvironmentFileは必須でなくなりますが、認証を無効化します。
 - serviceはUMask 0077、secretのConditionPathExists、secret/data/extensionsのRequiresMountsForを設定します。復号serviceへの依存は自動生成しません。既存のユーザー設定・認証・extensionsは可変stateとして保持します。
-- 既定listenは全interfaceです。private proxyだけではbackend直通を守れません。host側firewall、VPN、TLS、ユーザー権限と開発環境のアクセスをconsumerで制限してください。
+- 既定listenは全interfaceです。private proxyだけではbackend直通を守れません。
 - backendUrlはnative/guest/管理外endpointでも明示が必要です。gateway containerからの127.0.0.1は所有OSとは限りません。
 - HTTPS upstreamの証明書検証は維持します。公開optionにinsecureSkipVerifyはありません。
 - 無効・別host・`deploy = false` ではpackageSourceを読み取らず、local package・identity設定を作りません。
-- `deploy = false` ではlocal unit・environmentFileを要求せず、host/backendUrlは引き続き必須です。登録だけではserviceの稼働を保証しません。
+- `deploy = false` ではlocal unit・environmentFileを要求せず、host/backendUrlは引き続き必須です。
 
 ## 実装
 

@@ -2,21 +2,12 @@
 
 Pandora Launcherと、GitHub releaseのMinecraft mod管理CLI `pandoragh`を全Home Manager（HM）ユーザーへ導入します。scopeはHMのみ。自動有効化する依存moduleはありません。
 
-[共通設定](Home)の共有flake import・HMユーザー設定が前提です。
-
 ## Packageとバージョン
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `attopkgs.pandora-launcher` | `pkgs.pandora-launcher`のlocale wrapper override。versionは利用ホストのnixpkgsに依存 |
+| `attopkgs.pandora-launcher` | `pkgs.pandora-launcher`のlocale wrapper override |
 | `attopkgs.pandoragh` | repo内Python scriptを包装。独立した固定version属性なし |
-| `pkgs.python3` | 利用ホストのnixpkgsに依存 |
-
-launcher自体のversionは利用側flakeで確認します（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.pandora-launcher.version'
-```
 
 modは実行時にGitHubの`releases/latest`を取得するため**未固定**です。OCI imageはありません。
 
@@ -39,8 +30,6 @@ HM標準`home.packages`で2 packageを追加します。launcher wrapperは`LC_A
 
 ## 設定例
 
-共有flakeをimportしたホスト:
-
 ```nix
 {
   users.users.alice.isNormalUser = true;
@@ -50,7 +39,7 @@ HM標準`home.packages`で2 packageを追加します。launcher wrapperは`LC_A
 }
 ```
 
-Pandoraでmod loader付きinstanceを作成した後のCLI例（名前・repoは実際の対象に置換）:
+Pandoraでmod loader付きinstanceを作成した後のCLI例:
 
 ```sh
 pandoragh my-instance list
@@ -64,10 +53,10 @@ Fabric / Forge / NeoForge / Quiltを認識します。旧instanceの`mmc-pack.js
 ## 設定の注意
 
 - 日本語locale時のwrapperの出力解析失敗を避けるため、launcherだけ英語UTF-8で起動します。ホストでこのlocaleを利用可能にしてください。
-- `add` / `upgrade`は最新releaseのJARを取得・置換し、対応すると判定した旧JARを削除します。ゲーム停止・バックアップ・互換性確認は利用側の責務です。
+- `add` / `upgrade`は最新releaseのJARを取得・置換し、対応すると判定した旧JARを削除します。
 - JAR名のloader・Minecraft version・repo名を順位付けし、最高点が同点なら失敗します。名前による推測であり、互換性の保証や依存mod解決はしません。
 - `remove`は追跡設定から削除するだけでJARを削除しません。追跡設定はinstance名ごとの`config.json`へ保存し、Nixで上書きしません。
-- Minecraftアカウント・tokenをNix式へ埋め込まないでください。launcherの認証・instanceデータは共有moduleの管理外です。
+- launcherの認証・instanceデータは共有moduleの管理外です。
 
 ## 実装
 

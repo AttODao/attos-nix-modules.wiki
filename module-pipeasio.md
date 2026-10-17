@@ -2,8 +2,6 @@
 
 Wine / ProtonのASIO音声をPipeWireへ接続するPipeASIOと管理GUIを導入し、既存Steam Proton prefixへの登録をHome Manager（HM）activationで行います。scopeはNixOS + HM。[pipewire](module-pipewire)を自動有効化します。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。
-
 ## Packageとバージョン
 
 | Package | バージョン・供給元 |
@@ -12,13 +10,7 @@ Wine / ProtonのASIO音声をPipeWireへ接続するPipeASIOと管理GUIを導�
 | 登録helper | repoの`register-steam-prefixes.py`を包装。独立versionなし |
 | `pkgs.umu-launcher` / `pkgs.python3` / `pkgs.steam` / Wine stable、Qt6、PipeWire等 | 利用ホストのnixpkgsに依存 |
 
-PipeASIOのplatformは`x86_64-linux`のみです。settings panelをbuildし、upstream tests・ARM64 buildは無効です。Protonは対象ゲームの既存runnerを使い、umu runtimeは手動登録時に取得される場合があります。OCI imageはありません。
-
-利用側flakeでの確認例（`HOST`は構成名）:
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.umu-launcher.version'
-```
+PipeASIOのplatformは`x86_64-linux`のみです。settings panelをbuildし、upstream tests・ARM64 buildは無効です。Protonは対象ゲームの既存runnerを使い、umu runtimeは手動登録時に取得される場合があります。
 
 ## 設定項目
 
@@ -72,8 +64,8 @@ STEAM_ROOTS=/mnt/games/Steam pipeasio-register-steam-prefixes --skip-registered
 - 通常rootは`~/.local/share/Steam`、`~/.steam/steam`、Flatpak Steamのdata/Steamと`libraryfolders.vdf`です。既存の数値AppIDディレクトリの`pfx`のみ探索し、prefixを新規作成しません。
 - managerのrunner判定を使い、prefix所有者・DLL symlinkを検査します。現在のregistry CLSIDとDLL内容を読んでskipを判断するため、その確認だけではWineを起動しません。
 - `/proc`の同ユーザープロセスから使用中prefixを判定します。未知の読めないプロセスは安全側で延期します。登録中の完全な排他を保証する仕組みではないためゲームを停止してください。
-- 登録はruntimeのregistry/DLLを変更します。失敗時は既存DLLを復元しますが、**prefix全体やregistryのrollbackではありません**。バックアップは利用側の責務です。
-- Steam packageや既存`WINEDLLPATH`のoverrideは利用側設定との競合に注意。PipeWire依存へ通常の`false`を指定すると競合します。音声latency・ルーティング・実機確認は利用側で行います。
+- 登録はruntimeのregistry/DLLを変更します。失敗時は既存DLLを復元しますが、**prefix全体やregistryのrollbackではありません**。
+- Steam packageや既存`WINEDLLPATH`のoverrideは利用側設定との競合に注意。PipeWire依存へ通常の`false`を指定すると競合します。
 
 ## 実装
 

@@ -2,18 +2,12 @@
 
 Discordクライアントを全Home Manager（HM）ユーザーへ導入し、グラフィカルセッションで最小化起動する機能です。
 
-**Scope:** HM。自動依存は[Fcitx5](module-fcitx5)。共有flake・ユーザー・HMの準備は[共通設定](Home)を参照してください。
+**Scope:** HM。自動依存は[Fcitx5](module-fcitx5)。
 
 ## Packageとバージョン
 
 - HMの`programs.discord.package`（標準では`pkgs.discord`）。利用ホストのnixpkgsに依存。
-- Fcitx5関連packageもホスト依存。Discordのunfree許可は利用側が設定します。
-
-利用ホストのflakeディレクトリで、`HOST`・`USER`を置換して確認します。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.programs.discord.package.version'
-```
+- Discordのunfree許可は利用側が設定します。
 
 ## 設定項目
 
@@ -31,8 +25,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ## 設定例
 
-[共通設定](Home)の`shared.nixosModules.default`をimport済みのNixOS設定に追加します。
-
 ```nix
 { lib, ... }:
 {
@@ -48,15 +40,14 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 }
 ```
 
-Fcitx5のenableを別途指定する必要はありません。起動確認は`systemctl --user status discord.service fcitx5-daemon.service`で行えます。
+Fcitx5のenableを別途指定する必要はありません。
 
 ## 設定の注意
 
 - `modules.fcitx5.enable = false;`という通常代入は依存設定と競合します。
-- ユーザー作成、認証、Discordのデータは管理しません。設定は全HMユーザーに適用されます。
-- デスクトップ側にもDiscordの自動起動を登録すると二重起動し得ます。グラフィカルセッションとuser systemdの接続はホストで確認してください。
+- ユーザー作成、認証、Discordのデータは管理しません。
+- デスクトップ側にもDiscordの自動起動を登録すると二重起動し得ます。
 - commandLineArgsは実行commandへの追記でなく、既存nixpkgsのpackage overrideへ渡します。KillMode/packageは標準HMで上書き可能な既定値です。無効時はどちらも設定しません。
-- 共有の通常優先度設定を置き換える際は`lib.mkForce`等が必要です。評価成功は実機の日本語入力・起動成功を保証しません。
 
 ## 実装
 

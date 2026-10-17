@@ -2,8 +2,6 @@
 
 AtCoder向けGo・direnv・CLIとproject scaffoldを全Home Manager（HM）ユーザーへ設定します。**Scope:** HM。自動依存は[Zsh](module-zsh)（NixOS + HM）。旧module名`atcoder`は`atcoder-go`へ変更しました。
 
-導入は[共通設定](Home)。ユーザー・shell・stateVersion・既存project・認証状態はconsumerが所有します。
-
 ## Packageとバージョン
 
 | package / source | バージョン・固定方法 |
@@ -15,7 +13,7 @@ AtCoder向けGo・direnv・CLIとproject scaffoldを全Home Manager（HM）ユ�
 | bundled `atcoder-snippet` | 0.1.1、Go標準libraryだけでlibraryと提出sourceを結合 |
 | project assets | 共有`modules/atcoder-go/assets/`に同梱。consumerの元scaffoldを内容・pin変更なしで移動 |
 
-moduleは利用ホストのnixpkgsを使います（共有flakeのnixpkgsはpackages出力専用）。toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの`devenv.yaml`にあるrolling/unstable inputsと、runtimeの`go get`は従来どおりで、moduleのpinだけではproject依存を固定しません。
+toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの`devenv.yaml`にあるrolling/unstable inputsと、runtimeの`go get`は従来どおりで、moduleのpinだけではproject依存を固定しません。
 
 ## 設定項目
 

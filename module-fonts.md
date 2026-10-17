@@ -2,18 +2,11 @@
 
 日本語Noto CJKフォントとInconsolata Nerd Fontをシステム・ユーザー環境に導入し、fontconfigの既定fontを揃えます。
 
-**Scope:** NixOS + Home Manager（HM）。自動依存なし。[Foot](module-foot)から自動有効化されます。HMの準備は[共通設定](Home)を参照してください。
+**Scope:** NixOS + Home Manager（HM）。自動依存なし。[Foot](module-foot)から自動有効化されます。
 
 ## Packageとバージョン
 
-`pkgs.nerd-fonts.inconsolata`、`pkgs.noto-fonts-cjk-sans`、`pkgs.noto-fonts-cjk-serif`をNixOSとHM双方に登録します。利用ホストのnixpkgsに依存。NixOS標準の追加font群も既定で有効です。
-
-利用ホストのflakeで`HOST`を置換すると、実際のfont package一覧とversionを確認できます。
-
-```sh
-nix eval --json --no-write-lock-file '.#nixosConfigurations.HOST.config.fonts.packages' \
-  --apply 'ps: map (p: { name = p.pname or p.name; version = p.version or "unknown"; }) ps'
-```
+`pkgs.nerd-fonts.inconsolata`、`pkgs.noto-fonts-cjk-sans`、`pkgs.noto-fonts-cjk-serif`をNixOSとHM双方に登録します。NixOS標準の追加font群も既定で有効です。
 
 ## 設定項目
 
@@ -36,7 +29,7 @@ nix eval --json --no-write-lock-file '.#nixosConfigurations.HOST.config.fonts.pa
 
 ## 設定例
 
-[共通設定](Home)の共有moduleをimport済みのNixOS設定です。追加fontを導入し、システム・ユーザーのmonospaceを変更します。
+追加fontを導入し、システム・ユーザーのmonospaceを変更します。
 
 ```nix
 { pkgs, ... }:
@@ -55,10 +48,7 @@ nix eval --json --no-write-lock-file '.#nixosConfigurations.HOST.config.fonts.pa
 
 ## 設定の注意
 
-- `mkDefault`のfont設定と標準package群の有効化は通常代入で変更可能です。packageリストへの通常代入は共有リストへ追加され、削除には優先度の調整が必要です。
-- HMを使わないユーザーにもNixOS側のfont導入は適用されます。HM側の設定は全HMユーザーに適用されます。
-- アプリが独自font設定を持つ場合はそちらが優先されます。[Foot](module-foot)のfont名は別途指定されています。
-- `fc-match monospace`や`fc-match 'Noto Sans CJK JP'`で実際の解決を確認してください。評価成功だけで表示品質は検証できません。
+- [Foot](module-foot)のfont名は別途指定されています。
 
 ## 実装
 

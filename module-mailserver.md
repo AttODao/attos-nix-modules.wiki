@@ -2,24 +2,15 @@
 
 単独利用は `modules.mailserver.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 既存mail port）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要（[Traefik](module-traefik)をgatewayに使う場合はgateway側のDocker・Swarmが必要）。共有importは[共通設定](Home)、hostname登録は[公開サービス](module-public-services)を参照。
+simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要（[Traefik](module-traefik)をgatewayに使う場合はgateway側のDocker・Swarmが必要）。
 
 ## Packageとバージョン
 
 - upstream moduleはrevision `2c3a8c4e36ab8190010f9f104e48d042cc65b05f`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/2c3a8c4e36ab8190010f9f104e48d042cc65b05f/nixos-mailserver-2c3a8c4e36ab8190010f9f104e48d042cc65b05f.tar.gz`、NAR hash `sha256-jnU8wDRoMIUxuT0AgGYxqPucIf3cOAwWrmB23xarCXI=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。
-- Postfix・Dovecot・Rspamd・DNS resolver等は **利用ホストのnixpkgsに依存**。このmodule用の`attopkgs`やOCI imageはない。
-- 執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）での参考評価値: Postfix `3.11.7`、Dovecot `2.4.5`、Rspamd `4.2.0`。利用先への保証値ではなく、標準package overrideがあればそちらを確認する。
-
-```sh
-nix-instantiate --eval --strict --json --expr '
-  let p = import <nixpkgs> {}; in
-  { postfix = p.postfix.version; dovecot = p.dovecot.version;
-    rspamd = p.rspamd.version; }'
-```
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".mailserver`以下。globalな`modules.mailserver.enable`はない。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
+すべて`modules.public-services."<FQDN>".mailserver`以下。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
@@ -50,12 +41,12 @@ nix-instantiate --eval --strict --json --expr '
 - `mailserver.{enableImap,enableSubmission,enableManageSieve}`: 共有既定true。その他のprotocolやportはupstream標準optionで設定し、`tcpPorts`も合わせる。
 - `mailserver.openFirewall`: 共有既定false。直接公開する場合の`networking.firewall`は利用側。
 - `mailserver.storage.path` / `indexDir` / `dkim.keyDirectory`: 共有既定`<dataDir>/vmail` / `index` / `dkim`。owner/group等もupstream標準option。
-- `mailserver.x509.useACMEHost`: 選択したregistry FQDNを`mkDefault`で設定。通常代入で別の証明書名へ変更でき、ACME更新unitの`RequiresMountsFor`もこの標準optionの実効値から導出する。DNS provider・runtime env・contact・規約同意は公開`acme`で選択できる。envの復号・供給・権限は利用側で管理する。特殊なACME方式はnative optionも使用可能だが、公開APIのある入力をunit上書きで代用しない。
-- `services.postfix` / `services.dovecot2` / `services.rspamd`、`systemd.services`はnative設定の調整用。依存・生成設定との整合を確認する。
+- `mailserver.x509.useACMEHost`: 選択したregistry FQDNを`mkDefault`で設定。通常代入で別の証明書名へ変更でき、ACME更新unitの`RequiresMountsFor`もこの標準optionの実効値から導出する。DNS provider・runtime env・contact・規約同意は公開`acme`で選択できる。特殊なACME方式はnative optionも使用可能だが、公開APIのある入力をunit上書きで代用しない。
+- `services.postfix` / `services.dovecot2` / `services.rspamd`、`systemd.services`はnative設定の調整用。
 
 ## 設定例
 
-[共通設定](Home)のimport済みNixOSホストに追加する例。DNS名・domain・保存先・runtime secretは実環境のものへ変更する。`stateVersion = 5`は新規構成の例で、既存メールstateの値を無条件に変更しない。
+`stateVersion = 5`は新規構成の例で、既存メールstateの値を無条件に変更しない。
 
 ```nix
 { ... }:
@@ -84,7 +75,7 @@ nix-instantiate --eval --strict --json --expr '
 }
 ```
 
-secretの内容は例に含めない。利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare認証envを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
+利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare認証envを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
 
 共有moduleで管理しないメールendpointをgatewayへ登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)は別途設定）。共有管理するメールOSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。別hostであることだけを理由にfalseにしない:
 
@@ -101,11 +92,10 @@ modules.public-services."mail.example.org".mailserver = {
 
 - 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
-- 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。upstreamの移行手順、対応nixpkgs release、既存`stateVersion`を確認する。NixOSの`system.stateVersion`とは別物。
+- 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。`stateVersion`はNixOSの`system.stateVersion`とは別物。
 - RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。このmoduleはKnot Resolverを有効化しないため、設定例にも既存の`services.kresd`等を保持/用意する。共有`modules.dns`はdnsmasqでありkresdを作らない。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
-- optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。mapにはrelay先に対応する認証情報をsecret管理で用意する。
-- 無効時やremote時にlocal unit・保存先・secretは要求しない。ただしupstreamの静的import自体は有効/無効に関係なく存在する。
-- 秘密の同一pathでのrotation、certificate更新、backend firewall、NAT、保存先mount、権限は利用側で検証する。評価成功は配信成功や実機起動の保証ではない。
+- optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。
+- upstreamの静的import自体は有効/無効に関係なく存在する。
 
 ## 実装
 

@@ -17,11 +17,9 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 
 - NixOS `programs.steam.enable = true`。
 - HM `xdg.mimeApps.enable = true`。steam/steamlink handlerは既定 `steam.desktop`。
-- 公開firewall入力をそれぞれ標準 `programs.steam.remotePlay.openFirewall`、`dedicatedServer.openFirewall`、`localNetworkGameTransfers.openFirewall` へ `mkDefault` で転送します。Steam enableだけではこれらのportを開放しません。標準NixOS optionでの上書きも可能です。
+- 公開firewall入力をそれぞれ標準 `programs.steam.remotePlay.openFirewall`、`dedicatedServer.openFirewall`、`localNetworkGameTransfers.openFirewall` へ `mkDefault` で転送します。Steam enableだけではこれらのportを開放しません。
 
 ## 設定例
-
-[Home](Home)の共有入口をimport済み。既存のunfree許可policyがある場合は保持してください。
 
 ```nix
 {
@@ -34,14 +32,12 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 }
 ```
 
-Remote Play等が必要な場合のみ対応する公開firewall optionをtrueにし、consumerのnetwork/access policyと照合します。
-
 ## 設定の注意
 
 - GPU driver・32bit graphics/runtime・audio・controller/device権限・storage・実行ユーザー/access・stateVersionはconsumer所有です。
-- Steam library、Proton prefix、ログイン・認証情報は配布/初期化しません。保存先のmount/ownership、既存データを確認してください。
-- PCManFMの依存先も有効になります。依存先へ通常代入でfalseを指定すると競合します。
-- URI handlerは全HMユーザーへ適用されます。firewall開放は認証や公開範囲の保証ではありません。
+- Steam library、Proton prefix、ログイン・認証情報は配布/初期化しません。
+- PCManFMの依存先も有効になります。
+- URI handlerは全HMユーザーへ適用されます。
 
 ## 実装
 

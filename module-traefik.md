@@ -2,17 +2,11 @@
 
 [公開サービスAPI](module-public-services)からHTTP/HTTPSとMineOS/mailのTCP/UDP gatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
 
-[共通設定と対象範囲](Home)を参照してください。
-
 ## Packageとバージョン
 
 | image | 既定tag・バージョン |
 | --- | --- |
 | `traefik:v3.7.13` | Traefik 3.7.13、version tag（digest固定ではない） |
-
-```sh
-nix eval --no-write-lock-file --raw '/path/to/dotfiles#nixosConfigurations.HOST.config.virtualisation.oci-containers.containers.traefik.image'
-```
 
 ## 設定項目
 
@@ -35,8 +29,6 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
 Docker publicationは公開 `publishedPortRanges` で指定します。nullは80/443と登録TCP/UDP listenerを個別publishします。明示rangeは生成listenerの集合と正確に一致する必要があり、欠落・追加公開・重複・start>endを拒否します。host/containerのrangeは同一で、TCPはprotocol suffixなし、UDPは `/udp`、list順序を維持します。これはrouteやfirewallの別台帳ではなく、同じlistener集合のDocker表現だけを選ぶAPIです。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
 
 ## 設定例
-
-[共通設定](Home)のimport後、NixOS側へ追加します。
 
 ```nix
 {
@@ -87,12 +79,12 @@ modules.traefik.publishedPortRanges = [
 ## 設定の注意
 
 - static/dynamic設定を `/etc/traefik/{traefik,dynamic}.yml` に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
-- runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。secretの配置・起動順はconsumerで設定します。
-- 証明書stateは `${dataDir}/acme` です。既存 `acme-wildcard.json` を維持し、backupしてください。
-- 80/443と登録されたmail/MineOS listenerのfirewallを開きます。backend・管理port・NAT・interface限定はconsumerの責務です。
+- runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。
+- 証明書stateは `${dataDir}/acme` です。既存 `acme-wildcard.json` を維持します。
+- 80/443と登録されたmail/MineOS listenerのfirewallを開きます。
 - container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
 - 同じlistenerの複数backend/visibility、transport内port重複を拒否します。private MineOSは `udpPorts = []` が必要で、VPN-only UDP ingressはconsumerで管理します。
-- privateはIP allowlistであって認証ではありません。upstream直通経路も閉じてください。
+- privateはIP allowlistであって認証ではありません。
 - Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。参照元の`sunshine-insecure`例外を維持するもので、共有実装のtransport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。
 
 ## 実装

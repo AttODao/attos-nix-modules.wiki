@@ -2,17 +2,11 @@
 
 Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動するuser serviceを設定します。
 
-**Scope:** Home Manager（HM）。独自moduleの自動依存なし。Steamの有効化、Wallpaper Engineの入手とassets配置はconsumerの責任です。共有flake・HMの準備は[共通設定](Home)を参照してください。
+**Scope:** Home Manager（HM）。独自moduleの自動依存なし。Steamの有効化、Wallpaper Engineの入手とassets配置はconsumerの責任です。
 
 ## Packageとバージョン
 
-標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。利用ホストのnixpkgsに依存。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。生成する`linux-wallpaperengine-commands`は共有の起動scriptで、独立した固定upstream versionはありません。
-
-利用ホストのflakeで`HOST`・`USER`を置換します。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-manager.users.USER.services.linux-wallpaperengine.package.version'
-```
+標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。生成する`linux-wallpaperengine-commands`は共有の起動scriptで、独立した固定upstream versionはありません。
 
 ## 設定項目
 
@@ -35,8 +29,6 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 
 ## 設定例
 
-[共通設定](Home)の共有moduleをimportしたNixOS設定です。Steamや壁紙データはユーザーの環境で事前準備してください。
-
 ```nix
 {
   users.users.alice.isNormalUser = true;
@@ -53,7 +45,7 @@ nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.config.home-mana
 }
 ```
 
-これは移行元（`.dotfiles` `68c1ab04de84`）のattodeskの配置です。attolapでは本機能を有効化していません。ID・monitorは実環境に合わせます。ユーザー別のnative置換例:
+これは移行元（`.dotfiles` `68c1ab04de84`）のattodeskの配置です。attolapでは本機能を有効化していません。ユーザー別のnative置換例:
 
 ```nix
 home-manager.users.alice.services.linux-wallpaperengine = {
@@ -64,13 +56,11 @@ home-manager.users.alice.services.linux-wallpaperengine = {
 };
 ```
 
-`systemctl --user status linux-wallpaperengine.service`で起動を確認できます。
-
 ## 設定の注意
 
 - Steam libraryが別directoryなら標準HMの`assetsPath`を変更します。launcherは選択package、assets、audio（silent/volume/automute/processing）、fps、共通extraOptionsと各wallpaperの設定を参照し、shell引数をescapeします。
 - 各壁紙をbackground起動し、最後に`wait`します。通常のHM起動commandではなく共有launcherを使う構成です。
-- 空リストは壁紙を起動しません。monitor名、Wayland/X11 backend、GPU、壁紙形式の対応を実機で確認してください。
+- 空リストは壁紙を起動しません。
 - 設定は全HMユーザーへ配布されます。固定の絶対pathを指定すると他ユーザーにも同じpathを参照させます。未指定assets pathは各ユーザーのHOMEへ追従します。
 - `Custom-Cursors`は環境変数のみでthemeを導入しません。[Hyprland](module-hyprland)のneowallなど別壁紙描画と同一outputで競合しないよう選択してください。
 

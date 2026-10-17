@@ -4,17 +4,11 @@
 
 OpenSSH **client**の共通接続先・多重化・keepaliveを全Home Manager（HM）ユーザーへ適用します。scopeはNixOS + HMですが、client enableはsshdやfirewallを有効化しません。server presetは[openssh](module-openssh)、endpoint登録は[公開サービス](module-public-services)の別APIです。
 
-[共通設定](Home)の共有flake import・HM設定が前提です。client経路に依存moduleはありません。
+client経路に依存moduleはありません。
 
 ## Packageとバージョン
 
 HM標準`programs.ssh`でOpenSSH clientを使用します。**利用ホストのnixpkgsに依存**。custom package・OCI imageはありません。
-
-利用側flakeで確認します（`HOST`は構成名）。
-
-```sh
-nix eval --raw --no-write-lock-file '.#nixosConfigurations.HOST.pkgs.openssh.version'
-```
 
 ## 設定項目
 
@@ -66,8 +60,6 @@ client有効時は登録FQDNのHostName・User・IdentityFile既定値を生成�
 
 ## 設定例
 
-共有flakeをimportしたclientホスト:
-
 ```nix
 {
   users.users.alice.isNormalUser = true;
@@ -88,7 +80,7 @@ client有効時は登録FQDNのHostName・User・IdentityFile既定値を生成�
 }
 ```
 
-鍵は各ユーザーが安全に配置します。remote endpointだけを登録するgatewayの例（HM不要）:
+remote endpointだけを登録するgatewayの例（HM不要）:
 
 ```nix
 modules.public-services."dev.example.org".ssh = {
@@ -106,11 +98,10 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 ## 設定の注意
 
 - activationは`~/.ssh`を0700で作成し、configを**ユーザー所有の実ファイル0600**で置き換えます。store symlinkのowner check問題を避けますが、手編集は次回activationで失われます。追加設定は標準HM `programs.ssh.settings`へ書きます。
-- private key・known_hostsは配布・生成・上書きしません。新しいhost keyは自動登録し、変更されたkeyは拒否します。初回keyの正当性確認は別途行ってください。
-- 共通Hostとregistry由来のFQDNは全HMユーザーへ配布します。ユーザー別の追加Host・鍵配置・接続権限は標準HMと利用側で管理します。
-- 多重化した接続は最大10分残ります。接続先や権限の変更時は古いcontrol connectionも確認してください。
-- endpointの`private`は掲載方針であり、SSH serverそのもののACLではありません。VPN・firewall・sshdの認証設定でアクセスを制限してください。
-- 利用する共有input revisionが、このページで説明するAPIを含むことを確認してください。
+- private key・known_hostsは配布・生成・上書きしません。新しいhost keyは自動登録し、変更されたkeyは拒否します。
+- 共通Hostとregistry由来のFQDNは全HMユーザーへ配布します。
+- 多重化した接続は最大10分残ります。
+- endpointの`private`は掲載方針であり、SSH serverそのもののACLではありません。
 
 ## 実装
 

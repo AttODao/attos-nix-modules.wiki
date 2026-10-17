@@ -4,7 +4,7 @@
 
 ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SSHの案内先・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
-共有moduleのimportは[共通設定](Home)、公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
+公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
@@ -14,12 +14,6 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | --- | --- | --- |
 | `forgejo` | `codeberg.org/forgejo/forgejo:16.0.5@sha256:cf5f5ae6acf2ababca0ee3d255705b83a47f35b25e07fc931d694d60664053fe` | 16.0.5、digest固定 |
 | `forgejo-db` | `postgres:14.24@sha256:c2427de38f998489d36de7ca3553db2134872c400f2b08be4b824e5c50e4d619` | 14.24、digest固定 |
-
-ネットワーク作成の`pkgs.docker`等は、利用ホストのnixpkgsに依存。ホストのversionは次のように評価できます。OCI imageのversionとは独立しており、ビルド・実機起動の確認ではありません。
-
-```sh
-nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
-```
 
 ## 設定項目
 
@@ -45,17 +39,17 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 | `sshHost` | null またはnonEmptyStr | `null` | ローカル必須。Forgejoが案内するSSH hostname |
 | `sshBindAddress` | null またはnonEmptyStr | `null` | ローカル必須。DockerのSSH公開先ホストIP |
 
-`userUid/userGid`は非負整数です。実際のimage・既存データで使用できる数値を利用側が選びます。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
+`userUid/userGid`は非負整数です。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
 
 関連する標準NixOS option:
 
 - `virtualisation.oci-containers.containers.{forgejo,forgejo-db}`の`image`、`environment`、`environmentFiles`、`ports`、`volumes`、`networks`、`dependsOn`、`extraOptions`、`autoRemoveOnStop`。本moduleのこれらの既定値は`mkDefault`なので通常代入で上書きできます。
 - `systemd.tmpfiles.settings."10-forgejo".<path>.d.{mode,user,group}`も`mkDefault`です。既存データの権限調整に使用できます。
-- `systemd.services.{docker-network-forgejo,docker-forgejo,docker-forgejo-db}`の順序・mount要件、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`、`services.openssh.ports`など。通常優先度の設定との競合は明示的に解決してください。
+- `systemd.services.{docker-network-forgejo,docker-forgejo,docker-forgejo-db}`の順序・mount要件、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`、`services.openssh.ports`など。
 
 ## 設定例
 
-[共通設定](Home)の入口をimport済みのNixOS設定です。[Swarm](module-swarm)のroleと役割別入力が前提で、下例はmanagerの必須入力をすべて含みます。IP・UID/GID・保存先は実ホストに合わせて変更してください。Docker/Swarmのenableを重ねて指定する必要はありません。
+[Swarm](module-swarm)のroleと役割別入力が前提で、下例はmanagerの必須入力をすべて含みます。Docker/Swarmのenableを重ねて指定する必要はありません。
 
 ```nix
 { ... }:
@@ -83,7 +77,7 @@ nix eval --impure --expr '(import <nixpkgs> {}).docker.version'
 }
 ```
 
-envファイルは利用側のsecret管理から起動前に配置してください。PostgreSQL用`POSTGRES_PASSWORD`とForgejo用`FORGEJO__database__PASSWD`を整合させ、必要なSMTP認証等もruntimeで供給します。秘密の内容はNix式に書きません。Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayを有効化しません。
+PostgreSQL用`POSTGRES_PASSWORD`とForgejo用`FORGEJO__database__PASSWD`を整合させ、必要なSMTP認証等もruntimeで供給します。Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayを有効化しません。
 
 gatewayで配備なしの登録を行う場合は、保存先・secret・UIDを指定せず、次のようにします。内部backendへのoverlay経路は別途必要です。
 
@@ -97,11 +91,11 @@ modules.public-services."forge.example.org".forgejo = {
 
 ## 設定の注意
 
-- `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。ファイルの存在・復号・secret producerとの順序・rotation後の再起動は利用側で管理します。
+- `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
 - FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
 - Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker/Swarm依存を作りません。
 - 既定で`sshBindAddress:22:22`をDockerが直接publishし、案内portも22です。変更する場合は標準OCI `forgejo.ports`と`forgejo.environment.FORGEJO__server__SSH_PORT`を通常代入で揃えます。SSHはHTTP gatewayのallowlistで保護されません。`private`だけでSSHがprivateになるわけではなく、firewall/NAT・アクセス制限・sshdとのport競合は利用側で確認します。`sshHost`を指定してもそのDNS recordは自動登録されません。
-- 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。既存データのownership・image内UID・バックアップとDB migrationを別途確認してください。データの削除や移行は行いません。
+- 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。データの削除や移行は行いません。
 - SMTPは既定`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`です。標準OCI environmentで変更可能です。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
 - 私設bridge `forgejo`は存在しないときだけ作成します。既存networkは再構成しません。oneshotがactiveでも各コンテナー起動前に実状態を再検査し、pruneで消えたbridgeを再作成します。DockerのautoPruneは共有既定でweeklyです。
 - Docker/Swarm依存は通常優先度の`true`代入です。利用側の通常優先度`false`とは競合します。HMユーザーなしでも利用できます。
@@ -110,5 +104,3 @@ modules.public-services."forge.example.org".forgejo = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
 - [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/ensure-network.sh): create-only bridge作成、競合時のinspect再試行。
-
-評価成功は、OCI imageのbuild・実データでの起動・外部SMTP/SSH疎通を保証しません。利用側への移行・rebuild・実機適用は別作業です。
