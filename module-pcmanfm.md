@@ -34,7 +34,7 @@ PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く�
 }
 ```
 
-移行元（`.dotfiles` `68c1ab04de84`）の保存先差は[userDirs](module-userDirs)で扱います。attodeskは`modules.userDirs.dataDirectory = "/mnt/hdd1";`、attolapは未指定でHMの`home.homeDirectory`に追従します。
+XDG保存先を別diskへ置く場合は[userDirs](module-userDirs)の`modules.userDirs.dataDirectory`（例`"/mnt/hdd1"`）を指定します。未指定ならHMの`home.homeDirectory`に追従します。
 
 ## 設定の注意
 

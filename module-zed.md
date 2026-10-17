@@ -10,7 +10,7 @@ Zed editorを全Home Managerユーザーへ設定します。**Scope:** HM。自
 | `modules.zed.userSettings` | JSON value | `{}`。全HMユーザーへ上書き可能な既定値 |
 | `modules.zed.codexAcp.npmPolicy` | enum | `"default"`（npm設定を管理しない）、または `"bounded-offline"` |
 
-`bounded-offline` は `~/.local/share/zed/external_agents/registry/npx/codex-acp/.npmrc` に元のpolicyを生成します:
+`bounded-offline` は `~/.local/share/zed/external_agents/registry/npx/codex-acp/.npmrc` に次のpolicyを生成します:
 
 ```ini
 audit=false
@@ -36,7 +36,7 @@ modules.zed = {
 };
 ```
 
-標準HM `programs.zed-editor` のpackage・mutableUserSettings等は既存の上書き方法を維持します。userSettingsはHM標準のmutable mergeに渡し、独自activationは作りません。無効時はeditor設定・npmrcを作りません。`"default"` は既存npmrcの手動削除やruntime変更を行う意味ではありません。
+標準HM `programs.zed-editor` のpackage・mutableUserSettings等は標準HMの方法で上書きできます。userSettingsはHM標準のmutable mergeに渡し、独自activationは作りません。無効時はeditor設定・npmrcを作りません。`"default"` は既存npmrcの手動削除やruntime変更を行う意味ではありません。
 
 ## 実装
 

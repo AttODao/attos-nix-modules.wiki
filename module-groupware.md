@@ -7,7 +7,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 ## Packageとバージョン
 
 - `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHP・認証生成用Pythonもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。
-- **利用ホストのnixpkgsに依存**。執筆時のホスト`<nixpkgs>`（`lib.version = "26.11pre-git"`）の参考値: Roundcube `1.7.4`、CardDAV plugin `5.1.3`、Radicale `3.8.0`、nginx `1.30.5`、PHP `8.4.26`、Python `3.14.7`。利用先の値や標準override後の値とは区別する。
+- **利用ホストのnixpkgsに依存**。
 - 依存Mailserverのupstream module revisionは[Mailserver](module-mailserver)を参照。
 
 ## 設定項目
@@ -54,7 +54,7 @@ native HTTPS構成例。Groupwareが同じnamespaceのmailserverを有効化し�
         hashedPasswordFile = "/run/secrets/mail-alice-bcrypt";
         aliases = [ "postmaster@example.org" ];
       };
-      stateVersion = 5; # 新規例。既存stateは従来の値・移行手順を確認
+      stateVersion = 5; # 新規例。既存stateでは既存の値を維持
       dataDir = "/srv/mail";
       dkimDomains."example.org".selectors.mail.keyFile =
         "/run/secrets/mail-dkim";

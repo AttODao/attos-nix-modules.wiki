@@ -51,7 +51,7 @@ NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です�
 - enableだけでは`users.defaultUserShell`や各ユーザーのshellを変更しません。
 - NixOS側はsystem-wide shell設定、HM側は全HMユーザーへ適用します。HMだけの変更がNixOSのprompt設定も変えるわけではありません。
 - promptはNerd Font glyphを多数使用します。fontの導入・terminalのfont指定は別設定です。[fonts](module-fonts)等を利用側で選択します。
-- 現在は両scopeでZsh plugin / Starshipを有効化します。既存の手書きinitや別promptとの二重初期化を移行時に確認してください。
+- 両scopeでZsh plugin / Starshipを有効化するため、手書きinitや別promptとの二重初期化に注意してください。
 
 ## 実装
 

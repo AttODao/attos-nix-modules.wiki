@@ -127,7 +127,7 @@ modules.pipewire = {
 }
 ```
 
-このmoduleだけならHMユーザー指定は不要です。既存のPulseAudioを別途有効化している場合は、移行時に利用側で無効化し、PipeWireのPulse互換と二重運用しないようにします。
+このmoduleだけならHMユーザー指定は不要です。既存のPulseAudioを別途有効化している場合は、利用側で無効化し、PipeWireのPulse互換と二重運用しないようにします。
 
 ## 設定の注意
 

@@ -45,7 +45,7 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 }
 ```
 
-これは移行元（`.dotfiles` `68c1ab04de84`）のattodeskの配置です。attolapでは本機能を有効化していません。ユーザー別のnative置換例:
+ユーザー別のnative置換例:
 
 ```nix
 home-manager.users.alice.services.linux-wallpaperengine = {

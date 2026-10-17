@@ -11,7 +11,7 @@ Hermes Agentの公式dashboard（Chat/PTYを含むAgent全体）をDocker OCI co
 | Hermes Agent OCI | `nousresearch/hermes-agent:rc.4-v0.21.6@sha256:9774f4f39a9bb8c2f68ce728ed5e99ddbad282163be56764afacf88ed952b784` | tag rc.4-v0.21.6、digest固定 |
 | Docker等のホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
 
-実装コメントによると、GitHub v0.21.6のrelease receiptはrc.4を指し、Docker Hubの`v0.21.6` tagはより古いcommitです。固定digestはcommit `818c13be1dc4fd28987e1e881a9408224afd4535`（web/TUI asset込み）のindexです。imageは`lib.mkDefault`で上書きできます。
+Docker Hubの版番号tag（例: `v0.21.6`）はGitHub releaseと別の古いcommitを指すことがあります。更新時はGitHub releaseのreceiptが指すtag（現在は`rc.4-v0.21.6`）のdigestを固定します。現在のdigestはcommit `818c13be1dc4fd28987e1e881a9408224afd4535`（web/TUI asset込み）のindexです。imageは`lib.mkDefault`で上書きできます。
 
 ## 設定項目
 

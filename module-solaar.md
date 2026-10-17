@@ -8,7 +8,7 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 
 - NixOS標準の`programs.solaar.package`をHMへの導入とserviceの実行先にも使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
 - すべて利用ホストのnixpkgsに依存。
-- 同梱`config.yaml`先頭の`1.1.19`は移行元の設定ファイルに記録された値です。実行packageのversion固定ではありません。
+- 同梱`config.yaml`先頭の`1.1.19`はSolaarが設定ファイルに書く記録値です。実行packageのversion固定ではありません。
 
 ## 設定項目
 
@@ -61,8 +61,6 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
   };
 }
 ```
-
-確認した移行元（`.dotfiles` `68c1ab04de84`）ではSolaarはattodeskのみです。attolapの依存ではありません。
 
 ## 設定の注意
 

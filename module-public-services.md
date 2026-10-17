@@ -13,11 +13,11 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | 共通option | 型・既定値 | 説明 |
 | --- | --- | --- |
 | `enable` | bool、false | サービス登録を有効化 |
-| `host` | null / 非空文字列、null | 現行実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
-| `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ。現行の共通既定はtrue |
+| `host` | null / 非空文字列、null | 実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
+| `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
 | `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
 
-DockerサービスのHTTP upstreamは既定で現行server構成のcontainer名・portから導出し、各Dockerサービスにも`backendUrl`（null既定、`deploy = false`では必須）を追加します。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+DockerサービスのHTTP upstreamは既定でcontainer名・portから導出し、各Dockerサービスにも`backendUrl`（null既定、`deploy = false`では必須）を追加します。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ DockerサービスのHTTP upstreamは既定で現行server構成のcontainer名�
 | `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
 | `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。公開record経由は従来どおりで、既存Paseo bridgeも維持します。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## localhost単独利用
 
@@ -149,7 +149,7 @@ image・volume layout等は[Vaultwarden](module-vaultwarden)および各Docker�
 - privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
 - code-server / Sunshineの管理外endpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
-- TLS証明書検証の例外は現行server-dotfilesと同じくSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。
+- TLS証明書検証の例外は自己署名Web UIのSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
 ## 実装

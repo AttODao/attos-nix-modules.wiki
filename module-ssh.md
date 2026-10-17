@@ -1,6 +1,6 @@
 # ssh
 
-単独localhostサーバーは `modules.ssh.server.enable = true`で[OpenSSH](module-openssh)をloopbackだけへ配備し、firewallを開けません。既存 `modules.ssh.enable`は以下のclient機能のままです。endpoint登録・ユーザー作成はしません。サーバーの追加入力は既存 `modules.openssh`で指定します。
+単独localhostサーバーは `modules.ssh.server.enable = true`で[OpenSSH](module-openssh)をloopbackだけへ配備し、firewallを開けません。`modules.ssh.enable`は以下のclient機能です。endpoint登録・ユーザー作成はしません。サーバーの追加入力は既存 `modules.openssh`で指定します。
 
 OpenSSH **client**の共通接続先・多重化・keepaliveを全Home Manager（HM）ユーザーへ適用します。scopeはNixOS + HMですが、client enableはsshdやfirewallを有効化しません。server presetは[openssh](module-openssh)、endpoint登録は[公開サービス](module-public-services)の別APIです。
 
@@ -57,7 +57,7 @@ prefixは`modules.public-services."<FQDN>".ssh`です。
 | `address` | null または空でない文字列 | `null` | **enable時必須（remoteでも必要）**。local DNS用address |
 | `user` | null または空でない文字列 | `null` | client有効時のFQDN Host blockに反映。ユーザー作成・認可はしない |
 
-client有効時は登録FQDNのHostName・User・IdentityFile既定値を生成し、OpenSSHのfirst-matchを考慮してlegacy aliasより前へDAG配置します。標準HMでユーザー別に上書きできます。SSHには`backendUrl` optionがなく、HTTP routeは作りません。実際のserver port・鍵・アクセス許可は標準`services.openssh`と利用側firewallで管理します。
+client有効時は登録FQDNのHostName・User・IdentityFile既定値を生成し、OpenSSHのfirst-matchを考慮して共通Host aliasより前へDAG配置します。標準HMでユーザー別に上書きできます。SSHには`backendUrl` optionがなく、HTTP routeは作りません。実際のserver port・鍵・アクセス許可は標準`services.openssh`と利用側firewallで管理します。
 
 ## 設定例
 
@@ -109,4 +109,4 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): enable-only APIとHM接続。
 - [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host・registry FQDNのDAG順序、mkDefault、実ファイルactivation。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/nixos.nix): systemd SSH proxyの既定無効化。
-- [公開namespace](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存（これも新規source）。
+- [公開namespace](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存。

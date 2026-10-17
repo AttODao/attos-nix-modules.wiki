@@ -25,7 +25,7 @@ OCIのimageは`lib.mkDefault`で、標準optionから上書きできます。
 | `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | `bool` | `false` | 公開CNAMEから除外し、Traefikのallowlistで制限 |
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。既存`vw-data`を含むroot |
+| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`vw-data`を含むroot |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
 | `signupsAllowed` | `bool` | `false` | password自己登録の許可。起動前に`/data/config.json`の`signups_allowed`をatomicに強制し、falseではsignup domain whitelistも消去 |
 | `extraHosts` | hostname→非空address文字列のattrset | `{}` | containerの追加host mapping。SMTPの専用リンク等 |

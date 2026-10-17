@@ -2,7 +2,7 @@
 
 Thunderbird ESRを日本語language packと共有メールprofile付きで全Home Manager（HM）ユーザーへ導入します。scopeはNixOS + HM。NixOSのEvolution Data ServerとGNOME Keyringを自動有効化します。
 
-**固定メールアカウントも全HMユーザーへ適用される**ため、移行時に必ず確認してください。
+**固定メールアカウントも全HMユーザーへ適用される**ため、有効化前に必ず確認してください。
 
 ## Packageとバージョン
 

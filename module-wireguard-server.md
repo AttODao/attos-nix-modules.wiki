@@ -37,7 +37,7 @@ runtime pathは引用符付き文字列。Nix path・store内・colon・改行�
 
 標準optionで必要・関連する設定:
 
-- 対象は現行sourceと同じ`networking.wireguard.interfaces.wg0`です。`ips`は利用側で指定し、`listenPort`は`mkDefault 51820`で通常上書きできます。client endpointは登録FQDNと有効なnative listenPortから導出します。
+- 対象interfaceは`networking.wireguard.interfaces.wg0`固定です。`ips`は利用側で指定し、`listenPort`は`mkDefault 51820`で通常上書きできます。client endpointは登録FQDNと有効なnative listenPortから導出します。
 - `networking.wireguard.useNetworkd`: 共有既定false、trueは拒否。interface `type`は`"wireguard"`必須。`peers`は空必須（runtime同期が所有）。
 - server private keyは標準`networking.wireguard.interfaces.wg0.privateKeyFile`へ引用符付きruntime絶対pathを指定します。共有moduleはmanifest生成前にpathを検査し、不正値・store path・path literal・colon・改行をthrowで拒否します。native `privateKey`はnull、`generatePrivateKeyFile`はfalse必須です。
 - `interfaceNamespace` / `socketNamespace`: peer同期のnamespaceをnative設定から導出する（interfaceNamespace優先）。namespace指定時は`ip netns exec`を使う。

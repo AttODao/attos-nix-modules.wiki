@@ -37,7 +37,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 - `configDir`: 標準HM optionで変更できます。settings・AGENTS配置先に追従します。skillsは共通探索先`~/.agents/skills/`を使います。
 - `settings.packages`: 共有既定は`pi-mcp-adapter`有効時`[ "npm:pi-mcp-adapter@5.3.0" ]`、無効時`[]`。それ以外の管理extensionはsettingsに依存しない自動探索で読み、利用者の追加packageはこの標準optionへ登録できます。`settings.defaultTools`: `read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`, `codemode`、Mermaid Studio有効時は`mermaid_diagram`も追加。
 - `settings.sessions.autoTitle.refreshTurns=4`。
-- `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory、共通探索先`~/.agents/skills/`の個別skill。従来のextension directory symlinkを同じHM管理pathで置換し、manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
+- `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory、共通探索先`~/.agents/skills/`の個別skill。manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
 
 ## 設定例
 
@@ -70,13 +70,13 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 - **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
 - Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。
 - extensionのsourceはHM管理です。settingsは既定のdeclarativeではHM symlink、`settingsMode = "merge"`ではactivationが既定設定に既存設定を再帰mergeし、**既存値を優先**します。provider/model・独自のnested設定を保持し、未指定の共有設定を追加します。
-- merge結果は各ユーザー所有の実ファイル（0600）へ同じdirectory内でatomicに置換します。旧symlinkもsourceを変更せず実ファイルへ移行します。旧generationのlink cleanupより前、HMのwriteBoundaryより後にmergeします。空ファイル・不正JSON・非object・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。dry-runでは書きません。
+- merge結果は各ユーザー所有の実ファイル（0600）へ同じdirectory内でatomicに置換します。declarativeモードのsymlinkはリンク先を変更せず内容を引き継いで実ファイルへ置換するため、HMの`linkGeneration`（前generationのlink cleanup）より前、`writeBoundary`より後にmergeします。空ファイル・不正JSON・非object・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。dry-runでは書きません。
 - mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。`auth.json`、session履歴、その他可変データは管理しません。
 - 管理extensionはHM生成manifestの`pi.extensions`をPiが自動探索します。生成manifestの`pi.skills = []`と別配置のskillsで個別switchを独立させます。mergeモードの`settings.packages`は既存entryの順序を保ち、不足する共有既定（`pi-mcp-adapter`）を末尾へ追加します。`pi-review`は`pi-review/`（entry `extensions/index.ts`）、`pi-usage`はrepo root（entry `index.ts`）、`pi-keep-going`もrepo root（entry `src/index.ts`）です。runtimeの`npm install`は不要です。追加の利用者extensionは標準HMの`settings.packages` / `settings.extensions`で登録してください。
 - `/review`はGitを利用します。`@bacnh85/pi-subagent`は任意で、未導入時は同じsessionのread-only reviewへfallbackします。このmoduleはsubagentを追加しません。
 - `/usage`はproviderのruntime認証を利用してstartup・定期チェックとfooter表示を行います。widgetはupstream既定でopt-inです。providerによってfallbackの最小model probeが課金・quotaを消費し得ます。自動network checkを止める場合は標準HMの`home.sessionVariables.PI_USAGE_PROACTIVE = "false";`を利用できます（手動`/usage`はチェックします）。credentialや`pi-usage.json`はこのmoduleで管理しません。
-- `/kg`は一度だけのfollow-up予約とusage-limit後の自動継続を提供します。**auto-resumeはupstream既定で有効**（reset + 90秒、session上限5回、最大待ち24時間）です。設定は`<agentDir>/keep-going.json`とtrusted projectの`.pi/keep-going.json`で、無効化は`{"autoResume":{"enabled":false}}`。scheduled jobsはsession custom entries、leaseは`<agentDir>/keep-going/locks`へruntimeで保存され、このmoduleは管理しません。provider認証はPiから取得し、Gemini project IDのみPiのstored credential APIを参照します。実認証・quota reset・予約発火は未検証です。
-- 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.0.0` / `>=0.85.0 <1`で、Pi 1.0.2は範囲外です。3つとも1.0.2の実loaderでHM評価sourceのsymlink探索・import・command/event登録は確認していますが、認証付きprovider通信・対話reviewの実動作は未検証です。keep-goingのpeer範囲`>=0.80.8`は1.0.2を含みます。
+- `/kg`は一度だけのfollow-up予約とusage-limit後の自動継続を提供します。**auto-resumeはupstream既定で有効**（reset + 90秒、session上限5回、最大待ち24時間）です。設定は`<agentDir>/keep-going.json`とtrusted projectの`.pi/keep-going.json`で、無効化は`{"autoResume":{"enabled":false}}`。scheduled jobsはsession custom entries、leaseは`<agentDir>/keep-going/locks`へruntimeで保存され、このmoduleは管理しません。provider認証はPiから取得し、Gemini project IDのみPiのstored credential APIを参照します。
+- 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.0.0` / `>=0.85.0 <1`で、Pi 1.0.2は範囲外です。Piやextensionを更新するときは、manifest経由のimportとcommand/event登録が通ることを確認してください。keep-goingのpeer範囲`>=0.80.8`は1.0.2を含みます。
 - Ponytail・context-mode・Mermaid Studioもmanifestのskill探索を抑制し、各skillだけを`~/.agents/skills/`へ登録します。pluginとskillのswitchは独立です。plugin無効でもskillを有効にできますが、extensionのtoolを使うskillはそのtoolが利用できません。context-mode CLIはplugin有効時だけHM/system-wideへ追加します。
 
 ## 個別switchと追加方法
@@ -94,8 +94,8 @@ skill名: `find-skills`, `grilling`, `improve-codebase-architecture`,
 公開boolean optionとHM選択は自動生成されるため、各resourceのoption定義を
 `default.nix` / `home.nix`へ増やす必要はありません。
 `settingsMode = "merge"`では既存の手編集`defaultTools`も優先し、`packages`は既存entryを保持したまま不足する共有既定を追加します。
-旧共有moduleが自動登録した`/nix/store/<hash>-context-mode-1.0.169/lib/context-mode`形式の
-**string entryだけ**はmerge時に除去し、生成manifestと個別skillsへ移行します。
+`/nix/store/<hash>-context-mode-1.0.169/lib/context-mode`形式の**string entryだけ**は、
+生成manifestと個別skillsに重複するためmerge時に除去します。
 それ以外のpackageや、明示filter付きobject entryは保持します。後者や独自extensionを
 別途登録している場合は共有switchとは独立に読み込まれるため、backup後に利用者側で調整します。
 switchは共有設定のみを制御し、利用者が別途登録したextension/skillは削除しません。
@@ -117,7 +117,6 @@ URLのportだけをLOCAL_PORTへ変更してlocalブラウザで開き、
 tokenは図の閲覧・編集権限を持つruntime capabilityなので公開・永続記録しないでください。
 PiとSSHを起動したままにし、新session/projectのURLではport/tokenを再確認します。
 headless環境では`open` / `/mermaid`によるserver側browser起動を避けます。
-development VMのPi 1.0.2で図のvalidate/create・token付きHTTP・未認証拒否と、実際の動的portへのSSH local転送を確認しています。実ブラウザの描画・編集・export UIは別途確認してください。
 
 ## 実装
 

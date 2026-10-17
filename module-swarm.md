@@ -67,7 +67,7 @@ worker（別ホストの設定）:
 }
 ```
 
-既存のprivate cableで自動参加を維持する追加入力（host address/firewallはconsumer管理）:
+信頼したprivate linkで自動参加する追加入力（host address/firewallはconsumer管理）:
 
 ```nix
 # manager
@@ -83,12 +83,12 @@ modules.swarm.tokenFetch = {
 
 ## 設定の注意
 
-- 既存role/clusterを変更しません。managerは公開registryのDocker backend（他OS所有分も含む）とlocal containerが使う`backend-*` overlayを`--opt encrypted`付きで作成します。同名の既存networkがencrypted attachable overlayでない場合は再作成せず失敗するため、移行は明示的に行ってください。
-- tokenの外部供給はconsumer管理、既存private linkの自動配送はopt-in `tokenTransport` / `tokenFetch` で共有moduleが担当します。managerは`tokenOutputFile`へ0600でatomic交換し、初期tokenをjournalへ流しません。workerはruntime `joinTokenFile`をsystemd `LoadCredential`の`join-token`として読み、`%d/join-token`をscriptへ渡します。
+- 既存role/clusterを変更しません。managerは公開registryのDocker backend（他OS所有分も含む）とlocal containerが使う`backend-*` overlayを`--opt encrypted`付きで作成します。同名の既存networkがencrypted attachable overlayでない場合は再作成せず失敗するため、置換は手動で行ってください。
+- tokenの外部供給はconsumer管理、private linkでの自動配送はopt-in `tokenTransport` / `tokenFetch` で共有moduleが担当します。managerは`tokenOutputFile`へ0600でatomic交換し、初期tokenをjournalへ流しません。workerはruntime `joinTokenFile`をsystemd `LoadCredential`の`join-token`として読み、`%d/join-token`をscriptへ渡します。
 - worker join時のtokenはDocker CLIのprocess引数に短時間現れます。
 - 既定readiness serverは非秘密の `/networks-ready` / `/networks-ready/backend-*` の状態だけを返し、token/directoryを公開しません。tokenTransportを明示した場合だけ同じunitに `LoadCredential = worker-token:<tokenOutputFile>` を付け、credential snapshotの `/worker-token` とmarkerだけを配信します。tokenの0600を変えず、directory listing/access logを作りません。allowlistは両endpointを制限し、応答はno-storeです。token rotation時のlistener credential更新には再起動が必要です。
 - tokenFetchはjoinのrequires/after依存で、systemdがjoin credentialをsnapshotする前に取得します。既参加workerでも取得が必要です。HTTP proxyを迂回し、sourceAddressを指定でき、60回/2秒間隔でretry、SWMTKN-1 prefixを検査して0600のruntime fileへatomic交換します。失敗は既存tokenを置換しません。
-- **このopt-in transportは平文HTTPです。** source IP allowlistは認証や暗号化ではありません。既存の信頼した専用ケーブルとfirewallを維持する用途だけに使い、共有LAN/Internetへ拡大する前に別途SSH/TLS等のidentityを用意してください。manual token配置を自動参加の新しい前提にしません。
+- **このopt-in transportは平文HTTPです。** source IP allowlistは認証や暗号化ではありません。信頼した専用リンクとfirewallで閉じた経路だけに使い、共有LAN/Internetへ拡大する前に別途SSH/TLS等のidentityを用意してください。manual token配置を自動参加の新しい前提にしません。
 - 2377/TCP、7946/TCP+UDP、4789/UDP、readinessの2378/TCPをLAN/VPNだけに許可します。encrypted overlayのdata通信にはESP（IP protocol 50）も必要です。
 
 ## 実装

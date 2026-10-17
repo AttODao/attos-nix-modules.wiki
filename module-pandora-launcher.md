@@ -48,7 +48,7 @@ pandoragh my-instance upgrade
 pandoragh my-instance remove owner/mod-repo
 ```
 
-Fabric / Forge / NeoForge / Quiltを認識します。旧instanceの`mmc-pack.json`と、新しい`info_v1.json`の両形式に対応します。
+Fabric / Forge / NeoForge / Quiltを認識します。instance metadataは`mmc-pack.json`形式と`info_v1.json`形式の両方を読みます。
 
 ## 設定の注意
 

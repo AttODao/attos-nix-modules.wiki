@@ -4,7 +4,7 @@
 
 ## 公開API
 
-namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。単独利用は同じ入力を `modules.ollama`へ指定します（hostname既定localhost、host/deploy/private等不要）。旧公開recordの`open-webui`は使いません。
+namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。単独利用は同じ入力を `modules.ollama`へ指定します（hostname既定localhost、host/deploy/private等不要）。公開recordに`open-webui` serviceはなく、WebUIは`ollama.webui`で有効化します。
 
 | option | 型・既定値 | 意味 |
 | --- | --- | --- |
@@ -75,9 +75,9 @@ UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.
 
 ## 保持と安全性
 
-- module統合・webui切替で既存モデル・認証・DB・保存先・pairingは移動・削除しません。UI無効化は可変データの削除ではありません。
+- webui切替で既存モデル・認証・DB・保存先・pairingは移動・削除しません。UI無効化は可変データの削除ではありません。
 - containerのloopbackではhost Ollamaへ届きません。listenAddress、ollamaUrl、routing/firewallを揃えます。
-- UI/Terminalは従来のcontainer/service名を保持し、Terminalにhost全体・Docker socketをmountしません。
+- container名は`open-webui`・`open-terminal`で、Terminalにhost全体・Docker socketをmountしません。
 - 同じ所有OSに同種local deploymentは1件までです。
 
 ## 実装

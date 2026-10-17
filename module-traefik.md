@@ -65,7 +65,7 @@ virtualisation.oci-containers.containers.traefik.cmd = [
 ];
 ```
 
-MCSManagerにgame port（TCP 25500–25600、UDP 19132–19137）、mailに既定`tcpPorts`を登録している場合、旧Docker rangeを維持する公開入力の例:
+MCSManagerにgame port（TCP 25500–25600、UDP 19132–19137）、mailに既定`tcpPorts`を登録している場合に、Docker rangeでまとめてpublishする例:
 
 ```nix
 modules.traefik.publishedPortRanges = [
@@ -81,15 +81,14 @@ modules.traefik.publishedPortRanges = [
 
 - static/dynamic設定を `/etc/traefik/{traefik,dynamic}.yml` に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
 - runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。
-- 証明書stateは `${dataDir}/acme` です。既存 `acme-wildcard.json` を維持します。
+- 証明書stateは `${dataDir}/acme/acme-wildcard.json` です。再発行を避けるため既存ファイルを保持してください。
 - 80/443と登録されたmail/MCSManager game listenerのfirewallを開きます。
 - container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
 - 同じlistenerの複数backend/visibility、transport内port重複を拒否します。MCSManagerの管理UIはprivate必須で`backendUrl`・`daemonBackendUrl`が必要です（`/daemon/`はprefixを保持してdaemonへ転送）。管理portをgame portとして公開できません。game TCP/UDP listenerは`private`に関係なくallowlistなしで公開され、VPN-only game ingressはconsumerで管理します。mail TCP listenerはmail登録の`private`に従います。
 - privateはIP allowlistであって認証ではありません。
-- Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。参照元の`sunshine-insecure`例外を維持するもので、共有実装のtransport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。
+- Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。transport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)
-- [参照元Traefik](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/commit/492d18d88ec56135be1d9d5e9e50bd9e04d6b258/modules/features/services/traefik/nixos.nix): 固定した非秘密の旧設定。

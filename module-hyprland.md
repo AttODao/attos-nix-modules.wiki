@@ -21,7 +21,7 @@ HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します
 
 `settings`は標準HMのLua形式です。`config.decoration.rounding`等は既定の他のfieldを保持して上書きし、`monitor`・`bind`等のlistは全体を置換します。`lib.generators.mkLuaInline`も使えます。ユーザー別の標準`home-manager.users.<user>.wayland.windowManager.hyprland.settings`による通常代入が優先します。Hyprland無効時には適用しません。
 
-旧`modules.hyprland.monitors`は廃止しました。`modules.hyprland.settings.monitor`へ移し、従来値を維持する場合は各要素へ`scale = 1`を明示してください。未指定時の共有monitorは`[ { output = ""; mode = "preferred"; position = "auto"; scale = 1; } ]`です。`bitdepth`・`cm`や他のmonitor fieldもLuaの形式で直接指定できます。
+monitorは`modules.hyprland.settings.monitor`で指定します。未指定時の共有monitorは`[ { output = ""; mode = "preferred"; position = "auto"; scale = 1; } ]`で、指定するとlist全体を置換するため、`scale = 1`を使う場合も各要素へ明示してください。`bitdepth`・`cm`や他のmonitor fieldもLuaの形式で直接指定できます。HDR出力は例えば`{ output = "DP-1"; mode = "2560x1440@143.999"; position = "1920x260"; scale = 1; bitdepth = 10; cm = "hdr"; }`のようにmonitorごとに指定します。
 
 関連する標準option:
 
@@ -81,11 +81,9 @@ modules.hyprland.settings.window_rule = [ {
 } ];
 ```
 
-Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingには別途調査が必要です。
+Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingはこのruleでは扱いません。
 
 greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
-
-確認した移行元（`.dotfiles` `68c1ab04de84`）のattodeskは、HDMI-A-2 `1920x1080@100` / `0x0`、DP-1 `2560x1440@143.999` / `1920x260`、HDMI-A-1 `1920x1080@60` / `4480x394`。前二つだけ`bitdepth = 10; cm = "hdr";`です。attolapは既定monitor・HDRなしで、`lidSwitch`と`neowall`を有効にします。
 
 ## Headless container API
 
@@ -125,7 +123,7 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaのsystemd launcherは共有hookと排他的に動作します。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
 - `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
-- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。旧laptopの空 `.keep` は不要です。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有 `home.activation.ensureHyprlandScreenshotsDir` が `writeBoundary` 後に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。userDirsだけではこの子directoryは作られず、activationは既存画像を上書きしません。
 - logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
 - 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。
 

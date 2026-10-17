@@ -36,7 +36,7 @@
     enable = true;
     target = "example.org";
     environmentFile = "/run/secrets/cloudflare.env";
-    # 旧recordを引き継ぐ場合は元のownership commentを指定
+    # 既存recordを引き継ぐ場合はそのrecordのownership commentを指定
     comment = "managed by attos public services";
   };
 }
@@ -46,7 +46,7 @@
 
 - envには `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ZONE_ID` が必要です。
 - stale削除は同じtarget・同じownership commentのCNAMEだけです。TXT/MX等は削除しません。
-- target/commentを変更した際の旧record整理は自動引継ぎされません。既存recordのmarkerを確認し、consumerで整理してください。
+- target/commentを変更した際の変更前record整理は自動引継ぎされません。既存recordのmarkerを確認し、consumerで整理してください。
 - DDNSのような定期timerはありません。起動時・生成設定変更時に同期し、失敗時は5分後に再試行します。
 - 生成設定は `/etc/cloudflare/public-cnames.json`。
 

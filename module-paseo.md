@@ -13,7 +13,7 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 
 ## 設定項目
 
-### 公開namespace（新しい登録経路）
+### 公開namespace
 
 以下のprefixは`modules.public-services."<FQDN>".paseo`です。
 

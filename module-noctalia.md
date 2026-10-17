@@ -6,7 +6,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 
 ## Packageとバージョン
 
-- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（desktopの5.1.0を更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
+- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（host側の既存versionを更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
 - `screenRecorder.convertToX.enable`時は`pkgs.ffmpeg-full`を使う`recording-to-x`と、`lib.hiPrio`の`gpu-screen-recorder` wrapperを追加。同名binaryの衝突を避け、wrapperは上記NixOS選択packageの絶対pathを呼びます。この分岐ではNixOSの`programs.gpu-screen-recorder.enable = true`も設定します（録画enableだけでは設定しません）。
 - HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
 - EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
@@ -56,7 +56,7 @@ accountsはすべてのHMユーザーへ`programs.noctalia.settings.calendar.acc
 
 package/launcherは全HMユーザーの標準optionへ`mkDefault`で渡します。requires/afterは**実効HM systemd launcherがtrueの場合だけ**Noctalia unitへ追加し、upstreamのgraphical-session依存を保持します。unit名は`.service`等を含む完全名。requiresに`hyprland-headless-output.service`があるlauncherは同unitのWantedByにも登録し、output再作成後に起動を復帰します。Sunshineと同様に単独の手動停止は維持します。依存先の作成はしません。Noctalia無効時はpackage/dependencyを指定してもserviceを作りません。
 
-Hyprlandの共有compositor hookは実効launcherを見て直接起動を省略するため、systemdとの二重起動を避けます。別inputのversion 5.1.0を維持する例:
+Hyprlandの共有compositor hookは実効launcherを見て直接起動を省略するため、systemdとの二重起動を避けます。別inputの固定packageを使う例:
 
 ```nix
 modules.noctalia = {

@@ -68,4 +68,3 @@ Pi catalogから次は除外します:
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/home.nix): enable、skill選択、MCP登録。
-- 実体化したHM home filesをsandbox HOMEへ置き、Claude Code 2.1.302（claude-code-nix）の`claude plugin list`で、MCP・LSPを含む生成plugin `hm@skills-dir`が`loaded`になることを確認しました。context-mode 1.0.169のMCP initialize / tools/listも確認済みです。実認証での対話・skill起動は未検証です。

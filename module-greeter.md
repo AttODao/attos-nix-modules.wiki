@@ -51,7 +51,6 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 
 - cursorはURL文字列や完成済みthemeではなく、ルートに`cursors/`があるXcursor archiveを想定します。XcursorからHyprcursorを生成し、名前を`Custom-Cursors`へ揃えます。
 - greeterのcursor packageはユーザーセッションへ自動配布しません。Hyprland側で同じthemeを使う場合はユーザー側にも導入してください。
-- 移行元（`.dotfiles` `68c1ab04de84`）ではattodeskのoutputは`DP-1`、attolapは省略です。
 - `modules.hyprland.enable = false;`という通常代入は自動依存と競合します。
 - [login-pin](module-login-pin)を使う場合も対象は固定の`attodao`、greetd/TTYのみです。
 
