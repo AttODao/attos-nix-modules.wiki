@@ -24,7 +24,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 | `accounts` | null または upstream `mailserver.accounts`の型（account submoduleのattrset） | `null` | local必須。各accountはruntime credential fileを必須とし、inline hashは禁止 |
 | `stateVersion` | null または int | `null` | local必須。upstreamの正のstate versionと移行条件も満たすこと |
 | `systemName` | 非空文字列 | `"Mail system"` | メールシステムの表示名 |
-| `acme.dnsProvider` | null または非空文字列 | `null` | 指定時はmail hostnameのDNS-01証明書を構成。nullでは既存native ACME設定に介入しない |
+| `acme.dnsProvider` | null または非空文字列 | `null` | 指定時はmail hostnameのDNS-01証明書を構成し、反映確認のresolverを標準`security.acme.certs.<host>.dnsResolver`で`1.1.1.1:53`（`mkDefault`）にする。host resolverが`_acme-challenge`の否定応答をcacheして確認が時間切れになるのを避けるため（Traefikと同じ）。nullでは既存native ACME設定に介入しない |
 | `acme.environmentFile` | null またはruntime path文字列 | `null` | dnsProvider指定時に必須。provider認証envの復号済みpath |
 | `acme.email` | null または非空文字列 | `null` | DNS-01設定時のcontact。既存ACME defaultも利用可能 |
 | `acme.acceptTerms` | bool | `false` | DNS-01設定時の規約同意。利用者が明示する |
