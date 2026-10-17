@@ -7,6 +7,7 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 | package | バージョン |
 | --- | --- |
 | Docker / systemd | 利用ホストのnixpkgsに依存 |
+| `attopkgs.attos-docker` | repo内Go program（標準libraryのみ）。共有bridge networkの作成・検査（`network ensure`） |
 
 ## 設定項目
 
@@ -33,9 +34,12 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 ## 設定の注意
 
 - 一般ユーザーのDocker group所属は追加しません。
+- 共有serviceが所有するlocal bridge（Forgejo・Immich・Karakeep・単独利用の`local-services`・Traefikの`nativeBackendNetwork`）は内部option `modules.docker.networks.<name>`（`subnet`・`gateway`・`options`）で宣言され、`docker-network-<name>.service`が作成・検査します。consumer向けAPIではありません。既存networkはlocal scopeのbridgeであること、指定した`options`、`subnet`指定時はIPAMが`subnet`・`gateway`だけの1件であることを検査し、不一致は**再作成せず失敗**します（移行は手動）。作成が競合した場合は作成後に再inspectします。
+- そのnetworkへ名前（`name=<net>,ip=...`形式を含む）で接続するcontainer unitは`docker-network-<name>.service`をrequires/afterし、prune後もunitがactiveのまま残るため起動前に毎回同じ検査を再実行します。
 - `:latest` imageのcontainerは `pull = "always"` が必須です。activationでは、現在稼働中の該当unitだけ `try-restart` します。停止中のunitをactivationで勝手に起動しません。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/default.nix)
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix)
+- [attos-docker](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/attos-docker): bridge network検査・Swarm操作のGo program

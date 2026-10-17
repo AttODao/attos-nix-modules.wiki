@@ -105,4 +105,4 @@ modules.public-services."forge.example.org".forgejo = {
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
-- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/ensure-network.sh): create-only bridge作成、競合時のinspect再試行。
+- bridge `forgejo` は共有[Docker](module-docker)の`modules.docker.networks`で作成・検査します。

@@ -1,13 +1,12 @@
 # cloudflare-public-cnames
 
-有効かつ非privateな [公開サービス](module-public-services)からCloudflare CNAMEを同期します。scope: NixOS。DDNSと同じscriptを再利用します。
+有効かつ非privateな [公開サービス](module-public-services)からCloudflare CNAMEを同期します。scope: NixOS。
 
 ## Packageとバージョン
 
 | package | バージョン |
 | --- | --- |
-| Python 3 | 利用ホストのnixpkgsに依存 |
-| `sync-dns.py` | `cloudflare-ddns` のrepo内script、独立したrelease versionなし |
+| `attopkgs.cloudflare-cnames` | repo内のGo program（標準libraryのみ、利用ホストのGoでbuild時だけcompile）。独立したrelease versionなし |
 
 ## 設定項目
 
@@ -52,4 +51,4 @@
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-public-cnames/default.nix)
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-public-cnames/default.nix) / [cloudflare-cnames](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cl/cloudflare-cnames/main.go)

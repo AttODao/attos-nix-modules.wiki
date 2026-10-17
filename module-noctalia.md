@@ -2,12 +2,11 @@
 
 Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest paletteと任意の画面録画機能を配布します。
 
-**Scope:** Home Manager（HM）＋条件付きNixOS recorder設定。独自moduleの自動依存なし。[Hyprland](module-hyprland)・[Solaar](module-solaar)から有効化されます。
+**Scope:** Home Manager（HM）のみ。独自moduleの自動依存なし。[Hyprland](module-hyprland)・[Solaar](module-solaar)から有効化されます。
 
 ## Packageとバージョン
 
 - HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（host側の既存versionを更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
-- `screenRecorder.convertToX.enable`時は`pkgs.ffmpeg-full`を使う`recording-to-x`と、`lib.hiPrio`の`gpu-screen-recorder` wrapperを追加。同名binaryの衝突を避け、wrapperは上記NixOS選択packageの絶対pathを呼びます。この分岐ではNixOSの`programs.gpu-screen-recorder.enable = true`も設定します（録画enableだけでは設定しません）。
 - HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
 - EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
 
@@ -22,7 +21,6 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `modules.noctalia.screenRecorder.enable` | bool | `false`。Noctalia有効時のみ録画設定を追加 |
 | `modules.noctalia.screenRecorder.source` | non-empty string | `"portal"` |
 | `modules.noctalia.screenRecorder.codec` | non-empty string | `"h264"` |
-| `modules.noctalia.screenRecorder.convertToX.enable` | bool | `false`。有効なNoctaliaでは`screenRecorder.enable = true`が必要（assertion） |
 
 `calendar.accounts.<id>`のfields:
 
@@ -35,14 +33,14 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `calendars` | list of string | `[]` |
 | `passwordFile` | null or absolute runtime path string | `null`。Nix store path（store rootも）、`:`、改行・CRを拒否 |
 
-通常のlocation、CalDAV account、dock、録画source/codec、HDR変換の選択にはpublic `modules.noctalia.*`を推奨します。source/codecはenumではなく空でない文字列で、plugin・GPUが理解する値かはconsumerが確認します。
+通常のlocation、CalDAV account、dock、録画source/codecの選択にはpublic `modules.noctalia.*`を推奨します。source/codecはenumではなく空でない文字列で、plugin・GPUが理解する値かはconsumerが確認します。
 
 accountsはすべてのHMユーザーへ`programs.noctalia.settings.calendar.account.<id>`の調整可能な既定として渡されます。`type = "caldav"`、`provider = "custom"`、`server_url = serverUrl`と他のfieldsを生成し、`passwordFile != null`時だけ`credential_source = "file"`と`password_file`を追加します。nullは資格情報を生成しません。
 
 関連する標準HM option（`home-manager.users.<user>`以下）:
 
 - `programs.noctalia.{enable,package,settings,customPalettes,systemd.enable,checkConfig}`。共有ではenableをtrue、Everforestをcustom paletteとして登録。systemd serviceは自動有効化しません。
-- `xdg.userDirs.videos`: 録画先の基準。既定は`${config.xdg.userDirs.videos}/Recordings`。標準`programs.noctalia.settings.plugin_settings."noctalia/screen_recorder".directory`で変更した場合、activationもその有効な保存先を`install -d -m 755`で作成します。既存の録画内容は削除・置換しません。変換scriptsも同じ保存先を使用します。
+- `xdg.userDirs.videos`: 録画先の基準。既定は`${config.xdg.userDirs.videos}/Recordings`。標準`programs.noctalia.settings.plugin_settings."noctalia/screen_recorder".directory`で変更した場合、標準HM `systemd.user.tmpfiles.rules`もその有効な保存先を0755で作成します（activationとログイン時）。既存の録画内容は削除・置換しません。
 - 録画時はplugin `noctalia/screen_recorder`、widget、bar項目、`gpu-screen-recorder`をまとめて追加。directory / source / codec、dockのpinned list、accountの各field、非nullのlocation addressは`mkDefault`です。
 
 ### Package・launcher・依存
@@ -103,7 +101,6 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
       enable = true;
       source = "portal";
       codec = "h264";
-      convertToX.enable = false;
     };
   };
   modules.foot.enable = true; # pinned appの導入は自動ではない
@@ -111,28 +108,6 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 ```
 
 [Hyprland](module-hyprland)の共有hookは実効 `programs.noctalia.systemd.enable` がtrueなら直接起動しません。共通のlauncher選択は `modules.noctalia.systemd.enable`を使えます。録画時のXDG保存先を明示したい場合は[userDirs](module-userDirs)も選択します。
-
-### 任意のHDR録画変換
-
-対応するGPU・セッションでHDR録画を選ぶ場合の例です。これらは共有の既定値ではありません。
-
-```nix
-{
-  modules.noctalia = {
-    enable = true;
-    screenRecorder = {
-      enable = true;
-      source = "focused";
-      codec = "hevc_hdr";
-      convertToX.enable = true;
-    };
-  };
-}
-```
-
-変換scriptsはconsumer assetsではなく共有`modules/noctalia/`にあります。wrapperは録画成功後、明示された出力file（なければ保存先で録画開始後に更新された最新の非`-x.mp4`）をバックグラウンド変換し、`*-x.log`を残します。元recorderの引数・終了statusを保持します。
-
-`recording-to-x [INPUT [OUTPUT]]`はHDRをSDR/BT.709へtone-mapし、1280×720に収めたH.264/AAC MP4を既定の`*-x.mp4`へ出力します。INPUT省略時は保存先の最新MP4（非`-x.mp4`優先）を選択。元の録画は保持し、一時fileで変換成功後に出力を置換します（同じ出力先への再実行は上書き）。HDR検出や実機での対応保証はしません。
 
 ## 設定の注意
 
@@ -143,7 +118,5 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/default.nix): public API、型付きaccount、HM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location転送、録画・変換package、保存先activation。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/nixos.nix): 変換のassertionと条件付きrecorder有効化。
-- [gpu-screen-recorder-auto-x.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/gpu-screen-recorder-auto-x.sh)・[recording-to-x.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/recording-to-x.sh): 自動変換wrapperと変換処理。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location転送、録画package、保存先のtmpfiles rule。
 - [Everforest.json](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/Everforest.json): 同梱palette。[upstream出典](https://github.com/noctalia-dev/community-palettes/blob/0132bda247fb305e6d4829917563f4505a64a9a0/Everforest/Everforest.json)。

@@ -1,63 +1,73 @@
 # wireguard-client
 
-復号済みruntime configをNetworkManagerへ一時WireGuard profileとしてimportします。**Scope:** NixOS。NetworkManagerを有効化します。serverは別の[WireGuard server](module-wireguard-server)。導入は[Home](Home)。
+宣言したWireGuard tunnelをNetworkManagerのruntime profileとして作成します。**Scope:** NixOS。NetworkManagerを有効化します。serverは別の[WireGuard server](module-wireguard-server)。導入は[Home](Home)。
 
 ## Packageとバージョン
 
-NetworkManager（libnm・NM typelib・cleanup用nmcli）とPython 3 + PyGObjectはホストのnixpkgs依存です。`python3.withPackages (ps: [ ps.pygobject3 ])` とNetworkManagerの `lib/girepository-1.0` を使います（共有flakeのnixpkgsはpackages出力専用）。native WireGuard importerはlibnm 1.40以降が必要です。独自WireGuard parserはありません。
+NetworkManagerとnm-file-secret-agentはホストのnixpkgs依存です。profileは標準の`networking.networkmanager.ensureProfiles.profiles`、秘密鍵の受け渡しは標準の`networking.networkmanager.ensureProfiles.secrets.entries`（nm-file-secret-agent）で行い、独自scriptはありません。
 
 ## 設定項目
 
 | 独自option | 型 | 既定値・条件 |
 | --- | --- | --- |
 | `modules.wireguard-client.enable` | bool | false |
-| `modules.wireguard-client.tunnels` | attrset of absolute runtime path strings | `{}`。interface名 → 復号済みWireGuard configの引用符付き絶対パス |
-| `modules.wireguard-client.secretService` | null またはservice名文字列 | `null`。既存復号unitを非空tunnels時のrequires/afterへ追加 |
+| `modules.wireguard-client.tunnels` | attrset of submodule | `{}`。interface名 → tunnel定義（下表） |
 
-interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と `..` 単独は拒否します。pathはNix path literal、store path、colon/改行、相対pathを拒否します。Nixはsecret内容を読みません。
+interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と `..` 単独は拒否します。
+
+`tunnels.<interface>`のfields:
+
+| field | 型 | 既定値・条件 |
+| --- | --- | --- |
+| `privateKeyFile` | absolute runtime path string | 必須。復号済みclient秘密鍵。Nix path literal、store path、colon/改行を拒否 |
+| `addresses` | non-empty list of string | 必須。CIDR付きinterface address（IPv4/IPv6、`:`を含むものをIPv6として扱う） |
+| `dns` | list of string | `[]`。接続中に使うDNS server |
+| `peers` | non-empty list of submodule | 必須。下表 |
+
+`peers`の各要素:
+
+| field | 型 | 既定値・条件 |
+| --- | --- | --- |
+| `publicKey` | base64 WireGuard公開鍵 | 必須。秘密ではなくNix storeへ入ります |
+| `endpoint` | null or string | `null`。`host:port` |
+| `allowedIPs` | list of string | 必須。CIDR付き |
+| `persistentKeepalive` | null or 1–65535 | `null` |
 
 ## 設定例
 
-指定fileの取得・復号・rootからの読み取り権限はconsumerが別途設定します。
+秘密鍵fileの取得・復号・rootからの読み取り権限はconsumerが別途設定します。
 
 ```nix
 {
   modules.wireguard-client = {
     enable = true;
-    tunnels.wg0 = "/run/secrets/wireguard/wg0.conf";
+    tunnels.wg0 = {
+      privateKeyFile = "/run/secrets/wireguard/wg0.key";
+      addresses = [ "10.252.0.2/32" ];
+      dns = [ "10.252.0.1" ];
+      peers = [
+        {
+          publicKey = "<server public key>";
+          endpoint = "wg.example.org:51820";
+          allowedIPs = [ "0.0.0.0/0" ];
+          persistentKeepalive = 25;
+        }
+      ];
+    };
   };
 }
 ```
 
-SOPSの既定はactivation scriptでの復号で、サービス再起動前にsecretを配置します。
-`sops-install-secrets.service` は `sops.useSystemdActivation = true` の場合だけ存在します。
-SOPSをimport済みのconsumerでは、公開APIで実際の復号方式に応じて選択します。
-
-```nix
-{ config, ... }:
-{
-  modules.wireguard-client.secretService =
-    if config.sops.useSystemdActivation then
-      "sops-install-secrets.service"
-    else
-      null;
-}
-```
-
-service名は `[-a-zA-Z0-9@_.:]+[.]service` に一致する必要があります。moduleはSOPSや復号unitを作らず、enableかつ非空tunnels時だけ依存を追加します。
-
-rotation時もconsumer側のsecret管理からwireguard-client-import.serviceをrestartします。SOPSなら該当secretの `restartUnits = [ "wireguard-client-import.service" ];` をconsumerで指定します。
+既存のwg-quick形式`.conf`からは、`[Interface]`の`Address`/`DNS`、`[Peer]`の`PublicKey`/`Endpoint`/`AllowedIPs`/`PersistentKeepalive`をそれぞれのfieldへ移し、`PrivateKey`だけを単独のruntime fileにします。
 
 ## Runtime動作・注意
 
 - `networking.networkmanager.enable = true` は通常優先度の代入です。consumerの通常代入falseと競合します。
-- 空のtunnelsではNetworkManagerだけ有効化し、import unitは作りません。空でなければrootのoneshot unitがmulti-user.targetで起動し、NetworkManagerをrequires/after/partOfで参照します。
-- systemd `LoadCredential` で開始時のsecretを渡し、0700の `/run/wireguard-client`、UMask 0077で一時copyを扱います。copyはimport後/失敗時に削除し、secretをNix storeへcopyしません。
-- libnmの `NM.conn_wireguard_import` でローカルに読み込み、**daemonへ追加する前に** profile名を `WireGuard: wg0`、interface名を `wg0`、autoconnectをfalseへ設定します。`NM.Client.add_connection2` は `IN_MEMORY | BLOCK_AUTOCONNECT`（0x22）で追加します。追加直後にも自動接続対象にならず、import後のmodifyに依存しません。**moduleはVPNをactivateしません。**
-- consumerの接続権限に応じてNM UIまたは `nmcli connection up "WireGuard: wg0"` で接続します。重複名がある場合はUUIDを使ってください。
-- native importerが生成したUUIDをdaemon追加前に所有記録へ保存します。stop/失敗時はそのUUIDだけをnmcliで削除し、既存の無関係なprofileは削除しません。UUIDが空の記録は記録名（一時のrandom ID）でprofileを削除します。削除失敗時は記録を保持して次回startで再試行します。
-- profileは非永続です。secret由来のnmcli出力・libnm例外内容はerror logへ出さず、generic errorだけを表示します。
+- profileは`wireguard-<interface>`、表示名`WireGuard: <interface>`、`autoconnect = false`で、標準の`NetworkManager-ensure-profiles.service`が`/run/NetworkManager/system-connections`へ書きます。rebootで消え、起動時に再作成されます。**moduleはVPNをactivateしません。**
+- 秘密鍵はprofileへ書かず（`private-key-flags = 1`、agent管理）、接続時にnm-file-secret-agentがruntime fileから渡します。秘密鍵の内容はNix storeへ入りません。rotationはfileの差し替えだけで次回接続時に反映されます。
+- consumerの接続権限に応じてNM UIまたは `nmcli connection up "WireGuard: wg0"` で接続します。
+- 共有の生成値以外のprofile keyは、標準`networking.networkmanager.ensureProfiles.profiles."wireguard-<interface>"`へ追加できます。
 
 ## 実装
 
-- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/default.nix)、[unit](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/nixos.nix)、[import script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/import-tunnels.py)。
+- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/default.nix)、[profile生成](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/nixos.nix)。

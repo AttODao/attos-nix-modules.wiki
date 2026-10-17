@@ -38,7 +38,7 @@ MonolithのoverrideはSVGの`<use href="#…">`を保持し、archive内のfragm
 | `environment` | string値のattrset | `{}` | 非秘密のinference/embedding endpoint・model等。共有既定より優先。credentialはenvironmentFileへ |
 | `backendUrl` | null またはnonEmptyStr | `null` | 明示HTTP(S) upstream。`deploy = false`時必須、nullは内部OCI DNS |
 
-指定した値の型・path検査は無効時にも適用されます。私設bridgeは`172.20.0.0/24`・gateway `172.20.0.1`、Chromeは`172.20.0.3`です。LAN/VPN/他のDocker networkとの衝突は利用側で確認します。
+指定した値の型・path検査は無効時にも適用されます。私設bridgeは`172.20.0.0/16`・gateway `172.20.0.1`、Chromeは`172.20.0.3`です。LAN/VPN/他のDocker networkとの衝突は利用側で確認します。
 
 関連する標準NixOS option:
 
@@ -101,6 +101,6 @@ modules.public-services."keep.example.org".karakeep = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/default.nix): 公開option・singleton検査・依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/nixos.nix): tmpfiles・network unit・OCI・Monolith/font mount。
-- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/ensure-network.sh): 既存・新規・競合・失敗を扱うnetwork作成script。
+- bridge `karakeep` は共有[Docker](module-docker)の`modules.docker.networks`で作成・検査します。既存bridgeのIPAMが`172.20.0.0/16`・gateway `172.20.0.1`と異なる場合は再作成せず起動を失敗させます。
 - [packages/by-name/ka/karakeep-monolith/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)・[patch](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/karakeep-monolith.patch): static overrideとinstall check。
 - [packages/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix): `attopkgs`へのby-name自動登録。

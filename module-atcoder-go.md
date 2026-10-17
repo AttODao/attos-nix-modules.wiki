@@ -10,7 +10,7 @@ AtCoder向けGo・direnv・CLIとproject scaffoldを全Home Manager（HM）ユ�
 | `attopkgs.atcoder-cli` / Tatamo/atcoder-cli | 2.2.0、GitHub `v2.2.0`。source hashとnpmDepsHash固定 |
 | `attopkgs.atcoder-oj` | ホストのonline-judge-tools/API clientへAtCoderのMiB表記対応patch |
 | `attopkgs.atcoder-aclogin` / key-moon/aclogin | 0.2.1、revision `e461311c0326578b16d1488be84261f4b24f6134` とhash固定 |
-| bundled `atcoder-snippet` | 0.1.1、Go標準libraryだけでlibraryと提出sourceを結合 |
+| `attopkgs.atcoder-go` / bundled CLI | repo内Go source（標準libraryのみ）。ホストは共有builder、projectのdevenvは同じsourceを`buildGoModule`で構築 |
 | project assets | 共有`modules/atcoder-go/assets/`に同梱 |
 
 toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの`devenv.yaml`にあるrolling/unstable inputsとruntimeの`go get`があるため、moduleのpinだけではproject依存を固定しません。
@@ -22,8 +22,8 @@ toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの
 | `enable` | bool | `false`。追加必須optionなし |
 | `goPackage` | package | `pkgs.go`。全HMユーザーのglobal Go |
 | `nixDirenv.enable` | bool | `true`。direnv自体は有効のままnix-direnvを選択 |
-| `projectAssets` | null or path | moduleの`./assets`。独自のcomplete scaffoldへ上書き可能。nullなら最小helperのみ |
-| `projectGoPackage` | package | `goPackage`。project wrapperのtoolchain |
+| `projectAssets` | null or path | moduleの`./assets`。独自のcomplete scaffoldへ上書き可能。nullならscaffoldせず、init/syncはgo.modを記録どおりに使う |
+| `projectGoPackage` | package | `goPackage`。scaffold有効時に`atcoder-go`が使うtoolchain（nullのassetsでは標準`programs.go.package`） |
 
 標準HMの`programs.go.enable`・`programs.direnv.enable`・Zsh integrationは既定true。`GOTOOLCHAIN=local`で暗黙のtoolchain downloadを使いません。
 
@@ -43,7 +43,7 @@ toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの
 
 ## Bundled project scaffold
 
-`atcoder-go init`は`.atcoder/`（scripts・template・snippet・Nix derivation）、`devenv.nix`、`devenv.yaml`、`.envrc`、`.gitignore`と`library/`を用意します。既存template/devenv定義を上書きせず、通常の既存`.envrc`も保持します。`source_env .atcoder-go.env`を含む`.envrc`だけはbundledの`.envrc`へ置換し、`.atcoder-go.env`を削除します。
+`atcoder-go init`は`.atcoder/`（CLI source・template・Nix derivation）、`devenv.nix`、`devenv.yaml`、`.envrc`、`.gitignore`と`library/`を用意します。既存template/devenv定義を上書きせず、通常の既存`.envrc`も保持します。`source_env .atcoder-go.env`を含む`.envrc`だけはbundledの`.envrc`へ置換し、`.atcoder-go.env`を削除します。
 
 ```sh
 mkdir -p ~/projects/contest && cd ~/projects/contest
@@ -53,12 +53,12 @@ atcoder-go version
 ```
 
 - init/syncはGo targetを`1.25.1`へ設定し、gods・gonum・gostl・immutable・x/exp・ac-library-goを`go get`します。network accessとproject書き込みがあり、既存依存も更新し得ます。
-- devenv内の`acn`は全taskとGo templateを作り、`act`はsnippet結合・build・oj test、`acs`は結合した単一sourceを確認付きでsubmitします。提出languageは既定`go 1.25.1`、`ATCODER_GO_LANGUAGE`で調整できます。
-- wrapperは高優先度の`atcoder-go`として導入します。`ATCODER_PROJECT_ASSETS`と`ATCODER_GO_BIN_DIR`を渡して元scriptをBashのerrexit/nounset/pipefailで実行します。独自assetsは`atcoder/`・`devenv.nix`・`devenv.yaml`・`envrc`・`gitignore`を含む必要があります。
-- `projectAssets = null`では最小`atcoder-go`を使います。initはgo.modとdirenv ignoreを用意し、syncは記録済み依存のdownloadのみ。共通の`atcoder-init`・`atcoder-sync`もこの最小helperのaliasです。`go-run`は選択Goで`go run .`、`acc-login`は各ユーザーのcookie pathをacloginへ渡します。
+- subcommandは`init`・`sync`・`version`・`new <contest>`（acc newで全taskとGo template）・`test`（library結合・build・oj test）・`submit`（結合した単一sourceを確認付きでsubmit）・`snippet`（結合のみ）・`login`（aclogin）。devenv内の`acn`・`act`・`acs`・`ats`・`aclogin-atcoder`は、accの設定をproject内に置いてそれぞれ`new`・`test`・`submit`・`snippet`・`login`を呼ぶaliasです。提出languageは既定`go 1.25.1`、`ATCODER_GO_LANGUAGE`で調整できます。
+- HMの`atcoder-go`は`ATCODER_PROJECT_ASSETS`と`ATCODER_GO_BIN_DIR`を埋め込んだbinary wrapperです。独自assetsは`atcoder/`・`devenv.nix`・`devenv.yaml`・`envrc`・`gitignore`を含む必要があります。
+- `.atcoder/`のないproject（`projectAssets = null`のinitを含む）では、initはgo.mod・direnv ignore・`.envrc`だけを用意し、syncは記録済み依存のdownloadだけを行います。`login`はojとaccの既定cookie pathを0700の親directoryで用意してacloginへ渡し、devenv内ではproject側のacc sessionをそのcookieへsymlinkします。旧`atcoder-init`・`atcoder-sync`・`go-run`・`acc-login`は廃止しました（`go run .`は`GOTOOLCHAIN=local`のsession変数で直接使えます）。既存projectの`.atcoder/scripts`は削除しません。
 
 認証・cookie・履歴は同梱しません。実行時の`~/.local/share/online-judge-tools/cookie.jar`と`~/.config/atcoder-cli-nodejs/session.json`の保護、project内の生成設定・go.mod/go.sum・devenv.lockの確認はconsumer責任です。Zsh有効化はログインshell変更ではありません。
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/default.nix) / [HM](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/home.nix) / [assets](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets)。
+- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/default.nix) / [HM](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/home.nix) / [assets](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets) / [CLI source](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets/atcoder/cli) / [host package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/atcoder-go/package.nix)。

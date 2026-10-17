@@ -6,28 +6,28 @@
 
 ## Packageとバージョン
 
-- `pkgs.python3`、`pkgs.coreutils`、標準PAM packageの`pam_exec.so`を使用。
-- `check-login-pin`と`set-login-pin`は同directory内のscriptから生成します。独立したupstream version・取得archive・OCI tagはありません。
-- helperが生成する形式は`pbkdf2_sha256$200000$<base64 salt>$<base64 hash>`。saltはランダム16 byteです。これは認証形式でありpackage versionではありません。
+- 照合は標準PAM packageの`pam_userdb.so`（nixpkgsのlinux-pamはBerkeley DB 4.8でbuild）。独自checkerはありません。
+- `set-login-pin`はGo program `attopkgs.login-pin`（`login-pin set`）のbinary wrapperで、`pkgs.mkpasswd`・`pkgs.db4`の`db_load`・`pkgs.coreutils`の`stty`をPATHに置きます。独立したupstream version・取得archive・OCI tagはありません。
+- PIN DBはBerkeley DB hash形式で、keyがユーザー名、valueがcrypt(3)形式のhash（helperはyescrypt `$y$...`）。これは認証形式でありpackage versionではありません。
 
 ## 設定項目
 
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
-| `modules.login-pin.enable` | bool | `false`。有効時の追加独自入力なし。認証成功には実行時hashが必要 |
+| `modules.login-pin.enable` | bool | `false`。有効時の追加独自入力なし。認証成功には実行時のPIN DBが必要 |
 
 関連する標準optionと実行時入力:
 
 - `security.pam.services.greetd`・`security.pam.services.login`だけを変更。`unixAuth = true`、`rules.auth.login-pin.control = "sufficient"`。
 - PIN ruleは既存`unix`（なければ`login`）auth ruleのorderより10前。両ruleがない構成は評価時にエラー。
-- `pam_exec.so`へ`quiet expose_authtok <checker>`を指定。PIN成功は十分条件となり、失敗時は後続の通常認証へ進みます。
-- `sops.secrets."login-pin/attodao.pbkdf2"`が**存在しない**場合: hashは`/etc/security/login-pin/attodao.pbkdf2`。activationがroot所有0700のdirectoryを作り、`set-login-pin`をsystem packageへ追加。
-- 上記SOPS secretが**存在する**場合: checkerのdirectoryはsecretの`path`の親directory。helperとdirectory作成activationは追加しません。ファイル名は必ず`attodao.pbkdf2`です。secret pathのbasenameだけを別名にしてもcheckerは追従しません。
+- `pam_userdb.so`へ`db=<DB pathから.dbを除いたpath> crypt=crypt`を指定。pam_userdbが入力をPAM_AUTHTOKに保存し、後続の`pam_unix try_first_pass`が同じ入力を再利用します。PIN成功は十分条件となり、失敗時は後続の通常認証へ進みます。
+- `sops.secrets."login-pin/pins.db"`が**存在しない**場合: DBは`/etc/security/login-pin/pins.db`。activationがroot所有0700のdirectoryを作り、`set-login-pin`をsystem packageへ追加。
+- 上記SOPS secretが**存在する**場合: DBはsecretの`path`。pathは`.db`で終わる必要があります（assertion）。helperとdirectory作成activationは追加しません。
 - `users.users.attodao`、`services.greetd`、SOPSのimport・秘密・権限はconsumerが設定します。このmodule自体はgreetdやSSH serverを有効化しません。
 
 ## 設定例
 
-### ローカルでPIN hashを管理
+### ローカルでPIN DBを管理
 
 ```nix
 {
@@ -42,9 +42,9 @@
 sudo set-login-pin attodao
 ```
 
-helperは確認入力を求め、ASCII数字6桁だけを許可し、hashをroot所有0600で保存します。PINはprivate fdでPythonへ渡し、process argumentsへ載せません。
+helperは確認入力を求め、ASCII数字6桁だけを許可し、`mkpasswd --method=yescrypt --stdin`でhash化してDBをroot所有0600で原子的に置き換えます。PINはstdin経由で`mkpasswd`へ渡し、process argumentsへ載せません。入力中は`stty -echo`で表示を止め、中断時も戻します。
 
-### SOPSでhashを管理
+### SOPSでPIN DBを管理
 
 利用側flakeへ`sops-nix` inputを追加し、`nixosSystem.modules`に`inputs.sops-nix.nixosModules.sops`を追加した上で設定します（共有flakeにはSOPSのimportはありません）。
 
@@ -52,28 +52,43 @@ helperは確認入力を求め、ASCII数字6桁だけを許可し、hashをroot
 {
   users.users.attodao.isNormalUser = true;
   modules.login-pin.enable = true;
-  sops.defaultSopsFile = ./secrets.yaml; # 暗号化済み。平文hashではない
-  sops.secrets."login-pin/attodao.pbkdf2" = {
-    path = "/run/secrets/login-pin/attodao.pbkdf2";
+  sops.secrets."login-pin/pins.db" = {
+    format = "binary";
+    sopsFile = ./secrets/login-pin.db; # sops暗号化済みのBerkeley DB
     owner = "root";
     group = "root";
-    mode = "0600";
+    mode = "0400";
   };
 }
 ```
 
-暗号化する値はhelperと同じPBKDF2形式のhashです。
+DBはローカルで作成してから暗号化します（PINは対話入力し、shell履歴へ残さない）。
+
+```sh
+read -r -s pin
+hash="$(printf '%s\n' "$pin" | mkpasswd --method=yescrypt --stdin)"; unset pin
+printf 'attodao\n%s\n' "$hash" | db_load -T -t hash login-pin.db
+sops --encrypt --input-type binary --output-type binary login-pin.db > secrets/login-pin.db
+```
 
 ## 設定の注意
 
-- 対象ユーザーは実装で`attodao`に固定です。独自のユーザーリストoptionはありません。SSH、sudo、他のPAMサービスにはPIN ruleを追加しません。Noctaliaの画面ロックまでPIN対応するという意味ではありません。
-- checkerは許可ユーザー、6桁、hash形式、base64、100,000回以上のiterations、空でないsalt/hashを確認し、`hmac.compare_digest`で比較します。不足・不正hashはPIN経路を拒否します。
-- PIN失敗で通常パスワード認証を禁止しません。6桁PINは低エントロピーです。hashが流出するとoffline総当たりの危険があり、PBKDF2だけで防ぎ切れません。
+- 対象ユーザーは`attodao`に固定です。helperは`attodao`以外を登録せず、PAMはDBに登録されたユーザーだけを照合します。SOPS DBへ他ユーザーを入れるとそのユーザーにもPIN経路が開くため、`attodao`だけを入れてください。SSH、sudo、他のPAMサービスにはPIN ruleを追加しません。Noctaliaの画面ロックまでPIN対応するという意味ではありません。
+- 6桁の制約はhelperでの登録時に検査します。照合時は桁数を検査しません。
+- PIN失敗で通常パスワード認証を禁止しません。6桁PINは低エントロピーです。DBが流出するとoffline総当たりの危険があり、yescryptだけで防ぎ切れません。
 - この実装には独自の試行回数制限・ロックアウトがありません。
-- ローカルhashは可変データとして保持し、activationで内容を上書きしません。SOPS管理に切り替えるとhelperは導入されなくなり、既存の`/etc/security/login-pin`のhashは自動削除されません。
+- ローカルDBは可変データとして保持し、activationで内容を上書きしません。SOPS管理に切り替えるとhelperは導入されなくなり、既存の`/etc/security/login-pin`のDBは自動削除されません。
+
+### 旧PBKDF2形式からの移行
+
+以前の`attodao.pbkdf2`（PBKDF2-SHA256）とは互換性がありません。移行後に再登録してください。
+
+- ローカル: 適用後に`sudo set-login-pin attodao`を実行し、不要になった`/etc/security/login-pin/attodao.pbkdf2`を削除します。
+- SOPS: `sops.secrets."login-pin/attodao.pbkdf2"`を上記の`"login-pin/pins.db"`（binary DB）へ置き換えます。旧secretを残しても使われません。
+- 再登録までの間、PIN経路は失敗し通常のパスワード認証だけが使えます。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/default.nix): enable。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/nixos.nix): SOPS検出、生成script、PAM rule。
-- [check-login-pin.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/check-login-pin.py)、[set-login-pin.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/set-login-pin.sh): 照合と対話的生成。
+- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/nixos.nix): SOPS検出、helper生成、PAM rule。
+- [login-pin](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/lo/login-pin/main.go): 対話的なPIN DB生成（`set-login-pin`）。testはmkpasswd・db_loadで実DBを作り`db_dump`で形式を確認します。

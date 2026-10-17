@@ -36,7 +36,7 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 関連する標準NixOS option:
 
 - `virtualisation.oci-containers.containers.opencloud`の`image`、`pull`、`user`、environment各値、`entrypoint`、`cmd`、`environmentFiles`、`volumes`、`networks`、`extraOptions`、`autoRemoveOnStop`はフィールドごとに`mkDefault`です。既定userは`"${uid}:${gid}"`。必要な依存enable・unit順序/mount要件は保持します。
-- `systemd.services.{opencloud-prepare,docker-opencloud}`、`systemd.tmpfiles.rules`、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`。保存先の準備scriptもownershipを設定するので、tmpfilesだけ変更しても起動時には元のuid/gid/modeで準備されます。
+- `systemd.services.{opencloud-prepare,docker-opencloud}`、`systemd.tmpfiles.rules`、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`。`opencloud-prepare`は保存rootのmount後に同じtmpfiles rulesを`systemd-tmpfiles --create --prefix=<root>`で再適用するだけなので、uid/gid/modeはtmpfiles rulesが正です。
 
 ## 設定例
 
@@ -84,7 +84,7 @@ modules.public-services."cloud.example.org".opencloud = {
 - `dataDir/environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、store内、colon・改行入りのpathは拒否されます。
 - FQDNは小文字の有効なDNS labelで指定し、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同一backendのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
 - OpenCloudのローカル配備は各所有hostで1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・UID/GID・local unit・Docker/Swarm依存を要求しません。
-- rootは0700/root:root、`config/`と`data/`は0700/指定uid:gidです。tmpfilesと`opencloud-prepare`がdirectoryを準備します。既存データ内部の再帰的ownership修正やmigrationは行いません。
+- rootは0700/root:root、`config/`と`data/`は0700/指定uid:gidです。tmpfiles rules（boot時と、mount後の`opencloud-prepare`による再適用）がdirectoryを準備します。既存データ内部の再帰的ownership修正やmigrationは行いません。
 - mountは`${dataDir}/config:/etc/opencloud`、`${dataDir}/data:/var/lib/opencloud`、localtimeのread-only mount。コンテナーは`/bin/sh -c`で`printf 'no\n' | opencloud init || true; exec opencloud server`を実行します。非対話初期化で既存設定の上書きを断りますが、initの失敗も無視するためserver起動成功を保証しません。
 - 既定`OC_URL`は登録FQDNのHTTPS URL、`PROXY_HTTP_ADDR = "0.0.0.0:9200"`、`PROXY_TLS = "false"`でgateway側のTLS終端を想定します。`OC_CONFIG_DIR = "/etc/opencloud"`、`OC_DATA_DIR = "/var/lib/opencloud"`、timezoneは`Asia/Tokyo`。
 - 既定`OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "false"`です。`PROXY_TLS = false`は内部HTTPの設定であり、証明書検証を無効化するoptionはこのmoduleにありません。
@@ -93,4 +93,4 @@ modules.public-services."cloud.example.org".opencloud = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud/default.nix): 公開option・singleton検査・依存、tmpfiles/prepare unit、OCI定義。
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud/default.nix): 公開option・singleton検査・依存、tmpfiles rulesと再適用unit、OCI定義。

@@ -27,13 +27,13 @@ OCIのimageは`lib.mkDefault`で、標準optionから上書きできます。
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`vw-data`を含むroot |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
-| `signupsAllowed` | `bool` | `false` | password自己登録の許可。起動前に`/data/config.json`の`signups_allowed`をatomicに強制し、falseではsignup domain whitelistも消去 |
+| `signupsAllowed` | `bool` | `false` | password自己登録の許可。falseではsignup domain whitelistも空にする |
 | `extraHosts` | hostname→非空address文字列のattrset | `{}` | containerの追加host mapping。SMTPの専用リンク等 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ。nullは`http://vaultwarden:80`、`deploy = false`では必須 |
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。ただし指定した値の型検査は無効時にも適用されます。`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。ファイルの存在・内容・権限は実行時にconsumerが用意します。
 
-関連する標準optionは`virtualisation.oci-containers.containers.vaultwarden.{image,pull,environment,environmentFiles,volumes,extraOptions}`、`virtualisation.docker.{dataRoot,autoPrune}`、`systemd.services.docker-vaultwarden`です。`environment`の既定は`TZ = "Asia/Tokyo"`、`SIGNUPS_ALLOWED = "<signupsAllowed>"`、false時は`SIGNUPS_DOMAINS_WHITELIST = ""`。OCIの各既定値（`autoRemoveOnStop`・listを含む）はフィールドごとの`mkDefault`で、通常代入で置換できます。必要な依存enable・unit順序/mount要件は保持します。
+関連する標準optionは`virtualisation.oci-containers.containers.vaultwarden.{image,pull,environment,environmentFiles,volumes,extraOptions}`、`virtualisation.docker.{dataRoot,autoPrune}`、`systemd.services.docker-vaultwarden`です。`environment`の既定は`TZ = "Asia/Tokyo"`、`CONFIG_FILE = "/dev/null/config.json"`、`DOMAIN`（公開時`https://<FQDN>`、単独時`http://<hostname>:8000`）、`SIGNUPS_ALLOWED = "<signupsAllowed>"`、false時は`SIGNUPS_DOMAINS_WHITELIST = ""`。OCIの各既定値（`autoRemoveOnStop`・listを含む）はフィールドごとの`mkDefault`で、通常代入で置換できます。必要な依存enable・unit順序/mount要件は保持します。
 
 ## 設定例
 
@@ -83,3 +83,4 @@ modules.public-services."vault.example.org".vaultwarden = {
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vaultwarden/default.nix): 公開option、singleton、tmpfiles、OCI・unit依存を実装。
 - [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path・local/remote選択。
 - [Docker実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): prune・overlay起動依存。
+- 設定はNixと`environmentFile`だけが正です。`CONFIG_FILE`を読み書きできないpathに向けるため、既存の`/data/config.json`は読まれず、adminパネルの設定保存は失敗します（ユーザー管理・招待などの操作は使えます）。adminパネルで保存した設定（SMTP等）は、`config.json`のkeyを大文字化した環境変数名（例: `smtp_host` → `SMTP_HOST`）で`environmentFile`へ移してください。

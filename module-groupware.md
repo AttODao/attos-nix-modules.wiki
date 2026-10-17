@@ -2,11 +2,11 @@
 
 単独利用は `modules.groupware.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 80）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、メールaccountのruntime bcrypt hashからRadicale認証を生成する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。hostnameの規則は[公開サービス](module-public-services)を参照。
+Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、Radicaleは同じMailserverのIMAPログインで認証する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。hostnameの規則は[公開サービス](module-public-services)を参照。
 
 ## Packageとバージョン
 
-- `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHP・認証生成用Pythonもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。
+- `pkgs.roundcube.withPlugins`でCardDAV pluginを追加し、共有生成の`plugins/carddav/config.inc.php`をoverlayする。Radicale・nginx・PHPもnative packageを使う。独自の取得version固定・OCI image・`attopkgs`はない。
 - **利用ホストのnixpkgsに依存**。
 - 依存Mailserverのupstream module revisionは[Mailserver](module-mailserver)を参照。
 
@@ -21,7 +21,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 | `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。local依存・secret・保存先は不要 |
 | `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP allowlist。backendへの直接アクセス制限は別途必要 |
 | `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
-| `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。`collections`・`secrets/users`のroot |
+| `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。Radicaleの`collections`のroot |
 | `productName` | 非空文字列 | `"Mail"` | Roundcubeの表示名。PHP文字列として安全にescapeして生成 |
 
 runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・store内・colon・改行は禁止。型は無効な項目を含め常に検査されるが、local必須値はlocal構成の評価時に必要。
@@ -31,9 +31,8 @@ runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・sto
 - `services.roundcube.{hostName,package,plugins,extraConfig}`: 共有既定は登録FQDN、CardDAV設定入りpackage、`[ "carddav" ]`。IMAP `ssl://<FQDN>:993`、SMTP `tls://<FQDN>:587`、ログイン名/パスワードを利用。
 - `services.roundcube.database.{host,username,dbname,passwordFile}`: 標準既定の`host = "localhost"`ではPostgreSQLを自動有効化し、peer認証で接続する。remote DBではdatabase/user/権限を利用側で用意し、`.pgpass`形式のruntime `passwordFile`文字列を渡す（inline `password`は使わない）。`services.postgresql`と`services.phpfpm.pools.roundcube`も標準調整先。
 - `services.nginx.virtualHosts."<FQDN>"`: RoundcubeのvhostにDAV locationを追加する。`forceSSL` / `enableACME`は共有の強めの既定値false（優先度900）。通常代入で変更可能。
-- `services.radicale.{user,group,settings,rights}`: 認証はhtpasswd/bcrypt、`<dataDir>/secrets/users`、collection保存先は`<dataDir>/collections`。共有rightsは認証ユーザーにroot一覧参照、自分のprincipalのRW、配下collectionのrwを付与。listener等はnative標準optionで調整する。
-- `mailserver.accounts`: 受信account（`sendOnly = false`）すべてにruntimeの`hashedPasswordFile`が必要。メール側の入力は[Mailserver](module-mailserver)の公開namespaceに置く。
-- `systemd.services.{radicale-users,radicale}`: secret producerとの起動順・rotation時の再実行/再起動を利用側で調整する。
+- `services.radicale.{user,group,settings,rights}`: 認証は`auth.type = "imap"`。Roundcubeと同じ`<FQDN>:993`へTLS（証明書検証あり）で接続し、`cache_logins = true`（Radicale既定の期限: 成功15秒・失敗90秒）。いずれも`mkDefault`。collection保存先は`<dataDir>/collections`。共有rightsは認証ユーザーにroot一覧参照、自分のprincipalのRW、配下collectionのrwを付与。listener等はnative標準optionで調整する。
+- `mailserver.accounts`: DAVのログイン名・passwordはmail accountのIMAPログインと同じ。メール側の入力は[Mailserver](module-mailserver)の公開namespaceに置く。
 
 ## 設定例
 
@@ -99,15 +98,14 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 - サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一FQDNの有効なmailserver等と`private`を一致させる。1 hostnameにHTTP backendは1つ、同じbackendのpublic/private alias混在は不可。
 - 同じregistryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`はlocalの保存先・secretを要求しない。
 - 同一hostname mailserverへの自動enableは`groupware.enable && groupware.deploy`時の通常優先度の代入。`host`は`mkDefault`で継承するが、明示overrideして別OSへ分離したlocal Groupwareは拒否する。利用側の`mailserver.enable = false`等と競合する。mailserverの保存先・account・ACME等が不要になるわけではない。
-- Radicale auth生成は全入力を検査してからatomic交換する。対応hashは`$2a$` / `$2b$` / `$2y$`のbcrypt（cost 04–31）、末尾改行は任意。account名のcolon・改行・NULは不可。plain password fileのみや他方式のhashでは受信accountのDAV認証は構成できない。
+- DAV認証は都度MailserverのIMAP（Dovecot）ログインに委ねる。mail側のpassword変更は再生成・再起動なしで反映される（login cacheの期限内は前の結果）。Mailserver停止中やIMAP証明書が無効な間はDAVへログインできない。hash方式の制約はMailserver側に従う。
+- `sendOnly = true`のaccountもIMAPログインできるため、DAVへもログインできる（以前のhtpasswd生成では除外していた）。DAVを使わせないaccountは標準`services.radicale.rights`で制限する。
 - `dataDir`はRadicale用のみ。Roundcubeの`/var/lib/roundcube`（des_key等）やPostgreSQLのstateはnative標準moduleの保存先であり、この値へ移動しない。
-- 元のmail hash・collectionは上書きしない。生成authは`<dataDir>/secrets/users`（root所有、Radicale group、0640）。secret directoryは0750、collectionsはRadicale user/groupの0750。
-- `radicale-users.service`が`radicale.service`より先に認証を生成する。同一pathのsecret rotationだけでは再実行を保証しない。secret管理のrestartUnitsやunit順序を設定する。
+- 元のmail hash・collectionは上書きしない。collectionsはRadicale user/groupの0750。旧版が生成した`<dataDir>/secrets/users`は使われず、自動削除もしない。
 - nginxは`/.well-known/carddav`・`/.well-known/caldav`を`/radicale/`へredirectし、`/radicale/`を`http://127.0.0.1:5232/`へproxyする。Roundcube CardDAV discoveryは`https://<FQDN>/`。HTTPS終端とRadicale listenerを独自変更する場合は両方を合わせる。
 - remote登録はlocal mailserver・Roundcube・Radicaleを作らない。`private`はnative listenerを自動遮断しない。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/default.nix): 公開option、同一FQDNのmailserver依存、local target検査。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/nixos.nix): Roundcube package overlay、nginx DAV proxy、Radicale設定・unit。
-- [radicale-users.py](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/radicale-users.py): runtime bcrypt検査・atomic auth生成。
+- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/nixos.nix): Roundcube package overlay、nginx DAV proxy、Radicale設定（IMAP認証）。

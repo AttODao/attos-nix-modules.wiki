@@ -85,4 +85,4 @@ helperの公開引数は**srcだけ**です。fontを変える場合はhelper自
 
 ## 実装
 
-- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/nixos.nix)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/code-server/package.nix)、[install script](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/code-server/install.sh)。
+- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/code-server/nixos.nix)、[package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/code-server/package.nix)（installPhaseを含む）。

@@ -16,7 +16,7 @@ Incus hostを用意し、宣言済みKVM VMの作成・起動・停止・削除�
 | `initrdKernelModules` | kernel module名list、`[]` | initrd preload |
 | `preseedKernelModules` | 非空文字列list、`[]` | preseed直前のmodprobe |
 | `rebuild.flakeFile` | null / runtime絶対path文字列、null | VM宣言時に必須（宣言なしでは指定不可）。`vm` CLIがimageとguest systemをbuildする `flake.nix` |
-| `virtualMachines` | instance名をキーにしたattrs、`{}` | `vm` CLIで管理するVM定義。非空なら`vm`と`vm-bootstrap`をinstall |
+| `virtualMachines` | instance名をキーにしたattrs、`{}` | `vm` CLIで管理するVM定義。非空なら`vm`をinstall |
 | `virtualMachines.<name>.launchConfig` | JSON値のattrs、必須 | native launch設定。profiles/config/devices等。秘密を含めない |
 | `virtualMachines.<name>.managedDeviceNames` | 非空文字列list、`[]` | `vm boot`・適用する`vm rebuild`のたびにlaunchConfig.devicesからupsertするdevice名 |
 | `virtualMachines.<name>.credentialFiles` | guest絶対path → host runtime絶対path文字列のattrs、`{}` | root-owned credential配送 |
@@ -38,25 +38,25 @@ consumerは `nixosConfigurations.<name>` にnative `maintainers/scripts/incus/in
 
 ## 初期化とcredential配送
 
-- preseed指定時は名前付きstorage poolが正確に1件必要。指定poolが既存なら全preseedをskipし、欠けたprofile/networkは修復しません。別poolだけが存在する場合はfail closed。preseed=nullではguardを作りません。
+- preseed指定時は名前付きstorage poolが正確に1件必要（`incus-preseed`のExecConditionで`vm preseed-condition <pool>`が判定）。指定poolが既存なら全preseedをskipし、欠けたprofile/networkは修復しません。別poolだけが存在する場合はfail closed。preseed=nullではguardを作りません。
 - 同名containerは拒否し、変換/削除しません。既存VMのlaunch設定は保持し、宣言を消してもVMは削除しません。
 - `managedDeviceNames`だけは供給された非type propertyをupsertします。type・省略property・削除したdevice名は変更しません。
-- `incus-vm-credentials-<name>.service` は対象VMが無い・Stoppedなら何もせず終了し、Runningならagentが利用可能になるまで再試行して、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
+- `incus-vm-credentials-<name>.service`（`vm <name> deliver-credentials`）は対象VMが無い・Stoppedなら何もせず終了し、同名containerはerrorにし、Runningならagentが利用可能になるまで再試行して、credentialをroot:root 0600でatomic配置します。専用parentは新規root:root 0700、既存parentは同じowner/modeが必要で変更しません。共有system directory・dot path segmentsは拒否します。
 - rotation時はconsumerがhostのcredential供給を更新し、配送unitを明示的に再起動します。
 - pool/VG/diskのresetは通常activationにもCLIにも含めません。VMの削除は `vm <name> delete` の明示的な確認だけで行います。
 
 ## 人が供給する初期認証
 
 ```sh
-vm-bootstrap worker passwd developer
-vm-bootstrap worker file developer /private/server.env code-server/server.env --system-unit code-server.service
-vm-bootstrap worker file developer /private/paseo.env paseo/daemon.env --user-unit paseo-daemon.service
-vm-bootstrap worker file developer /private/pi-auth.json .pi/agent/auth.json
+vm worker passwd developer
+vm worker push-file developer /private/server.env code-server/server.env --system-unit code-server.service
+vm worker push-file developer /private/paseo.env paseo/daemon.env --user-unit paseo-daemon.service
+vm worker push-file developer /private/pi-auth.json .pi/agent/auth.json
 ```
 
 - 宣言済み・RunningのVMだけ、local/default限定。Incus管理権限があればhost sudo不要です。VM/image作成・起動・停止・profile更新はしません（`vm <name> boot` で起動します）。
 - `passwd`はTTYで初期passwordを設定します。既存passwordは保持し、lock済みの既存hashも上書きしません。passwordを引数やpipeに入れません。標準login UID範囲（1000以上）かつlogin shellを持つaccount向けで、root/system accountは対象外です。
-- `file`は0600以下のprivate regular fileだけを読み、guest userのUID/GIDでhome内へ0600でatomic配置します。source symlink、絶対/ドットdestination、home外へのsymlinkは拒否。新規parentは0700、既存directoryのowner/modeは変更しません。
+- `push-file`は0600以下のprivate regular fileだけを読み、guest userのUID/GIDでhome内へ0600でatomic配置します。source symlink、絶対/ドットdestination、home外へのsymlinkは拒否。新規parentは0700、既存directoryのowner/modeは変更しません。
 - 既存fileは上書きせず、serviceも変更しません。新規配送時だけ、明示指定したsystem/user unitを`start`します。認証rotation用のcommandではありません。
 - 初回OAuth、SunshineのUI初期認証、Moonlight pairingなど本人確認はアプリのCLI/UIで行います。復元する既存auth fileはprivate file配送を使えます。host Age identityはVMへ渡しません。
 
@@ -86,6 +86,5 @@ vm worker rebuild build --override-input MODULE path:/path/to/checkout
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus)
-- [vm package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm/package.nix)
-- [vm-bootstrap package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm-bootstrap/package.nix)
+- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus): option、`vm`のwrapper（`--config`とPATH）、preseed guard・credential配送unit。
+- [vm package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm): 標準libraryだけのGo実装（`go vet`・`go test`をbuild時に実行）。VM操作、`passwd`・`push-file`、`deliver-credentials`、`preseed-condition`。

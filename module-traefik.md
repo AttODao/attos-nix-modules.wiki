@@ -84,6 +84,7 @@ modules.traefik.publishedPortRanges = [
 - 証明書stateは `${dataDir}/acme/acme-wildcard.json` です。再発行を避けるため既存ファイルを保持してください。
 - 80/443と登録されたmail/MCSManager game listenerのfirewallを開きます。
 - container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
+- `nativeBackendNetwork`のbridgeは共有[Docker](module-docker)の`modules.docker.networks`で`docker-network-<name>.service`として作成し、既存bridgeのdriver・scope・bridge名・IPAM（subnet/gatewayの1件）を検査します。不一致は再作成せず失敗し、Traefik起動前にも再検査します。
 - 同じlistenerの複数backend/visibility、transport内port重複を拒否します。MCSManagerの管理UIはprivate必須で`backendUrl`・`daemonBackendUrl`が必要です（`/daemon/`はprefixを保持してdaemonへ転送）。管理portをgame portとして公開できません。game TCP/UDP listenerは`private`に関係なくallowlistなしで公開され、VPN-only game ingressはconsumerで管理します。mail TCP listenerはmail登録の`private`に従います。
 - privateはIP allowlistであって認証ではありません。
 - Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。transport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。

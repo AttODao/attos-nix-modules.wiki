@@ -6,7 +6,7 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 
 ## Packageとバージョン
 
-標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。生成する`linux-wallpaperengine-commands`は共有の起動scriptで、独立した固定upstream versionはありません。
+標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。
 
 ## 設定項目
 
@@ -22,9 +22,9 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 
 - `services.linux-wallpaperengine.{enable,package,assetsPath,audio,fps,extraOptions,wallpapers}`。
 - `audio.silent = true`、`audio.processing = false`は`mkDefault`。
-- `assetsPath`の既定は`${home.homeDirectory}/.local/share/Steam/steamapps/common/wallpaper_engine/assets`相当。通常のpath/null指定がlauncherに反映されます。
+- `assetsPath`の既定は`${home.homeDirectory}/.local/share/Steam/steamapps/common/wallpaper_engine/assets`相当。通常のpath/null指定が標準serviceに反映されます。
 - `package`・`wallpapers`も`mkDefault`で、ユーザー別の通常代入で置換できます。標準wallpaperの`scaling`・`clamp`・`extraOptions`・`wallpaper`・`playlist`を使用できます。
-- `systemd.user.services.linux-wallpaperengine.Service.ExecStart`は`mkForce`で共有scriptに置換しますが、scriptは有効な標準HM設定から生成します。
+- `enable`は共有リストが空でない場合に`mkDefault`でtrue。起動commandは標準HMのまま（1プロセスに全monitorの`--screen-root`を渡し、`Restart=on-failure`）。
 - 同serviceのcursor環境変数は設定済みHM `home.pointerCursor.name`・`size`に追従（未設定時`Custom-Cursors` / 48）。環境変数リストも`mkDefault`です。
 
 ## 設定例
@@ -58,13 +58,12 @@ home-manager.users.alice.services.linux-wallpaperengine = {
 
 ## 設定の注意
 
-- Steam libraryが別directoryなら標準HMの`assetsPath`を変更します。launcherは選択package、assets、audio（silent/volume/automute/processing）、fps、共通extraOptionsと各wallpaperの設定を参照し、shell引数をescapeします。
-- 各壁紙をbackground起動し、最後に`wait`します。通常のHM起動commandではなく共有launcherを使う構成です。
-- 空リストは壁紙を起動しません。
+- Steam libraryが別directoryなら標準HMの`assetsPath`を変更します。
+- 共有リストが空なら標準serviceを有効化しません。ユーザー別の標準HM `wallpapers`だけを使う場合は、そのユーザーで`services.linux-wallpaperengine.enable = true`も指定します。
 - 設定は全HMユーザーへ配布されます。固定の絶対pathを指定すると他ユーザーにも同じpathを参照させます。未指定assets pathは各ユーザーのHOMEへ追従します。
 - `Custom-Cursors`は環境変数のみでthemeを導入しません。[Hyprland](module-hyprland)のneowallなど別壁紙描画と同一outputで競合しないよう選択してください。
 
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/default.nix): wallpaperの型と公開option。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/home.nix): assets導出、shell引数のescape、複数起動script、service置換。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/home.nix): 標準HM serviceへの既定値とcursor環境変数。

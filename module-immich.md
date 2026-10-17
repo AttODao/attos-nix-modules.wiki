@@ -94,4 +94,4 @@ modules.public-services."photos.example.org".immich = {
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/default.nix): 公開option・singleton検査・Docker/Swarm依存。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/nixos.nix): tmpfiles・network unit・4つのOCI定義。
-- [ensure-network.sh](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/ensure-network.sh): 既存・作成・競合・失敗・prune後の再検査を扱うnetwork作成script。
+- bridge `immich` は共有[Docker](module-docker)の`modules.docker.networks`で作成・prune後の再検査を行います。

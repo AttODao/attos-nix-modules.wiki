@@ -11,7 +11,7 @@
 | `attopkgs.mcsmanager` | `https://github.com/MCSManager/MCSManager/releases/download/v10.19.0/mcsmanager_linux_release.tar.gz` | version 10.19.0、`sha256-ONYOkOYcICfQUZ7/ATZkFqopYFwIjVqpSH1Btsblkkw=` |
 | Node.js・JRE等の実行package | `pkgs.nodejs`、daemonのpathに`pkgs.jre_headless` | 利用ホストのnixpkgsに依存 |
 
-公式release tarballの同梱済み`app.js`を使い、npm installは行いません。`autoPatchelfHook`でbinaryを修正し、`x86_64-linux`・`aarch64-linux`向けの`pty`・`file_zip`・`7z` helperのみinstallします。postPatchでdaemonの認証keyのstdout/log出力、packaged helperへの`chmodSync`、upload writer停止失敗時のkeyを含むerror出力を除去します。installCheckは`node --check`、key出力の残存検査、`bootstrap.cjs`を使った起動確認を行います。
+公式release tarballの同梱済み`app.js`を使い、npm installは行いません。`autoPatchelfHook`でbinaryを修正し、`x86_64-linux`・`aarch64-linux`向けの`pty`・`file_zip`・`7z` helperのみinstallします。postPatchでdaemonの認証keyのstdout/log出力、packaged helperへの`chmodSync`、upload writer停止失敗時のkeyを含むerror出力を除去します。installCheckは`node --check`とkey出力の残存検査を行います。同梱releaseの起動確認（web asset・daemon prefix・認証済みlocal node・key非出力）は`attopkgs.mcsmanager-init`のGo testが一時state・偽credentialで行います。
 
 ## 設定項目
 
@@ -83,8 +83,9 @@ gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpP
 ## 設定の注意
 
 - 保存先は`${dataDir}`（0711 root:root）、`${dataDir}/web`（0700 `webUser:group`）、`${dataDir}/daemon`（0700 `daemonUser:group`）。各serviceの`ReadWritePaths`は自分のsubdirectoryのみで、ゲームinstanceもdaemon側stateに含まれます。既存stateを保持してください。
-- `ExecStartPre`の`bootstrap.cjs`は毎起動時、既存JSONへmergeする形でdaemonの`data/Config/global.json`（`ip`・`port`・`prefix = "/daemon/"`・`key`・`ssl = false`・`updateSourceUrl = ""`）、webの`data/SystemConfig/config.json`（`httpIp`・`httpPort`・`reverseProxyMode`（公開時true）・`reverseProxyHeader = "X-Real-IP"`等）、ローカルdaemon node `data/RemoteServiceConfig/00000000000000000000000000000001.json`を書き換えます。公開時のnodeには`https://<FQDN>:443/daemon/`へのremote mappingを入れます。
-- daemon keyは`LoadCredential`で両serviceへ渡し、`[A-Za-z0-9_-]{32,256}`以外なら起動失敗します。`generateDaemonKey = true`では`mcsmanager-key.service`がkey不在時のみ`openssl rand -hex 32`で一時fileから原子的に作成し、既存keyを置換しません。`bootstrap.cjs`は失敗時に例外内容を出さず固定messageだけを出力します。
+- 保存先のdirectoryと、packageの`web/public`・daemon helper（`pty`・`file_zip`・`7z`）へのsymlinkは`systemd.tmpfiles.rules`（`L+`）で作り、各serviceの`ExecStartPre`も最初にroot権限の`systemd-tmpfiles --create --prefix=<dataDir>/<kind>`で再適用します（遅いmountとpackage更新に追従）。
+- 続く`ExecStartPre`のGo program `mcsmanager-init`は毎起動時、既存JSONへmergeする形でdaemonの`data/Config/global.json`（`ip`・`port`・`prefix = "/daemon/"`・`key`・`ssl = false`・`updateSourceUrl = ""`）、webの`data/SystemConfig/config.json`（`httpIp`・`httpPort`・`reverseProxyMode`（公開時true）・`reverseProxyHeader = "X-Real-IP"`等）、ローカルdaemon node `data/RemoteServiceConfig/00000000000000000000000000000001.json`を書き換えます。公開時のnodeには`https://<FQDN>:443/daemon/`へのremote mappingを入れます。
+- daemon keyは`LoadCredential`で両serviceへ渡し、`[A-Za-z0-9_-]{32,256}`以外なら起動失敗します。`generateDaemonKey = true`では`mcsmanager-key.service`がkey不在時のみ`openssl rand -hex 32`で一時fileから原子的に作成し、既存keyを置換しません。`mcsmanager-init`は失敗時に例外内容を出さず固定messageだけを出力します。
 - `initialAdminFile`は`data/User`に`.json`が1つも無い場合だけ使います。`passWord`は`$2a$`/`$2b$`/`$2y$`形式のbcrypt hashに限ります。nullなら公式の初期化UIを使います。
 - moduleはfirewallを開けません。`listenAddress`をgateway専用interfaceにする場合、gateway以外からの直接接続は利用側firewallで拒否します。native backendへの経路は[Traefik](module-traefik)の`nativeBackendNetwork`で用意できます。
 - Traefikは管理routerとHost+`PathPrefix(/daemon/)`のdaemon routerを常に`private` middleware付きで生成し、daemon側のprefixを除去しません。ゲームportは`minecraft-<port>`（TCP）/`minecraft-bedrock-<port>`（UDP）entryPointとして`backendAddress`へ転送し、private制限をかけません。複数のmcsmanager recordでport・`backendAddress`が異なる構成は拒否されます。
@@ -96,7 +97,7 @@ gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpP
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/default.nix): 公開option。
 - [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/nixos.nix): assertion、tmpfiles、key生成unit、web/daemon service。
-- [bootstrap.cjs](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/bootstrap.cjs): runtime設定・初期管理者・asset symlinkの生成。
+- [mcsmanager-init](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager-init/main.go): runtime設定・初期管理者の生成。同directoryの`main_test.go`が同梱releaseのsmoke test。
 - [packages/by-name/mc/mcsmanager/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager/package.nix): release tarball、patch、installCheck。
 - [Traefik実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): 管理/daemon route、ゲームport転送、assertion。
 - [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
