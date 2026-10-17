@@ -4,7 +4,7 @@
 
 ## Packageとバージョン
 
-NetworkManagerとnm-file-secret-agentはホストのnixpkgs依存です。profileは標準の`networking.networkmanager.ensureProfiles.profiles`、秘密鍵の受け渡しは標準の`networking.networkmanager.ensureProfiles.secrets.entries`（nm-file-secret-agent）で行い、独自scriptはありません。
+NetworkManagerはホストのnixpkgs依存です。profileは標準の`networking.networkmanager.ensureProfiles.profiles`で生成し、秘密鍵は標準`NetworkManager-ensure-profiles.service`のscript先頭でruntime fileから読み、envsubstでprofileへ埋め込みます。独自serviceはありません。
 
 ## 設定項目
 
@@ -64,7 +64,8 @@ interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と 
 
 - `networking.networkmanager.enable = true` は通常優先度の代入です。consumerの通常代入falseと競合します。
 - profileは`wireguard-<interface>`、表示名`WireGuard: <interface>`、`autoconnect = false`で、標準の`NetworkManager-ensure-profiles.service`が`/run/NetworkManager/system-connections`へ書きます。rebootで消え、起動時に再作成されます。**moduleはVPNをactivateしません。**
-- 秘密鍵はprofileへ書かず（`private-key-flags = 1`、agent管理）、接続時にnm-file-secret-agentがruntime fileから渡します。秘密鍵の内容はNix storeへ入りません。rotationはfileの差し替えだけで次回接続時に反映されます。
+- 秘密鍵は`NetworkManager-ensure-profiles.service`実行時にruntime fileから読み、`UMask=0177`のroot専用profileへ書きます。秘密鍵の内容はNix storeへ入りません。rotation後は`NetworkManager-ensure-profiles.service`を再起動します（sops-nixなら`restartUnits`）。
+- secret agent（nm-file-secret-agent等）方式は使いません。NetworkManagerはユーザーが要求した接続では同じuidのagentにしか問い合わせないため、rootのagentでは`nmcli`やUIからの接続が`No agents were available`で失敗します。
 - consumerの接続権限に応じてNM UIまたは `nmcli connection up "WireGuard: wg0"` で接続します。
 - 共有の生成値以外のprofile keyは、標準`networking.networkmanager.ensureProfiles.profiles."wireguard-<interface>"`へ追加できます。
 
