@@ -1,0 +1,102 @@
+# mcsmanager
+
+単独利用は `modules.mcsmanager.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: web 23333、daemon 24444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Traefik連携説明は公開record経由の場合です。
+
+ゲームサーバー管理パネルMCSManagerのwebとdaemonを、別々の非root accountのnative systemd serviceとして実行するNixOS専用moduleです。Home Manager設定はありません。Docker・Swarmは有効化せず、daemonにもDocker socketを渡しません。ゲームはdaemonと同じUIDのnative processとして動きます。管理web/daemonのHTTP経路とゲームportの転送は[Traefik](module-traefik)側が公開recordから生成します。
+
+## Packageとバージョン
+
+| 対象 | sourceの既定値 | 固定状況 |
+| --- | --- | --- |
+| `attopkgs.mcsmanager` | `https://github.com/MCSManager/MCSManager/releases/download/v10.19.0/mcsmanager_linux_release.tar.gz` | version 10.19.0、`sha256-ONYOkOYcICfQUZ7/ATZkFqopYFwIjVqpSH1Btsblkkw=` |
+| Node.js・JRE等の実行package | `pkgs.nodejs`、daemonのpathに`pkgs.jre_headless` | 利用ホストのnixpkgsに依存 |
+
+公式release tarballの同梱済み`app.js`を使い、npm installは行いません。`autoPatchelfHook`でbinaryを修正し、`x86_64-linux`・`aarch64-linux`向けの`pty`・`file_zip`・`7z` helperのみinstallします。postPatchでdaemonの認証keyのstdout/log出力、packaged helperへの`chmodSync`、upload writer停止失敗時のkeyを含むerror出力を除去します。installCheckは`node --check`、key出力の残存検査、`bootstrap.cjs`を使った起動確認を行います。
+
+## 設定項目
+
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・account・keyを要求しません。HTTP経路は固定backendを持たず、`backendUrl`・`daemonBackendUrl`の明示が必要です。
+
+公開時は`modules.public-services."<FQDN>".mcsmanager`内に指定します。単独利用の`modules.mcsmanager`には`host`・`deploy`・`private`・`backendUrl`・`backendAddress`がなく、代わりに`hostname`（既定`"localhost"`）があります。
+
+| 独自option | 型 | 既定値 | 必須条件 |
+| --- | --- | --- | --- |
+| `enable` | `bool` | `false` | 登録・配置を有効化 |
+| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
+| `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
+| `private` | `bool` | `true` | Traefik有効時は`true`必須。管理UI/API・daemonのみ制限し、ゲームportは制限しない |
+| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`/`は不可。`web/`・`daemon/`を含むroot |
+| `webUser` | `nullOr nonEmptyStr` | `null` | local配置時必須。既存の非root・Docker非所属account |
+| `daemonUser` | `nullOr nonEmptyStr` | `null` | local配置時必須。同条件で`webUser`と別account |
+| `group` | `nullOr nonEmptyStr` | `null` | local配置時必須。既存の非root・非`docker` group |
+| `daemonKeyFile` | `nullOr absolutePath文字列` | `null` | `generateDaemonKey = false`のlocal配置時必須。平文daemon keyのruntime path |
+| `generateDaemonKey` | `bool` | `false` | `true`なら`${dataDir}/daemon-key`を初回生成。`daemonKeyFile`はnullか同path |
+| `initialAdminFile` | `nullOr absolutePath文字列` | `null` | 任意。`userName`とbcrypt `passWord`のruntime JSON |
+| `listenAddress` | `nonEmptyStr` | `"127.0.0.1"` | web/daemonのbind address。単独利用では常に`127.0.0.1` |
+| `webPort` | `port` | `23333` | `daemonPort`と別値。ゲームportと重複不可 |
+| `daemonPort` | `port` | `24444` | 同上 |
+| `backendUrl` | `nullOr (strMatching "https?://[^[:space:]]+")` | `null` | Traefik有効時必須。gatewayから届く管理web upstream |
+| `daemonBackendUrl` | `nullOr (strMatching "https?://[^[:space:]]+")` | `null` | Traefik有効時必須。gatewayから届くdaemon upstream |
+| `backendAddress` | `nullOr nonEmptyStr` | `null` | `tcpPorts`/`udpPorts`指定時必須。port無しのゲームbackend address |
+| `tcpPorts` | `listOf port` | `[]` | gatewayが転送するゲームTCP port |
+| `udpPorts` | `listOf port` | `[]` | gatewayが転送するゲームUDP port |
+
+`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。account/groupは`users.users`・`users.groups`に宣言済みで、UID/GIDが0でないことをassertionで検査します。
+
+関連する標準optionは`systemd.services.{mcsmanager-web,mcsmanager-daemon}`の`path`と`serviceConfig`の大半（`User`・`Group`・`ExecStart`・`LoadCredential`・sandbox設定等、`mkDefault`）です。上書き後の`User`/`Group`も非root・非Docker・web/daemon別accountであることを検査します。`InaccessiblePaths`のDocker socketは`mkDefault`ではありません。
+
+## 設定例
+
+```nix
+{
+  networking.hostName = "gateway"; # hostと一致させる
+  users.groups.mcsmanager = { };
+  users.users.mcsmanager-web = {
+    isSystemUser = true;
+    group = "mcsmanager";
+  };
+  users.users.mcsmanager-daemon = {
+    isSystemUser = true;
+    group = "mcsmanager";
+  };
+
+  modules.public-services."mine.example.org".mcsmanager = {
+    enable = true;
+    host = "gateway";
+    listenAddress = "10.250.0.1";
+    backendUrl = "http://10.250.0.1:23333";
+    daemonBackendUrl = "http://10.250.0.1:24444";
+    backendAddress = "10.250.0.1";
+    dataDir = "/var/lib/mcsmanager";
+    generateDaemonKey = true;
+    webUser = "mcsmanager-web";
+    daemonUser = "mcsmanager-daemon";
+    group = "mcsmanager";
+    tcpPorts = [ 25565 ];
+    udpPorts = [ 19132 ];
+  };
+}
+```
+
+gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpPorts`を空にし、host firewallでゲームportを直接開けています（[docs/environment.md](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/environment.md)）。
+
+## 設定の注意
+
+- 保存先は`${dataDir}`（0711 root:root）、`${dataDir}/web`（0700 `webUser:group`）、`${dataDir}/daemon`（0700 `daemonUser:group`）。各serviceの`ReadWritePaths`は自分のsubdirectoryのみで、ゲームinstanceもdaemon側stateに含まれます。既存stateを保持してください。
+- `ExecStartPre`の`bootstrap.cjs`は毎起動時、既存JSONへmergeする形でdaemonの`data/Config/global.json`（`ip`・`port`・`prefix = "/daemon/"`・`key`・`ssl = false`・`updateSourceUrl = ""`）、webの`data/SystemConfig/config.json`（`httpIp`・`httpPort`・`reverseProxyMode`（公開時true）・`reverseProxyHeader = "X-Real-IP"`等）、ローカルdaemon node `data/RemoteServiceConfig/00000000000000000000000000000001.json`を書き換えます。公開時のnodeには`https://<FQDN>:443/daemon/`へのremote mappingを入れます。
+- daemon keyは`LoadCredential`で両serviceへ渡し、`[A-Za-z0-9_-]{32,256}`以外なら起動失敗します。`generateDaemonKey = true`では`mcsmanager-key.service`がkey不在時のみ`openssl rand -hex 32`で一時fileから原子的に作成し、既存keyを置換しません。`bootstrap.cjs`は失敗時に例外内容を出さず固定messageだけを出力します。
+- `initialAdminFile`は`data/User`に`.json`が1つも無い場合だけ使います。`passWord`は`$2a$`/`$2b$`/`$2y$`形式のbcrypt hashに限ります。nullなら公式の初期化UIを使います。
+- moduleはfirewallを開けません。`listenAddress`をgateway専用interfaceにする場合、gateway以外からの直接接続は利用側firewallで拒否します。native backendへの経路は[Traefik](module-traefik)の`nativeBackendNetwork`で用意できます。
+- Traefikは管理routerとHost+`PathPrefix(/daemon/)`のdaemon routerを常に`private` middleware付きで生成し、daemon側のprefixを除去しません。ゲームportは`minecraft-<port>`（TCP）/`minecraft-bedrock-<port>`（UDP）entryPointとして`backendAddress`へ転送し、private制限をかけません。複数のmcsmanager recordでport・`backendAddress`が異なる構成は拒否されます。
+- daemonのpathには`jre_headless`を含みます（`mkDefault`）。ゲームはdaemonと同じUIDで動くため、ゲームの侵害はdaemon state/keyに及び得ます。
+- unitは`Restart = "on-failure"`、`UMask = "0077"`、`ProtectSystem = "strict"`、`ProtectHome = true`、`CapabilityBoundingSet = []`等。webはdaemonの後に起動し`wants`します。
+- local配置は各所有hostで1件のみで、単独利用と公開local配置の同時有効化は不可です。
+
+## 実装
+
+- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/default.nix): 公開option。
+- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/nixos.nix): assertion、tmpfiles、key生成unit、web/daemon service。
+- [bootstrap.cjs](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/bootstrap.cjs): runtime設定・初期管理者・asset symlinkの生成。
+- [packages/by-name/mc/mcsmanager/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager/package.nix): release tarball、patch、installCheck。
+- [Traefik実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): 管理/daemon route、ゲームport転送、assertion。
+- [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。

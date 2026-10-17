@@ -19,7 +19,7 @@
 | `dynamicUser` | bool、false | trueはnative DynamicUser/StateDirectoryを維持。dataDirは`/var/lib/gitea-runner/forgejo`に限定し、static user・tmpfiles・bindを作らない |
 | `requiresMountsFor` | runtime絶対path文字列のlist、[] | 登録・起動前に待つ追加mount |
 
-標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels`は`mkDefault`。`name`は`networking.hostName`、`url`は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
+標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels`は`mkDefault`。`name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
@@ -28,11 +28,13 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
 ```nix
 {
   networking.hostName = "builder-01";
+  virtualisation.incus.agent.enable = true; # Incus VM guestであること
   # 公開登録だけ。Forgejoのlocal secretや保存先は不要。
   modules.public-services."git.example.org".forgejo = {
     enable = true;
     host = "forgehost"; # Forgejo所有OSのnetworking.hostName
     deploy = false;
+    backendUrl = "http://10.0.0.3:3000"; # deploy=falseでは必須
   };
   modules.forgejo-actions-runner = {
     enable = true;
@@ -53,6 +55,7 @@ services.gitea-actions-runner.instances.forgejo = {
 
 ## 設定の注意
 
+- Incus VM guest専用です。`boot.isContainer = false` かつ `virtualisation.incus.agent.enable = true` でなければassertionで拒否します（物理ホスト・containerでは不可）。
 - `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。
 - 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。共有moduleはデータを移動しません。
 - 既定はstatic system user `gitea-runner` とdataDirからnative保存先へのbind。既存native登録を保つ場合は`dynamicUser=true; dataDir="/var/lib/gitea-runner/forgejo";`を選び、推測UIDへのchown・static-user移行をしません。

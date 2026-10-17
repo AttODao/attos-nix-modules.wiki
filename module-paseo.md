@@ -8,7 +8,7 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `paseo` wrapper | `npx --yes --prefer-online @getpaseo/cli@latest`を実行。**`latest`は未固定**、実行時npm取得 |
+| `attopkgs.paseo` | **0.11.1**。GitHub revision `ab10a6694ccf068959d1a6b67b6c915e21a9fe91`のarchiveとnpm依存をhash固定し、web UIなしのCLI/daemonをsourceからbuild |
 | Pi / context-mode | [pi](module-pi)経由で**1.0.2 / 1.0.169** |
 
 ## 設定項目
@@ -32,7 +32,7 @@ hostnameは小文字の有効なFQDNをnamespace keyに指定します。local d
 | option | 型 | 既定値 | 必須条件 |
 | --- | --- | --- | --- |
 | `modules.paseo.enable` | boolean | `false` | legacyで直接起動する場合`true` |
-| `modules.paseo.hostname` | 空でない文字列 | なし | legacy enable時に必須 |
+| `modules.paseo.hostname` | 空でない文字列 | `"localhost"` | daemonが広告するhostname |
 | `modules.paseo.environmentFile` | null または絶対runtime path文字列 | `null` | nullはユーザーの`~/paseo/daemon.env` |
 
 公開登録で`enable=true; deploy=true; host == networking.hostName`の場合、bridgeが上記3項目を通常代入します。**逆方向のbridgeではありません**。legacy enableだけでは公開namespaceへ登録しません。両経路を別々の値で指定すると競合します。
@@ -85,5 +85,6 @@ modules.paseo = {
 ## 実装
 
 - [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、npx wrapper、user unit。
+- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、user unit。
+- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/paseo/package.nix): 固定sourceからのbuild。
 - [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 公開namespaceとruntime path型。

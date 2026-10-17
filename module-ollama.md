@@ -21,7 +21,8 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 | `loadModels` | native string list型、`[]` | 起動後に取得するモデル |
 | `environmentVariables` | native string attrs型、`{}` | 共有既定へkeyごとにmerge。非秘密のみ |
 | `dataDir` | null / runtime絶対path文字列、null | WebUI local有効時だけ必須。既存UI data/auth root |
-| `ollamaUrl` | null / 非空文字列、null | WebUI local有効時だけ必須。containerから到達するOllama URL |
+| `ollamaUrl` | null / 非空文字列、null | 公開WebUI local有効時だけ必須。containerから到達するOllama URL |
+| `backendUrl` | null / 非空文字列、null | WebUIの明示HTTP(S) upstream。`webui=true`の`deploy=false`登録で必須、nullは内部`http://open-webui:8080` |
 
 backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Swarm/Terminal・UI secret・検索登録は不要です。
 
@@ -57,16 +58,16 @@ modules.public-services."llm.example.org".ollama = {
 };
 ```
 
-UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`、有効な[SearXNG](module-searxng)登録が必要です。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。別hostの検索登録でも内部`http://searxng:8080/search`への到達性はconsumerが用意します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
+UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`、有効な[SearXNG](module-searxng)登録が必要です。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先は有効なSearXNG登録のHTTP upstream（既定の内部`http://searxng:8080`、または`backendUrl`）に`/search`を付けたURLで、別hostの検索登録でも到達性はconsumerが用意します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
 
 ## Packageとruntime既定
 
 | 対象 | 既定 |
 | --- | --- |
-| Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4`（tag、digest未指定） |
-| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0`（tag、digest未指定） |
+| Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4@sha256:9591b13f13843c7721c2b8eaf7382846c81b3ffe126526d1888d1fed50c6a33f`（tag・digest固定） |
+| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0@sha256:81a5394b3cd4ae32adb600f2135f09ee124de37f26b0a780e2f5692472c0fc5c`（tag・digest固定） |
 
-Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`を共有既定とし、`openFirewall`は公開recordならtrue、単独利用ならfalseです。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要なら`services.ollama.openFirewall=false`とinterface別firewallを指定してください。
+Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=false`を共有既定とします（公開record・単独利用共通）。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
 
 home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。
 

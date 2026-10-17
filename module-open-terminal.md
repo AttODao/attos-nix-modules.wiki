@@ -6,7 +6,7 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 
 | image | バージョン |
 | --- | --- |
-| `ghcr.io/open-webui/open-terminal:0.14.0` | Open Terminal 0.14.0、version tag（digest固定ではない） |
+| `ghcr.io/open-webui/open-terminal:0.14.0@sha256:81a5394b3cd4ae32adb600f2135f09ee124de37f26b0a780e2f5692472c0fc5c` | Open Terminal 0.14.0、tag・digest固定 |
 
 ## 設定項目
 
@@ -41,7 +41,7 @@ local [Ollamaの任意WebUI](module-ollama)（公開`ollama.webui=true`）が自
 
 - `${dataDir}/workspace` を `/home/user` へmountします。host filesystem一般やDocker socketはmountしません（localtimeはread-only）。
 - root directoryはroot所有0700、workspaceは指定UID/GID所有0700。UID/GIDはworkspace所有者の入力で、container userを自動変更しません。
-- 公開WebUIでは従来の`traefik` overlay/host portなし。単独時は通常bridgeと`127.0.0.1:8001:8000`で配備します。単独WebUIのhost networkからは`http://127.0.0.1:8001`で接続します。
+- 公開WebUIでは`backend-open-terminal` overlay/host portなし。単独時は`local-services` bridgeと`127.0.0.1:8001:8000`で配備します。単独WebUIのhost networkからは`http://127.0.0.1:8001`で接続します。
 - capabilityは原則dropしSETGIDのみ追加、no-new-privilegesを使用します。
 
 ## 実装

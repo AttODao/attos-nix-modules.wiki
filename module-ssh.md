@@ -17,6 +17,7 @@ HM標準`programs.ssh`でOpenSSH clientを使用します。**利用ホストの
 | 独自option | 型 | 既定値 | 必須条件・意味 |
 | --- | --- | --- | --- |
 | `modules.ssh.enable` | boolean | `false` | 共通client設定を有効化 |
+| `modules.ssh.server.enable` | boolean | `false` | 単独localhost server（`modules.openssh`を127.0.0.1・firewall閉で有効化）。公開local SSH配置とは併用不可 |
 
 追加Host・`HostName`・`User`・`Port`・`IdentityFile`等は各ユーザーの標準`programs.ssh.settings`へ指定します。独自freeform Host aliasはありません。共通directiveは`mkDefault`なので通常代入で上書きできます。
 

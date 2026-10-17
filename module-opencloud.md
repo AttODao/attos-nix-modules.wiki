@@ -2,21 +2,19 @@
 
 単独利用は `modules.opencloud.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 9200）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登録したFQDNから導出し、利用側が指定する保存root内の既存`config/`・`data/`を維持します。ローカル配備では[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。Home Manager設定やログインユーザー作成はなく、デスクトップ用の[OpenCloud client](module-opencloud-client)とは別機能です。
+OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登録したFQDNから導出し、利用側が指定する保存root内の既存`config/`・`data/`を維持します。ローカル配備では[Docker](module-docker)（公開record経由では[Swarm](module-swarm)も）を自動有効化します。Home Manager設定やログインユーザー作成はなく、デスクトップ用の[OpenCloud client](module-opencloud-client)とは別機能です。
 
 ## Packageとバージョン
 
 | 対象 | ソースの既定値 | 固定状況 |
 | --- | --- | --- |
-| `opencloud`コンテナー | `opencloudeu/opencloud-rolling:latest` | rollingのfloating tag、未固定。digest指定なし |
+| `opencloud`コンテナー | `opencloudeu/opencloud-rolling:8.1.0@sha256:8fc64ca861739cc62095cd558814f2eba6a90acf5998d884e439b33a47875da8` | 8.1.0、tag・digest固定 |
 
-image内のOpenCloud versionは`latest`からは特定できません。
-
-imageは標準OCI optionで固定tag/digestへ上書き可能です。既定`pull = "always"`で、共有Docker設定はactivation時に稼働中の`:latest` unitだけを`try-restart`します。
+更新時はversionとregistry index digestを一緒に差し替えます。imageは標準OCI optionで上書き可能です。既定`pull = "always"`です。固定tagのため共有Dockerの`:latest`向けactivation再起動の対象ではありません。
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://opencloud:9200`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP upstreamは`backendUrl = null`なら内部の`http://opencloud:9200`で、gatewayが同じ`backend-opencloud` overlayへ参加する構成が前提です。`deploy = false`の登録では`backendUrl`が必須です。
 同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
 
 すべて`modules.public-services."<FQDN>".opencloud`以下に指定します。
@@ -31,6 +29,7 @@ imageは標準OCI optionで固定tag/digestへ上書き可能です。既定`pul
 | `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。credential等のruntime env |
 | `uid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory ownerとコンテナー実行UID |
 | `gid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory groupとコンテナー実行GID |
+| `backendUrl` | null またはnonEmptyStr | `null` | 明示HTTP(S) upstream。`deploy = false`時必須、nullは内部OCI DNS |
 
 指定した値の型・path検査は無効時も適用されます。
 
@@ -50,8 +49,6 @@ imageは標準OCI optionで固定tag/digestへ上書き可能です。既定`pul
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
-    networkSubnet = "10.251.0.0/24";
-    networkGateway = "10.251.0.1";
   };
 
   modules.public-services."cloud.example.org".opencloud = {
@@ -69,7 +66,7 @@ imageは標準OCI optionで固定tag/digestへ上書き可能です。既定`pul
 }
 ```
 
-Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定してください。このmoduleだけではgatewayを有効化せず、9200をホストに直接publishする設定もありません。
+Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定してください。このmoduleだけではgatewayを有効化せず、公開時は9200をホストに直接publishしません（単独時のみ`127.0.0.1:9200`）。
 
 remote登録だけの場合:
 
@@ -78,6 +75,7 @@ modules.public-services."cloud.example.org".opencloud = {
   enable = true;
   host = "app-node";
   deploy = false;
+  backendUrl = "http://10.0.0.20:9200";
 };
 ```
 
@@ -90,8 +88,8 @@ modules.public-services."cloud.example.org".opencloud = {
 - mountは`${dataDir}/config:/etc/opencloud`、`${dataDir}/data:/var/lib/opencloud`、localtimeのread-only mount。コンテナーは`/bin/sh -c`で`printf 'no\n' | opencloud init || true; exec opencloud server`を実行します。非対話初期化で既存設定の上書きを断りますが、initの失敗も無視するためserver起動成功を保証しません。
 - 既定`OC_URL`は登録FQDNのHTTPS URL、`PROXY_HTTP_ADDR = "0.0.0.0:9200"`、`PROXY_TLS = "false"`でgateway側のTLS終端を想定します。`OC_CONFIG_DIR = "/etc/opencloud"`、`OC_DATA_DIR = "/var/lib/opencloud"`、timezoneは`Asia/Tokyo`。
 - 既定`OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "false"`です。`PROXY_TLS = false`は内部HTTPの設定であり、証明書検証を無効化するoptionはこのmoduleにありません。
-- コンテナーは`traefik` overlayへ接続し、networkとprepare unitを`wants/after`で待ちます（`requires`による成功保証ではありません）。`RequiresMountsFor`は保存rootとenv pathを含みますが、secret生成の完了は別途管理します。restart policyは`always`、`autoRemoveOnStop = false`。
-- rolling `latest`はactivationで更新され得ます。Docker autoPruneは共有既定weeklyです。Docker/Swarm依存の通常優先度`true`は通常優先度`false`と競合します。
+- コンテナーは`backend-opencloud` overlay（単独時`local-services` bridge）へ接続し、networkとprepare unitを`wants/after`で待ちます（`requires`による成功保証ではありません）。`RequiresMountsFor`は保存rootとenv pathを含みますが、secret生成の完了は別途管理します。restart policyは`always`、`autoRemoveOnStop = false`。
+- Docker autoPruneは共有既定weeklyです。Docker/Swarm依存の通常優先度`true`は通常優先度`false`と競合します。
 
 ## 実装
 

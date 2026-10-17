@@ -1,12 +1,12 @@
 # traefik
 
-[公開サービスAPI](module-public-services)からHTTP/HTTPSとMineOS/mailのTCP/UDP gatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
+[公開サービスAPI](module-public-services)からHTTP/HTTPSと、MCSManager game port（TCP/UDP）・mail（TCP）のgatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
 
 ## Packageとバージョン
 
 | image | 既定tag・バージョン |
 | --- | --- |
-| `traefik:v3.7.13` | Traefik 3.7.13、version tag（digest固定ではない） |
+| `traefik:v3.7.13@sha256:24841fe2de7304c149343d877d2923b4c8800a38ba015dea9174c23b20e344a0` | Traefik 3.7.13、version tag＋digest固定 |
 
 ## 設定項目
 
@@ -23,8 +23,11 @@
 | `certificateDomains` | submodule list、`[]` | 明示的なwildcard等のcertificate要求。空ならhostname ruleから要求 |
 | `certificateDomains.*.main` | 非空文字列、既定なし | certificate domain |
 | `certificateDomains.*.sans` | 非空文字列のlist、`[]` | 追加domain / wildcard |
+| `nativeBackendNetwork` | null / submodule、null | native backend接続用の専用local Docker bridge。Traefikへ固定IPv4を割り当てegressで優先。address・firewallはconsumer管理 |
+| `nativeBackendNetwork.{name,interface}` | 文字列、`traefik-native` / `br-traefik` | Docker network名 / Linux bridge名（15文字以内） |
+| `nativeBackendNetwork.{subnet,gateway,address}` | IPv4文字列、既定なし | CIDR、host側gateway、Traefikの固定address（gatewayと別、backend overlay名と重複不可） |
 
-runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamはregistryから導出し、OCIサービスは内部DNS名・portが固定、native Groupware / code-server / Sunshineは到達可能な`backendUrl`を指定します。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
+runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamはregistryから導出し、OCIサービスは既定で内部DNS名・port（`backendUrl`で明示可、`deploy = false`では必須）、native Groupware / code-server / Sunshine / MCSManagerは到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 
 Docker publicationは公開 `publishedPortRanges` で指定します。nullは80/443と登録TCP/UDP listenerを個別publishします。明示rangeは生成listenerの集合と正確に一致する必要があり、欠落・追加公開・重複・start>endを拒否します。host/containerのrangeは同一で、TCPはprotocol suffixなし、UDPは `/udp`、list順序を維持します。これはrouteやfirewallの別台帳ではなく、同じlistener集合のDocker表現だけを選ぶAPIです。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
 
@@ -49,8 +52,6 @@ Docker publicationは公開 `publishedPortRanges` で指定します。nullは80
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
-    networkSubnet = "10.251.0.0/24";
-    networkGateway = "10.251.0.1";
   };
 }
 ```
@@ -64,7 +65,7 @@ virtualisation.oci-containers.containers.traefik.cmd = [
 ];
 ```
 
-Minecraft/mailが既定portで登録されている場合、旧Docker rangeを維持する公開入力の例:
+MCSManagerにgame port（TCP 25500–25600、UDP 19132–19137）、mailに既定`tcpPorts`を登録している場合、旧Docker rangeを維持する公開入力の例:
 
 ```nix
 modules.traefik.publishedPortRanges = [
@@ -81,9 +82,9 @@ modules.traefik.publishedPortRanges = [
 - static/dynamic設定を `/etc/traefik/{traefik,dynamic}.yml` に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
 - runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。
 - 証明書stateは `${dataDir}/acme` です。既存 `acme-wildcard.json` を維持します。
-- 80/443と登録されたmail/MineOS listenerのfirewallを開きます。
+- 80/443と登録されたmail/MCSManager game listenerのfirewallを開きます。
 - container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
-- 同じlistenerの複数backend/visibility、transport内port重複を拒否します。private MineOSは `udpPorts = []` が必要で、VPN-only UDP ingressはconsumerで管理します。
+- 同じlistenerの複数backend/visibility、transport内port重複を拒否します。MCSManagerの管理UIはprivate必須で`backendUrl`・`daemonBackendUrl`が必要です（`/daemon/`はprefixを保持してdaemonへ転送）。管理portをgame portとして公開できません。game TCP/UDP listenerは`private`に関係なくallowlistなしで公開され、VPN-only game ingressはconsumerで管理します。mail TCP listenerはmail登録の`private`に従います。
 - privateはIP allowlistであって認証ではありません。
 - Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。参照元の`sunshine-insecure`例外を維持するもので、共有実装のtransport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。
 

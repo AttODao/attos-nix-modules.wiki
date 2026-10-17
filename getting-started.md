@@ -50,7 +50,7 @@ remoteのHEADに依存しないよう、URLの `?ref=main` は省略しません
 
 ### nixpkgs / Home Manager / package供給
 
-- 共有flakeはnixpkgs inputを持ちません。通常package・HMはホストの `pkgs` を使い、HMは `useGlobalPkgs = true` / `useUserPackages = true` です。
+- 共有flakeのnixpkgs inputは `packages` / `legacyPackages` 出力専用です。moduleの通常package・`attopkgs`・HMはホストの `pkgs` を使い、HMは `useGlobalPkgs = true` / `useUserPackages = true` です。
 - unfreeは利用側の `nixpkgs.config.allowUnfreePredicate` 等で必要なlicenseだけ許可します。全許可は導入の必須条件ではありません。
 - HMは共有flakeの `flake = false` のraw sourceでrevision固定（現在 `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`）。別のHM input/importや `home-manager.inputs.nixpkgs.follows` は追加しません。HM revisionとホストnixpkgsの更新は別の判断です。
 - custom package引数 `attopkgs` は共有側がホストの `pkgs` から構築し、NixOS/HMへ供給します。利用側で同じ供給処理を重ねません。
@@ -78,7 +78,7 @@ remoteのHEADに依存しないよう、URLの `?ref=main` は省略しません
 - ユーザー作成・home・group/sudo・ログインshell・lingerは利用側に残します。`modules.home-manager.users` の既定は `[]` で、ユーザーを作成せず、重複や未宣言ユーザーを拒否します。
 - HM設定は `home-manager.sharedModules` 経由で全HMユーザーへ適用されます。複数ユーザーでは固定account/device・port競合を確認します。
 - `system.stateVersion` とユーザーごとの `home.stateVersion` は別々に従来値を保持します。HMの共有既定 `mkDefault "26.05"` は既存値を更新する理由ではありません。
-- 機能選択はNixOS側の `modules.<name>.enable`、公開サービスは `modules.public-services.<FQDN>.<service>` に集約します。公開配置の共通契約は[公開サービスAPI](module-public-services)を参照してください。
+- 機能選択はNixOS側の `modules.<name>.enable`、公開サービスは `modules.public-services.<FQDN>.<service>`（localhost単独利用は対応serviceの `modules.<service>`）に書きます。公開配置の共通契約は[公開サービスAPI](module-public-services)を参照してください。
 
 ### 上書き・assets・秘密
 

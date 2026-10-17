@@ -26,7 +26,7 @@ HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します
 関連する標準option:
 
 - NixOS: `programs.hyprland.enable = true`、`withUWSM = true`、`programs.dconf.enable = true`、`services.gvfs.enable = true`。
-- NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。
+- NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`（ただし`virtualisation.incus.agent.enable`時の`HandlePowerKey`はIncusのgraceful停止用に`"poweroff"`）。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。
 - HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`、`xwayland.enable = true`。`package`・`portalPackage`はNixOSの選択値を`mkDefault`で引き継ぎ、標準HMのpackage/null指定で置換できます。`settings`の調整値は葉・リスト全体が`mkDefault`（Luaの`_type` markerは一塊のまま）なので通常代入で変更できます。
 - HM: `xdg.userDirs.pictures`がスクリーンショット先の基準です。
 
@@ -101,8 +101,8 @@ greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します
 `hyprland.enable && headless.enable`時だけ、共有moduleが以下を所有します。
 
 - seatd（指定group、`SEATD_VTBOUND=0`）、portal既定hyprland/gtk。
-- tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。
-- `container-udevd.service`（notify-reload、tmpfiles後、multi-user.target、FD store 512、on-failure）。
+- `boot.isContainer`時のみ: tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。
+- `boot.isContainer`時のみ: `container-udevd.service`（notify-reload、tmpfiles後、multi-user.target、FD store 512、on-failure）。
 - user `hyprland-bootstrap.service`（default.target、UWSM `start -F -e -D Hyprland`、seatd/seat0/headless/VTNR=1環境、always restart、2秒）。
 - user `hyprland-headless-output.service`（graphical-session.targetのoneshot/RemainAfterExit）。指定名をsystemdの引数としてescapeし、作成・停止時に削除します。Hyprlandの選択packageを使います。
 

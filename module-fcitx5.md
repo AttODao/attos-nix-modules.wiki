@@ -2,7 +2,7 @@
 
 Wayland向けFcitx5とSKK日本語入力を全Home Manager（HM）ユーザーに設定します。
 
-**Scope:** HM。独自moduleの自動依存なし。[Discord](module-discord)・[Hyprland](module-hyprland)から自動有効化されます。
+**Scope:** HM。独自moduleの自動依存なし。[Discord](module-discord)・[desktop-theme](module-desktop-theme)・[Hyprland](module-hyprland)から自動有効化されます。
 
 ## Packageとバージョン
 

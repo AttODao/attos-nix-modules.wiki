@@ -30,6 +30,7 @@
     enable = true;
     host = "attofort";
     deploy = false;
+    backendUrl = "http://10.0.0.2:8222"; # deploy=falseのHTTP endpointでは必須
   };
   modules.cloudflare-public-cnames = {
     enable = true;

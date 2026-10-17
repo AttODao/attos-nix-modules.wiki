@@ -12,7 +12,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 
 ## 設定項目
 
-すべて`modules.public-services."<FQDN>".groupware`以下。globalな`modules.groupware.enable`はない。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。
+公開登録は`modules.public-services."<FQDN>".groupware`以下。単独入口`modules.groupware`は`host`/`deploy`/`private`/`backendUrl`を持たず`hostname`（既定`"localhost"`）を持ち、単独の`modules.mailserver.enable`を通常優先度で有効化する（mailserver側の入力は`modules.mailserver`に渡す）。nginx vhostは`127.0.0.1:80`で待ち受ける。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。
 
 | 項目 | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |

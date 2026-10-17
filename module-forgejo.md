@@ -17,10 +17,10 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は内部の`http://forgejo:3000`で固定され、任意endpoint用の独自optionはありません。gatewayから同じ`traefik` overlay上のbackendに到達できる構成が前提です。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は既定で内部の`http://forgejo:3000`です。gatewayからSwarm overlay `backend-forgejo`上のbackendに到達できる構成が前提です。`backendUrl`を指定するとそのupstreamを使います（`deploy = false`では必須）。
 同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
 
-すべて`modules.public-services."<FQDN>".forgejo`以下に指定します。`modules.forgejo.enable`というglobal aliasはありません。
+公開登録は`modules.public-services."<FQDN>".forgejo`以下に指定します。単独入口`modules.forgejo`は`host`/`deploy`/`private`/`backendUrl`を持たず、代わりに`hostname`（既定`"localhost"`）を持ちます。同じOSで単独入口と公開local配備は併用できません。
 
 「ローカル必須」は前述のローカル配備条件を満たす設定評価時に必要な値です。`enable = false`または`deploy = false`では要求しません。ただし、指定した値の型・runtime path検査は無効時も適用されます。
 
@@ -30,6 +30,7 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
 | `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
+| `backendUrl` | null またはnonEmptyStr | `null` | gatewayのHTTP(S) upstream。nullは内部`http://forgejo:3000`。`deploy = false`では必須 |
 | `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/`・`postgres/`を含むroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。ForgejoとPostgreSQL共用のruntime env |
 | `userUid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_UID`。アカウントは作成しない |
@@ -38,6 +39,8 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname |
 | `sshHost` | null またはnonEmptyStr | `null` | ローカル必須。Forgejoが案内するSSH hostname |
 | `sshBindAddress` | null またはnonEmptyStr | `null` | ローカル必須。DockerのSSH公開先ホストIP |
+
+単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、`sshHost`は既定`hostname`、`sshBindAddress`は既定`127.0.0.1`、SSH portは2222、Webは`127.0.0.1:3000`です。
 
 `userUid/userGid`は非負整数です。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
 
@@ -58,8 +61,6 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.1";
-    networkSubnet = "10.251.0.0/24";
-    networkGateway = "10.251.0.1";
   };
 
   modules.public-services."forge.example.org".forgejo = {
@@ -79,13 +80,14 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 
 PostgreSQL用`POSTGRES_PASSWORD`とForgejo用`FORGEJO__database__PASSWD`を整合させ、必要なSMTP認証等もruntimeで供給します。Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayを有効化しません。
 
-gatewayで配備なしの登録を行う場合は、保存先・secret・UIDを指定せず、次のようにします。内部backendへのoverlay経路は別途必要です。
+gatewayで配備なしの登録を行う場合は、保存先・secret・UIDを指定せず、gatewayから到達可能な`backendUrl`を指定します。
 
 ```nix
 modules.public-services."forge.example.org".forgejo = {
   enable = true;
   host = "app-node";
   deploy = false;
+  backendUrl = "http://10.250.0.2:3000";
 };
 ```
 

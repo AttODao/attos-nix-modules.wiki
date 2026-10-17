@@ -29,7 +29,7 @@ prefix: `modules.public-services."<FQDN>".code-server`。
 | `user` / `group` | non-empty string | 各 `"code-server"`。既存のcustom account/groupはconsumerが用意 |
 | `environmentFile` | null or absolute runtime path string | null。localでpassword認証の場合必須（PASSWORDまたはHASHED_PASSWORD） |
 
-`enable && deploy && host == networking.hostName` のOSだけでnative serviceを有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。`modules.code-server.enable` 等の別aliasはありません。
+`enable && deploy && host == networking.hostName` のOSだけでnative serviceを有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。単独入口 `modules.code-server`（`host`/`deploy`/`private`/`backendUrl` なし、`hostname` 既定 `"localhost"`、listen `127.0.0.1`）と同じOSで公開local配備を併用すると拒否します。
 
 共通package source・実行identityは上記公開optionで指定します。ユーザー固有のpackage override・userDataDir/extensionsDir・host/port/authは標準 `services.code-server.*` で調整できます。公開値は上書き可能な既定値です。共有既定はlisten `0.0.0.0:4444`、auth `password`、telemetry/update check無効。`extraEnvironment.HOME` は実行ユーザーのNixOS homeへ追従します。
 
@@ -70,7 +70,7 @@ consumerが取得/hash固定した**展開済みrelease directory**を `nixosSys
 
 srcにはpackage.json、実行可能なbin/code-server、src/browser/media、lib/vscode/out/vs/code/browser/workbench/workbench.htmlを含むstandalone layoutが必要です。HTMLの想定linkが変わるとreplace-failで失敗します。src/package.jsonの評価時読み取りはsourceの取得/実体化を伴い得ます。
 
-helperの公開引数は**srcだけ**です。fontを変える場合は返されたpackageの標準 `.override { nerdFont = <consumerのfont package>; }` を使えますが、package内の `share/fonts/truetype/NerdFonts/JetBrainsMono/JetBrainsMonoNerdFontMono-Regular.ttf` とCSSのfont名/file名契約を満たす必要があります。任意のfont archiveをそのまま渡すAPIではありません。
+helperの公開引数は**srcだけ**です。fontを変える場合はhelper自体の標準 `attopkgs.code-server.override { nerd-fonts = { jetbrains-mono = <consumerのfont package>; }; }` を使えますが、package内の `share/fonts/truetype/NerdFonts/JetBrainsMono/JetBrainsMonoNerdFontMono-Regular.ttf` とCSSのfont名/file名契約を満たす必要があります。任意のfont archiveをそのまま渡すAPIではありません。
 
 ## 設定の注意
 

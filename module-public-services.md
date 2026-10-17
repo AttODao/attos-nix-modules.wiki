@@ -15,9 +15,9 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `enable` | bool、false | サービス登録を有効化 |
 | `host` | null / 非空文字列、null | 現行実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ。現行の共通既定はtrue |
-| `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSHは既定true |
+| `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
 
-DockerサービスのHTTP upstreamは現行server構成のcontainer名・portへ固定して導出します。`backendUrl`を公開するのはnative/guestのcode-server・Sunshine・Groupwareだけです。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+DockerサービスのHTTP upstreamは既定で現行server構成のcontainer名・portから導出し、各Dockerサービスにも`backendUrl`（null既定、`deploy = false`では必須）を追加します。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ DockerサービスのHTTP upstreamは現行server構成のcontainer名・portへ
 | `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
 | `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MineOS、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。公開record経由は従来どおりで、既存Paseo bridgeも維持します。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。公開record経由は従来どおりで、既存Paseo bridgeも維持します。
 
 ## localhost単独利用
 
@@ -47,7 +47,8 @@ modules.vaultwarden = {
 | `karakeep` | HTTP3001 |
 | `vaultwarden` | HTTP8000 |
 | `opencloud` | HTTP9200 |
-| `mineos` | HTTP3002、指定tcpPorts/udpPortsのgame port |
+| `mcsmanager` | loopback web23333、daemon24444（`tcpPorts`/`udpPorts`はgateway転送用） |
+| `hermes` | HTTP9119 |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
 | `ollama` | API11434、任意WebUI8080 |
@@ -109,6 +110,7 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
       enable = true;
       host = "app-host";
       deploy = false;
+      backendUrl = "http://10.88.0.12:8000";
     };
   };
 }
@@ -124,8 +126,6 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
   modules.swarm = {
     role = "manager";
     advertiseAddress = "10.250.0.2";
-    networkSubnet = "10.251.0.0/24";
-    networkGateway = "10.251.0.1";
   };
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;

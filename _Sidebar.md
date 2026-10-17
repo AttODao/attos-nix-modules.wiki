@@ -79,11 +79,12 @@
 - [Jellyfin](module-jellyfin)
 - [ytdl-sub](module-ytdl-sub)
 - [Karakeep](module-karakeep)
-- [MineOS](module-mineos)
 - [Steam](module-steam)
+- [MCSManager](module-mcsmanager)
 
 ## AI・検索・実行環境
 
 - [Ollama / Open WebUI](module-ollama)
 - [Open Terminal](module-open-terminal)
 - [SearXNG](module-searxng)
+- [Hermes](module-hermes)
