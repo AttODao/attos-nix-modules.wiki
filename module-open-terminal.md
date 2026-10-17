@@ -40,7 +40,7 @@ local [Ollamaの任意WebUI](module-ollama)（公開`ollama.webui=true`）が自
 ## 設定の注意
 
 - `${dataDir}/workspace` を `/home/user` へmountします。host filesystem一般やDocker socketはmountしません（localtimeはread-only）。
-- root directoryはroot所有0700、workspaceは指定UID/GID所有0700。UID/GIDはworkspace所有者の入力で、container userを自動変更しません。両directoryは`systemd.tmpfiles.rules`で作り、`open-terminal-prepare`がdataDirのmount後に`systemd-tmpfiles --create --prefix=<dataDir>`で再適用します。
+- root directoryはroot所有0700、workspaceは指定UID/GID所有0700。UID/GIDはworkspace所有者の入力で、container userを自動変更しません。両directoryは`open-terminal-prepare`がdataDirのmount後に`install -d`で作成・修正します。dataDirがuser所有のhome配下にあることを想定し、systemd-tmpfilesは使いません（root所有directoryへの遷移をunsafe path transitionとして拒否するため）。
 - 公開WebUIでは`backend-open-terminal` overlay/host portなし。単独時は`local-services` bridgeと`127.0.0.1:8001:8000`で配備します。単独WebUIのhost networkからは`http://127.0.0.1:8001`で接続します。
 - capabilityは原則dropしSETGIDのみ追加、no-new-privilegesを使用します。
 
