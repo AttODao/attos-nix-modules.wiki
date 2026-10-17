@@ -41,6 +41,7 @@
 - [Zed](module-zed)
 - [AtCoder Go](module-atcoder-go)
 - [Pi](module-pi)
+- [Claude Code](module-claude-code)
 - [Paseo](module-paseo)
 
 ## オーディオ

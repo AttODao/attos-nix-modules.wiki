@@ -85,7 +85,7 @@ modules.paseo = {
 ## 設定の注意
 
 - listenerは固定`127.0.0.1:6767`です。legacy経路は全HMユーザーへ配布するため、複数daemonの同時起動は競合します。公開local経路は1ユーザーassertionで防ぎます。
-- `relay.enabled=true`、Piのみ有効。MCP/injection・dictation・voiceMode・webUiと他agent providerは無効です。hostname指定だけでHTTP UIが公開されるわけではありません。
+- `relay.enabled=true`、Piを常に有効化し、[claude-code](module-claude-code)有効時だけClaude Code providerも有効化します（daemon PATHのHM profileにある`claude`を使用し、認証は各ユーザーの`~/.claude`）。MCP/injection・dictation・voiceMode・webUiと他agent providerは無効です。hostname指定だけでHTTP UIが公開されるわけではありません。
 - envがないと`ConditionPathExists`により起動しません。unitは`default.target`で起動し`Restart=on-failure`、5秒後再試行、起動timeoutは5分です。
 - 起動前に`~/paseo`を0700で作成し、**`config.json`を0600で置き換えます**。手編集のconfigは維持されません。npm cacheは`~/paseo/npm-cache`、`UMask=0077`。
 - 初回・更新時のnpm通信とfloating版の変更を考慮してください。認証・履歴・可変データを宣言的管理しません。ログアウト後の常駐に必要なlinger、secret producerの順序・再起動は利用側の責務です。
