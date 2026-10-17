@@ -47,4 +47,4 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/nixos.nix)。
+- [module](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/default.nix)、[NixOS設定](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/limine/nixos.nix)。

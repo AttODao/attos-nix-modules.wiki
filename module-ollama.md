@@ -82,5 +82,5 @@ UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.
 
 ## 実装
 
-- [ollama/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix): 公開schema・WebUI flag/依存・OCI。
-- [ollama/nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): native backend・既存runtime既定。
+- [ollama/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix): 公開schema・WebUI flag/依存・OCI。
+- [ollama/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/nixos.nix): native backend・既存runtime既定。

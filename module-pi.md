@@ -120,5 +120,5 @@ headless環境では`open` / `/mermaid`によるserver側browser起動を避け�
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension・skills取得。
-- [Pi package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pi/package.nix) / [context-mode package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/context-mode/package.nix): version/hashとadapter依存のoverride。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension・skills取得。
+- [Pi package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pi/package.nix) / [context-mode package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/context-mode/package.nix): version/hashとadapter依存のoverride。

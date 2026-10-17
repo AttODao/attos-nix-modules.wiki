@@ -73,7 +73,7 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/default.nix): enable、Noctalia依存、HM接続。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): unit、絶対command pathの生成、Kando window rule。
-- [config.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/default.nix): enable、Noctalia依存、HM接続。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): unit、絶対command pathの生成、Kando window rule。
+- [config.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。

@@ -62,7 +62,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 
 ## 設定の注意
 
-- `docker-hermes`には`ConditionPathExists = [ "${dataDir}/config.yaml" "${dataDir}/.env" ]`があり、両fileを運用者が用意するまでcontainerは起動しません。server-dotfilesでは手動bootstrap手順（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`、`config.yaml`の`dashboard.public_url`・`dashboard.trusted_proxies`等）を[docs/secrets.md](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/secrets.md#hermes)に記載しています。
+- `docker-hermes`には`ConditionPathExists = [ "${dataDir}/config.yaml" "${dataDir}/.env" ]`があり、両fileを運用者が用意するまでcontainerは起動しません。server-dotfilesでは手動bootstrap手順（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`、`config.yaml`の`dashboard.public_url`・`dashboard.trusted_proxies`等）を[docs/secrets.md](https://git.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/secrets.md#hermes)に記載しています。
 - `${dataDir}`全体をcontainerの`/opt/data`へ書込可能mountします。`config.yaml`・`.env`・provider credential・skills・sessions等はすべてこのmutable stateに含まれるため、既存directoryを保持・backupしてください。
 - tmpfilesは`${dataDir}`と`${dataDir}/workspace`を0700・`uid:gid`で作成します。container作業directoryは`/opt/data/workspace`です。
 - environmentは`HERMES_UID`/`HERMES_GID`（`uid`/`gid`）、`HERMES_HOME=/opt/data`、`HOME=/opt/data`、`XDG_CACHE_HOME=/opt/data/.cache`、`PYTHONUNBUFFERED=1`。公式entrypointがrootでhermes accountをremapしてから権限を落とすため、`--user`は渡しません。
@@ -73,6 +73,6 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private必須assertion、Docker/Swarm依存。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): tmpfiles、unit条件、OCI設定。
-- [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択、backend URL・network名。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private必須assertion、Docker/Swarm依存。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): tmpfiles、unit条件、OCI設定。
+- [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択、backend URL・network名。

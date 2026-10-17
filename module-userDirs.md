@@ -80,5 +80,5 @@ Desktop/Public/TemplatesはHOMEのままです。
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/default.nix): 2項目のAPI、絶対文字列型、HM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/home.nix): HOME/dataの導出とXDG設定。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/default.nix): 2項目のAPI、絶対文字列型、HM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/userDirs/home.nix): HOME/dataの導出とXDG設定。

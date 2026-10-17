@@ -106,7 +106,7 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): enable-only APIとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host・registry FQDNのDAG順序、mkDefault、実ファイルactivation。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/nixos.nix): systemd SSH proxyの既定無効化。
-- [公開namespace](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): enable-only APIとHM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/home.nix): 共通Host・registry FQDNのDAG順序、mkDefault、実ファイルactivation。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/nixos.nix): systemd SSH proxyの既定無効化。
+- [公開namespace](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix): endpoint schemaとOpenSSH依存。

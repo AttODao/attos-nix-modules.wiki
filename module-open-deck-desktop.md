@@ -44,6 +44,6 @@ AppImage supportは依存として設定されるため二重指定不要です�
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/default.nix): enable、AppImage support、HM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/home.nix): AppImage前提のassertionとpackage導入。
-- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/op/open-deck-desktop/package.nix): AppImage包装・upstream icon/desktop entry。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/default.nix): enable、AppImage support、HM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/home.nix): AppImage前提のassertionとpackage導入。
+- [package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/op/open-deck-desktop/package.nix): AppImage包装・upstream icon/desktop entry。

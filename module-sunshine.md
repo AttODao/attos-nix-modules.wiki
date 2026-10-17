@@ -97,4 +97,4 @@ gatewayは別途 [Traefik](module-traefik) を設定し、private登録にはpri
 
 ## 実装
 
-- [options/依存](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/default.nix)、[native設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/nixos.nix)、[gateway transport](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)。
+- [options/依存](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/default.nix)、[native設定](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/sunshine/nixos.nix)、[gateway transport](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)。

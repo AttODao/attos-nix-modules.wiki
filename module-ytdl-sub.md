@@ -57,7 +57,7 @@ cookieはNix pathではなくruntime文字列です。
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix)
-- [config.yaml](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/config.yaml)
-- [cron](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/cron)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/default.nix)
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix)
+- [config.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/config.yaml)
+- [cron](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/cron)

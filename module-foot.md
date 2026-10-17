@@ -48,5 +48,5 @@ HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/default.nix): enable、Fonts依存、HM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/home.nix): Foot serverと既定font・透過度。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/default.nix): enable、Fonts依存、HM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/foot/home.nix): Foot serverと既定font・透過度。

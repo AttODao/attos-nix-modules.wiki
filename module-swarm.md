@@ -93,5 +93,5 @@ modules.swarm.tokenFetch = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/nixos.nix)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/default.nix)
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/swarm/nixos.nix)

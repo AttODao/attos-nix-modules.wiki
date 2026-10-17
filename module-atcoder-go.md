@@ -61,4 +61,4 @@ atcoder-go version
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/default.nix) / [HM](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/home.nix) / [assets](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets) / [CLI source](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets/atcoder/cli) / [host package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/atcoder-go/package.nix)。
+- [module](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/default.nix) / [HM](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/home.nix) / [assets](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets) / [CLI source](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/atcoder-go/assets/atcoder/cli) / [host package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/atcoder-go/package.nix)。

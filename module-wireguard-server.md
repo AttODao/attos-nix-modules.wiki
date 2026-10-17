@@ -113,5 +113,5 @@ modules.public-services."vpn.example.org".wireguard-server = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-server/default.nix): 全option、native peer生成、native設定とのassertion、metadata・wrapper・unit。
-- [wireguard-runtime](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/wi/wireguard-runtime/main.go): runtime key検査、client設定・QR生成。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-server/default.nix): 全option、native peer生成、native設定とのassertion、metadata・wrapper・unit。
+- [wireguard-runtime](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/wi/wireguard-runtime/main.go): runtime key検査、client設定・QR生成。

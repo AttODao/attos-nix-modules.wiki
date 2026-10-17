@@ -57,4 +57,4 @@ consumerで取得・hash固定したarchiveを `nixosSystem.specialArgs.cursorAr
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/default.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/home.nix)、[custom-cursors](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix)。
+- [module](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/default.nix)、[HM設定](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/desktop-theme/home.nix)、[custom-cursors](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix)。

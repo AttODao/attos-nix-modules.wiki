@@ -56,6 +56,6 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開optionとHyprland依存。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/nixos.nix): greeter設定・cursor生成。
-- [packages/by-name/cu/custom-cursors/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix): archive展開とHyprcursor変換。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開optionとHyprland依存。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/nixos.nix): greeter設定・cursor生成。
+- [packages/by-name/cu/custom-cursors/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix): archive展開とHyprcursor変換。

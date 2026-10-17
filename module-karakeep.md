@@ -99,8 +99,8 @@ modules.public-services."keep.example.org".karakeep = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/default.nix): 公開option・singleton検査・依存。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/nixos.nix): tmpfiles・network unit・OCI・Monolith/font mount。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/default.nix): 公開option・singleton検査・依存。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/karakeep/nixos.nix): tmpfiles・network unit・OCI・Monolith/font mount。
 - bridge `karakeep` は共有[Docker](module-docker)の`modules.docker.networks`で作成・検査します。既存bridgeのIPAMが`172.20.0.0/16`・gateway `172.20.0.1`と異なる場合は再作成せず起動を失敗させます。
-- [packages/by-name/ka/karakeep-monolith/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)・[patch](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/karakeep-monolith.patch): static overrideとinstall check。
-- [packages/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix): `attopkgs`へのby-name自動登録。
+- [packages/by-name/ka/karakeep-monolith/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)・[patch](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/karakeep-monolith.patch): static overrideとinstall check。
+- [packages/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix): `attopkgs`へのby-name自動登録。

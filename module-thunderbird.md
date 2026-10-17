@@ -86,6 +86,6 @@ home-manager.users.alice = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/default.nix): optionとHM接続。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/nixos.nix): EDS / Keyring。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/home.nix): ESR、XPI、profile、メールaccount。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/default.nix): optionとHM接続。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/nixos.nix): EDS / Keyring。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/thunderbird/home.nix): ESR、XPI、profile、メールaccount。

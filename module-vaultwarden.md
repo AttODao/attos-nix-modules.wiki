@@ -80,7 +80,7 @@ modules.public-services."vault.example.org".vaultwarden = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vaultwarden/default.nix): 公開option、singleton、tmpfiles、OCI・unit依存を実装。
-- [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path・local/remote選択。
-- [Docker実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): prune・overlay起動依存。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vaultwarden/default.nix): 公開option、singleton、tmpfiles、OCI・unit依存を実装。
+- [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path・local/remote選択。
+- [Docker実装](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): prune・overlay起動依存。
 - 設定はNixと`environmentFile`だけが正です。`CONFIG_FILE`を読み書きできないpathに向けるため、既存の`/data/config.json`は読まれず、adminパネルの設定保存は失敗します（ユーザー管理・招待などの操作は使えます）。adminパネルで保存した設定（SMTP等）は、`config.json`のkeyを大文字化した環境変数名（例: `smtp_host` → `SMTP_HOST`）で`environmentFile`へ移してください。

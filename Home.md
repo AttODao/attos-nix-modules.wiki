@@ -4,8 +4,8 @@
 
 実装リンクは本体の`main`を指すため、利用側の採用revisionでも実装を確認してください。
 
-- [本体リポジトリ](https://forgejo.attodao.cc/AttODao/attos-nix-modules)
-- [README](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
+- [本体リポジトリ](https://git.attodao.cc/AttODao/attos-nix-modules)
+- [README](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
 
@@ -44,7 +44,7 @@ nix eval --no-write-lock-file --override-input shared "path:$(realpath ../attos-
 ForgejoのWikiは本体とは別のGitリポジトリです。`_Sidebar.md` がカテゴリ別ナビゲーション、`module-<name>.md` が各moduleのページです。
 
 ```sh
-git clone --branch master https://forgejo.attodao.cc/AttODao/attos-nix-modules.wiki.git
+git clone --branch master https://git.attodao.cc/AttODao/attos-nix-modules.wiki.git
 cd attos-nix-modules.wiki
 # ページと_Sidebar.mdを編集
 git add -- '*.md'

@@ -45,4 +45,4 @@ consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-ddns/default.nix)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-ddns/default.nix)

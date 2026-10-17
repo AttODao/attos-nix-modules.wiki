@@ -51,4 +51,4 @@
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-public-cnames/default.nix) / [cloudflare-cnames](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cl/cloudflare-cnames/main.go)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/cloudflare-public-cnames/default.nix) / [cloudflare-cnames](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cl/cloudflare-cnames/main.go)

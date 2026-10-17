@@ -135,5 +135,5 @@ modules.pipewire = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/default.nix): enable、型付きalsaDevices/loopbacksと静的import。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/nixos.nix): rtkit・ALSA・Pulse、WirePlumber rules、loopback生成と排他assertion。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/default.nix): enable、型付きalsaDevices/loopbacksと静的import。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipewire/nixos.nix): rtkit・ALSA・Pulse、WirePlumber rules、loopback生成と排他assertion。

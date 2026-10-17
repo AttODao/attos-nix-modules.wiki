@@ -86,5 +86,5 @@ vm worker rebuild build --override-input MODULE path:/path/to/checkout
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus): option、`vm`のwrapper（`--config`とPATH）、preseed guard・credential配送unit。
-- [vm package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm): 標準libraryだけのGo実装（`go vet`・`go test`をbuild時に実行）。VM操作、`passwd`・`push-file`、`deliver-credentials`、`preseed-condition`。
+- [module](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/incus): option、`vm`のwrapper（`--config`とPATH）、preseed guard・credential配送unit。
+- [vm package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/vm/vm): 標準libraryだけのGo実装（`go vet`・`go test`をbuild時に実行）。VM操作、`passwd`・`push-file`、`deliver-credentials`、`preseed-condition`。

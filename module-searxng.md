@@ -86,5 +86,5 @@ modules.public-services."search.example.org".searxng = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/searxng/default.nix): option・YAML生成・OCI・unit設定。
-- [public-services/lib.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): local/remote選択・runtime path型。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/searxng/default.nix): option・YAML生成・OCI・unit設定。
+- [public-services/lib.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): local/remote選択・runtime path型。

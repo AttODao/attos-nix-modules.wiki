@@ -46,6 +46,6 @@ XDG保存先を別diskへ置く場合は[userDirs](module-userDirs)の`modules.u
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/default.nix): enableとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/home.nix): icon生成、desktop entry置換、MIME設定。
-- [pcmanfm.desktop](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/pcmanfm.desktop): entryテンプレート。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/default.nix): enableとHM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/home.nix): icon生成、desktop entry置換、MIME設定。
+- [pcmanfm.desktop](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pcmanfm/pcmanfm.desktop): entryテンプレート。

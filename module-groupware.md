@@ -107,5 +107,5 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/default.nix): 公開option、同一FQDNのmailserver依存、local target検査。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/nixos.nix): Roundcube package overlay、nginx DAV proxy、Radicale設定（IMAP認証）。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/default.nix): 公開option、同一FQDNのmailserver依存、local target検査。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/groupware/nixos.nix): Roundcube package overlay、nginx DAV proxy、Radicale設定（IMAP認証）。

@@ -50,6 +50,6 @@ OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユ
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/default.nix): optionとHM接続。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/nixos.nix): システムwizard設定。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/home.nix): package、非表示entry、user service。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/default.nix): optionとHM接続。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/nixos.nix): システムwizard設定。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/opencloud-client/home.nix): package、非表示entry、user service。

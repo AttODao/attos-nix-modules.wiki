@@ -48,5 +48,5 @@ Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/default.nix): enableとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/home.nix): 入力設定、実ファイル配置、再起動・autostart対策。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/default.nix): enableとHM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fcitx5/home.nix): 入力設定、実ファイル配置、再起動・autostart対策。

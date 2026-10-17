@@ -17,7 +17,7 @@
 | `modules.dns.ingressAddresses` | 非空文字列のlist、`[]` | 通常serviceのaddress。service登録がある場合は非空必須 |
 | `modules.dns.wireguardAddress` | null / 非空文字列、null | WireGuard登録がある場合必須 |
 
-SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ingressAddresses` を使います。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
+SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ingressAddresses` を使います。Forgejoの`sshAddresses`があるhostnameは、`ingressAddresses`のうちそのlistに含まれるaddressだけを返します（1つ以上の一致が必須）。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
 
 ## 設定例
 
@@ -50,4 +50,4 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、その他は `ing
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/dns/default.nix)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/dns/default.nix)

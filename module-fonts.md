@@ -52,6 +52,6 @@
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/default.nix): enable、NixOS import、HM接続。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/nixos.nix): システムfont設定。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/home.nix): ユーザーfont設定。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/default.nix): enable、NixOS import、HM接続。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/nixos.nix): システムfont設定。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/fonts/home.nix): ユーザーfont設定。

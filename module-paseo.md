@@ -84,7 +84,7 @@ modules.paseo = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、user unit。
-- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/paseo/package.nix): 固定sourceからのbuild。
-- [公開bridge](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 公開namespaceとruntime path型。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/home.nix): JSON、user unit。
+- [package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/paseo/package.nix): 固定sourceからのbuild。
+- [公開bridge](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix) / [共通型](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): 公開namespaceとruntime path型。

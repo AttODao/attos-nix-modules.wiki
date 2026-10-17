@@ -48,6 +48,6 @@
 
 ## 実装
 
-- [modules/home-manager/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/home-manager/default.nix)
-- [flake.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/flake.nix)
-- [packages/default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix)
+- [modules/home-manager/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/home-manager/default.nix)
+- [flake.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/flake.nix)
+- [packages/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix)

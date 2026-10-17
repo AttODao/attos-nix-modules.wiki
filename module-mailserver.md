@@ -99,5 +99,5 @@ modules.public-services."mail.example.org".mailserver = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/default.nix): 公開option・固定upstream import。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/nixos.nix): credential検査、native設定、state directory、relay。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/default.nix): 公開option・固定upstream import。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/nixos.nix): credential検査、native設定、state directory、relay。

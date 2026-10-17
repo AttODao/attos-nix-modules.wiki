@@ -10,7 +10,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     shared = {
-      url = "git+https://forgejo.attodao.cc/AttODao/attos-nix-modules.git?ref=main";
+      url = "git+https://git.attodao.cc/AttODao/attos-nix-modules.git?ref=main";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };

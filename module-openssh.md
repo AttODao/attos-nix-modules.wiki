@@ -50,4 +50,4 @@ port・packageは標準 `services.openssh.{ports,package}`、鍵は `users.users
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/openssh/default.nix)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/openssh/default.nix)

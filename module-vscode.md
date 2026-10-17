@@ -57,5 +57,5 @@ Microsoft版の代わりにVSCodiumを使うなら`home-manager.users.alice.prog
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/default.nix): enableとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/home.nix): 11件のkeybinding。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/default.nix): enableとHM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vscode/home.nix): 11件のkeybinding。

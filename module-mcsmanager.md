@@ -78,7 +78,7 @@
 }
 ```
 
-gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpPorts`を空にし、host firewallでゲームportを直接開けています（[docs/environment.md](https://forgejo.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/environment.md)）。
+gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpPorts`を空にし、host firewallでゲームportを直接開けています（[docs/environment.md](https://git.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/environment.md)）。
 
 ## 設定の注意
 
@@ -95,9 +95,9 @@ gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpP
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/default.nix): 公開option。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/nixos.nix): assertion、tmpfiles、key生成unit、web/daemon service。
-- [mcsmanager-init](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager-init/main.go): runtime設定・初期管理者の生成。同directoryの`main_test.go`が同梱releaseのsmoke test。
-- [packages/by-name/mc/mcsmanager/package.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager/package.nix): release tarball、patch、installCheck。
-- [Traefik実装](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): 管理/daemon route、ゲームport転送、assertion。
-- [公開サービス共通lib](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/default.nix): 公開option。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/nixos.nix): assertion、tmpfiles、key生成unit、web/daemon service。
+- [mcsmanager-init](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager-init/main.go): runtime設定・初期管理者の生成。同directoryの`main_test.go`が同梱releaseのsmoke test。
+- [packages/by-name/mc/mcsmanager/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/mc/mcsmanager/package.nix): release tarball、patch、installCheck。
+- [Traefik実装](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): 管理/daemon route、ゲームport転送、assertion。
+- [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。

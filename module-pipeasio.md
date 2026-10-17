@@ -65,6 +65,6 @@ pipeasio-register-steam-prefixes --skip-registered
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/default.nix) / [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/nixos.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/home.nix)。
-- [登録helper](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pipeasio-steam-prefixes)。
-- [package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pipeasio/package.nix)。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/default.nix) / [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/nixos.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pipeasio/home.nix)。
+- [登録helper](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pipeasio-steam-prefixes)。
+- [package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pipeasio/package.nix)。

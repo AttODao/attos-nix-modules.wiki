@@ -41,4 +41,4 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 
 ## 実装
 
-- [module](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/default.nix)、[NixOS設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/nixos.nix)、[HM設定](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/home.nix)。
+- [module](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/default.nix)、[NixOS設定](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/nixos.nix)、[HM設定](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/steam/home.nix)。

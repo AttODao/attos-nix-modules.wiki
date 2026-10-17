@@ -40,6 +40,6 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix)
-- [attos-docker](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/attos-docker): bridge network検査・Swarm操作のGo program
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/default.nix)
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix)
+- [attos-docker](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/at/attos-docker): bridge network検査・Swarm操作のGo program

@@ -2,7 +2,7 @@
 
 単独利用は `modules.forgejo.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3000（SSH2222））。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SSHの案内先・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
+ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
 
 公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
@@ -37,10 +37,9 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `userGid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_GID`。グループは作成しない |
 | `mailAddress` | null またはnonEmptyStr | `null` | ローカル必須。送信者・envelope-from |
 | `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname |
-| `sshHost` | null またはnonEmptyStr | `null` | ローカル必須。Forgejoが案内するSSH hostname |
-| `sshBindAddress` | null またはnonEmptyStr | `null` | ローカル必須。DockerのSSH公開先ホストIP |
+| `sshAddresses` | nonEmptyStrのlist | `[]` | 公開登録専用。TraefikがSSH 22をpublishするgateway address。`[]`は全address。指定時はlocal DNSもこのhostnameへ一致する`ingressAddresses`だけを返す |
 
-単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、`sshHost`は既定`hostname`、`sshBindAddress`は既定`127.0.0.1`、SSH portは2222、Webは`127.0.0.1:3000`です。
+単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、SSHは`127.0.0.1:2222`、Webは`127.0.0.1:3000`です。
 
 `userUid/userGid`は非負整数です。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
 
@@ -72,8 +71,7 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
     userGid = 1200;
     mailAddress = "forge@example.org";
     mailHost = "mail.example.org";
-    sshHost = "git.example.org";
-    sshBindAddress = "10.250.0.1";
+    sshAddresses = [ "203.0.113.10" ]; # 任意。gatewayのaddress
   };
 }
 ```
@@ -96,7 +94,7 @@ modules.public-services."forge.example.org".forgejo = {
 - `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
 - FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
 - Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker/Swarm依存を作りません。
-- 既定で`sshBindAddress:22:22`をDockerが直接publishし、案内portも22です。変更する場合は標準OCI `forgejo.ports`と`forgejo.environment.FORGEJO__server__SSH_PORT`を通常代入で揃えます。SSHはHTTP gatewayのallowlistで保護されません。`private`だけでSSHがprivateになるわけではなく、firewall/NAT・アクセス制限・sshdとのport競合は利用側で確認します。`sshHost`を指定してもそのDNS recordは自動登録されません。
+- WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時のSSHは[Traefik](module-traefik)がTCP 22で`backend-forgejo`上の`forgejo:22`へ中継し、Forgejo containerはhostへSSHをpublishしません。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけpublishし、firewallの全体許可は追加しません）。`deploy = false`の登録ではSSHを中継しません。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
 - 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。データの削除や移行は行いません。
 - SMTPは既定`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`です。標準OCI environmentで変更可能です。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
 - 私設bridge `forgejo`は存在しないときだけ作成します。既存networkは再構成しません。oneshotがactiveでも各コンテナー起動前に実状態を再検査し、pruneで消えたbridgeを再作成します。DockerのautoPruneは共有既定でweeklyです。
@@ -104,5 +102,5 @@ modules.public-services."forge.example.org".forgejo = {
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
 - bridge `forgejo` は共有[Docker](module-docker)の`modules.docker.networks`で作成・検査します。

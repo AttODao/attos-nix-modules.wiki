@@ -71,4 +71,4 @@ interface名は1–15文字の英数字・`_`・`=`・`+`・`.`・`-`。`.` と 
 
 ## 実装
 
-- [options](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/default.nix)、[profile生成](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/nixos.nix)。
+- [options](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/default.nix)、[profile生成](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/wireguard-client/nixos.nix)。

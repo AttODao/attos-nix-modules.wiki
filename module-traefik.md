@@ -1,6 +1,6 @@
 # traefik
 
-[公開サービスAPI](module-public-services)からHTTP/HTTPSと、MCSManager game port（TCP/UDP）・mail（TCP）のgatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
+[公開サービスAPI](module-public-services)からHTTP/HTTPSと、MCSManager game port（TCP/UDP）・mail（TCP）・Forgejo SSH（TCP 22）のgatewayを生成します。scope: NixOS。依存: [Docker](module-docker)、[Swarm](module-swarm)。
 
 ## Packageとバージョン
 
@@ -29,7 +29,7 @@
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamはregistryから導出し、OCIサービスは既定で内部DNS名・port（`backendUrl`で明示可、`deploy = false`では必須）、native Groupware / code-server / Sunshine / MCSManagerは到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 
-Docker publicationは公開 `publishedPortRanges` で指定します。nullは80/443と登録TCP/UDP listenerを個別publishします。明示rangeは生成listenerの集合と正確に一致する必要があり、欠落・追加公開・重複・start>endを拒否します。host/containerのrangeは同一で、TCPはprotocol suffixなし、UDPは `/udp`、list順序を維持します。これはrouteやfirewallの別台帳ではなく、同じlistener集合のDocker表現だけを選ぶAPIです。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
+Docker publicationは公開 `publishedPortRanges` で指定します。nullは80/443と登録TCP/UDP listenerを個別publishします。Forgejoの`sshAddresses`で指定したaddress限定listenerは常に`<address>:22:22`で個別publishし、rangeの対象外です。明示rangeはそれ以外の生成listenerの集合と正確に一致する必要があり、欠落・追加公開・重複・start>endを拒否します。host/containerのrangeは同一で、TCPはprotocol suffixなし、UDPは `/udp`、list順序を維持します。これはrouteやfirewallの別台帳ではなく、同じlistener集合のDocker表現だけを選ぶAPIです。Docker/Swarmのenable、mount・networkのsystemd起動順は必須のままです。
 
 ## 設定例
 
@@ -82,7 +82,7 @@ modules.traefik.publishedPortRanges = [
 - static/dynamic設定を `/etc/traefik/{traefik,dynamic}.yml` に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
 - runtime tokenを保護された `/run/traefik-acme/cloudflare.env` の `CF_DNS_API_TOKEN` に変換します。
 - 証明書stateは `${dataDir}/acme/acme-wildcard.json` です。再発行を避けるため既存ファイルを保持してください。
-- 80/443と登録されたmail/MCSManager game listenerのfirewallを開きます。
+- 80/443と登録されたmail/MCSManager game/Forgejo SSH listenerのfirewallを開きます。address限定listener（Forgejo `sshAddresses`）はDockerがINPUT前にDNATするため全体許可を追加せず、同じportの他addressのhost listener（sshd等）を露出しません。
 - container自身の127.0.0.1はnative hostへの接続先ではありません。`backendUrl` をgatewayから到達できるaddressにしてください。
 - `nativeBackendNetwork`のbridgeは共有[Docker](module-docker)の`modules.docker.networks`で`docker-network-<name>.service`として作成し、既存bridgeのdriver・scope・bridge名・IPAM（subnet/gatewayの1件）を検査します。不一致は再作成せず失敗し、Traefik起動前にも再検査します。
 - 同じlistenerの複数backend/visibility、transport内port重複を拒否します。MCSManagerの管理UIはprivate必須で`backendUrl`・`daemonBackendUrl`が必要です（`/daemon/`はprefixを保持してdaemonへ転送）。管理portをgame portとして公開できません。game TCP/UDP listenerは`private`に関係なくallowlistなしで公開され、VPN-only game ingressはconsumerで管理します。mail TCP listenerはmail登録の`private`に従います。
@@ -91,5 +91,5 @@ modules.traefik.publishedPortRanges = [
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)

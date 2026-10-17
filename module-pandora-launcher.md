@@ -36,5 +36,5 @@ HM標準`home.packages`でpackageを追加します。launcher wrapperは`LC_ALL
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/default.nix) / [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/home.nix): enableとpackage導入。
-- [launcher package](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/pandora-launcher/package.nix)。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pandora-launcher/home.nix): enableとpackage導入。
+- [launcher package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pa/pandora-launcher/package.nix)。

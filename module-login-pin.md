@@ -89,6 +89,6 @@ sops --encrypt --input-type binary --output-type binary login-pin.db > secrets/l
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/default.nix): enable。
-- [nixos.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/nixos.nix): SOPS検出、helper生成、PAM rule。
-- [login-pin](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/lo/login-pin/main.go): 対話的なPIN DB生成（`set-login-pin`）。testはmkpasswd・db_loadで実DBを作り`db_dump`で形式を確認します。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/default.nix): enable。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/login-pin/nixos.nix): SOPS検出、helper生成、PAM rule。
+- [login-pin](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/lo/login-pin/main.go): 対話的なPIN DB生成（`set-login-pin`）。testはmkpasswd・db_loadで実DBを作り`db_dump`で形式を確認します。

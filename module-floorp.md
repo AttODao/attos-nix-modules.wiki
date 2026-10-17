@@ -52,5 +52,5 @@ Vaultwardenサーバーの構築は別機能です。必要なら[公開サー�
 
 ## 実装
 
-- [default.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/default.nix): enableとHM接続。
-- [home.nix](https://forgejo.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/home.nix): package、全policy、拡張IDとURL。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/default.nix): enableとHM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/floorp/home.nix): package、全policy、拡張IDとURL。
