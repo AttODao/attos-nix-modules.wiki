@@ -21,6 +21,7 @@ clientをnative WireGuard interfaceのpeerとして宣言し、client設定とQR
 | `serverPublicKeyFile` | null または runtime絶対パス文字列 | `null` | local必須。client設定用server public key |
 | `clients` | client submoduleのattrset | `{}` | client名はlocal時に`[a-z0-9][a-z0-9_-]*`を検査 |
 | `clients.<name>.address` | 検査付きIPv4文字列 | 既定なし | clientを宣言したら必須。CIDRなし、0–255のoctet、不要な先頭ゼロなし。local client間で重複不可 |
+| `clients.<name>.ipv6Address` | null または小文字canonical IPv6文字列 | `null` | 任意。CIDRなし。native peerの`allowedIPs`へ`/128`、生成client設定の`Address`へ`/128`と`AllowedIPs`へ`::/0`を追加。IPv4を含む全client addressで重複不可。wg0のIPv6 address・forwarding・NAT66/routingは利用側が設定する |
 | `clients.<name>.publicKey` | base64 WireGuard公開鍵 | 既定なし | clientを宣言したら必須。`wg0`のnative peer（名前はclient名）として宣言。秘密ではなくNix storeへ入る |
 | `clients.<name>.presharedKeyFile` | null または runtime絶対パス文字列 | `null` | 任意。native peerと生成client設定の両方で使うpreshared key |
 | `clients.<name>.privateKeyFile` | null または runtime絶対パス文字列 | `null` | localでそのclientがある場合に必須。client設定生成用 |
@@ -104,7 +105,7 @@ modules.public-services."vpn.example.org".wireguard-server = {
 
 - サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一hostnameの有効な他サービスとvisibilityを一致させる。
 - peerは標準のnative peer unit（`wireguard-wg0-peer-<client>`、networkd backendではnetdev）で設定される。client追加・削除はrebuildで反映する。
-- 生成client設定は`Address = <address>/32`、指定DNS、server public key、（指定時）preshared key、endpoint、`AllowedIPs = 0.0.0.0/0`、`PersistentKeepalive = 25`。split tunnelやIPv6 full tunnelを設定する独自optionはない。IPv6 DNSが型/runtime検査を通っても、生成IPv4 routeだけで到達できるとは限らない。
+- 生成client設定は`Address = <address>/32`（`ipv6Address`指定時は`, <ipv6Address>/128`を追加）、指定DNS、server public key、（指定時）preshared key、endpoint、`AllowedIPs = 0.0.0.0/0`（`ipv6Address`指定時は`, ::/0`を追加）、`PersistentKeepalive = 25`。split tunnelを設定する独自optionはない。IPv6 DNSが型/runtime検査を通っても、生成IPv4 routeだけで到達できるとは限らない。
 - client configは全入力を検査してからfile単位でatomic交換する（全file一括transactionではない）。既定directoryは0700、configは0600。`clientConfigSync.fileMode` で信頼したgroupの読取/書込を選べます。削除したclientに対応する`*.conf`は削除するため、他用途のconfigを同じdirectoryへ置かない。
 - `wireguard-client-config-sync.service`はmulti-user.targetから起動する独立oneshot。root/root・UMask0077が共有既定。
 - config生成unitは`ProtectSystem = strict`等で保護し、出力先をReadWritePathsに指定する。`/run/`配下ではRuntimeDirectoryを作る。
