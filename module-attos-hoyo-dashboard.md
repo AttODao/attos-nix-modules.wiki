@@ -25,7 +25,7 @@ DBはpostgres imageの`POSTGRES_USER`/`POSTGRES_DB`で空のvolumeの初回起�
 | `dataDir` | null または絶対runtime path文字列 | `null` | local配備時必須。`postgres/`のroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | local配備時必須。appとPostgreSQLが共用するruntime env：`DB_PASSWORD`と同じ値の`POSTGRES_PASSWORD`、`HOYOLAB_COOKIE_KEY`（64桁hex）、初回の`INITIAL_ADMIN_PASSWORD`（12〜256 byte） |
 
-moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME`/`DB_USER=attos_dashboard`、`BIND_ADDR=0.0.0.0:8080`、`PUBLIC_ORIGIN`（公開時`https://<FQDN>`）、`RP_ID`（FQDN）、`SESSION_TTL_DAYS=7`、`TIMEZONE_OFFSET=+09:00`、DBコンテナーの`POSTGRES_USER`/`POSTGRES_DB=attos_dashboard`。`INITIAL_ADMIN_USERNAME`は未指定（upstream既定`admin`）。変更は標準`virtualisation.oci-containers.containers.attos-hoyo-dashboard.environment`で行います。
+moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME`/`DB_USER=attos_dashboard`、`BIND_ADDR=0.0.0.0:8080`、`PUBLIC_ORIGIN`（公開時`https://<FQDN>`）、`RP_ID`（FQDN）、`SESSION_TTL_DAYS=7`、`TIMEZONE_OFFSET=+09:00`、DBコンテナーの`POSTGRES_USER`/`POSTGRES_DB=attos_dashboard`。`INITIAL_ADMIN_USERNAME=admin`（app起動時に必須。usersが空のときだけ使用）。変更は標準`virtualisation.oci-containers.containers.attos-hoyo-dashboard.environment`で行います。
 
 ## 設定例
 
