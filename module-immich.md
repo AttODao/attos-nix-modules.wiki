@@ -84,7 +84,7 @@ modules.public-services."photos.example.org".immich = {
 - pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。
 - FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
 - Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。
-- mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。既定directoryはroot:rootで、redisは0700、その他は0755。
+- mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。postgres・redisはcontainer内で動くUID/GID 999の0700、その他はroot:rootの0755。tmpfilesは既存directoryのowner/modeも戻すため、rootにするとswitch後にValkeyがRDBを保存できず書き込みを拒否します。
 - server・DB・machine-learningは同じ`environmentFile`を参照します。Valkeyは参照しません。DBには`--shm-size=128mb`を設定します。serverの`dependsOn`はDBとValkeyであり、machine-learningへの依存やアプリケーションのhealth/readiness保証ではありません。
 - 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。serverのみ公開配備ではoverlay `backend-immich`、単独入口ではbridge `local-services`にも接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。
 - `RequiresMountsFor`は保存rootを含みますが、Immich unitではenvファイルのsecret生成完了を保証しません。
