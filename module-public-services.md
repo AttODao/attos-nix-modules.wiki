@@ -51,6 +51,7 @@ modules.vaultwarden = {
 | `hermes` | HTTP9119 |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
+| `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |
 | `code-server` | HTTP4444 |
 | `sunshine` | HTTPS管理UI47990、streamingは既存設定 |

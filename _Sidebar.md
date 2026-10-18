@@ -79,6 +79,7 @@
 - [Jellyfin](module-jellyfin)
 - [ytdl-sub](module-ytdl-sub)
 - [Karakeep](module-karakeep)
+- [AttOsHoYoDashboard](module-attos-hoyo-dashboard)
 - [Steam](module-steam)
 - [MCSManager](module-mcsmanager)
 
