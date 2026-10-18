@@ -2,7 +2,7 @@
 
 単独利用は `modules.hermes.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 9119）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
 
-Hermes Agentの公式dashboard（Chat/PTYを含むAgent全体）をDocker OCI containerとして配置するNixOS専用moduleです。Home Manager設定はありません。local配置では[Docker](module-docker)を、公開record経由の場合はさらに[Swarm](module-swarm)を自動有効化します。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`config.yaml`・`.env`・credential・履歴はmoduleが生成・管理しません。
+Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）をDocker OCI containerとして配置するNixOS専用moduleです。Home Manager設定はありません。local配置では[Docker](module-docker)を、公開record経由の場合はさらに[Swarm](module-swarm)を自動有効化します。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`config.yaml`・`.env`・credential・履歴はmoduleが生成・管理しません。
 
 ## Packageとバージョン
 
@@ -32,7 +32,7 @@ Docker Hubの版番号tag（例: `v0.21.6`）はGitHub releaseと別の古いcom
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。`uid`/`gid`は`users.users`との照合をしません。account/groupは利用側で用意します。
 
-関連する標準optionは`virtualisation.oci-containers.containers.hermes.{image,ports,cmd,environment,volumes,networks,autoRemoveOnStop,extraOptions}`と`systemd.services.docker-hermes`です。OCIの各値は`lib.mkDefault`（`environment`はkeyごと）です。
+関連する標準optionは`virtualisation.oci-containers.containers.hermes.{image,ports,cmd,environment,volumes,networks,autoRemoveOnStop,extraOptions}`と`systemd.services.docker-hermes`です。OCIの各値は`lib.mkDefault`（`environment`はkeyごと）です。ただし`volumes`は他moduleがmountを追加できるよう通常のlistで、置き換える場合は`lib.mkForce`を使います。
 
 ## 設定例
 
@@ -65,9 +65,9 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 - `docker-hermes`には`ConditionPathExists = [ "${dataDir}/config.yaml" "${dataDir}/.env" ]`があり、両fileを運用者が用意するまでcontainerは起動しません。server-dotfilesでは手動bootstrap手順（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`、`config.yaml`の`dashboard.public_url`・`dashboard.trusted_proxies`等）を[docs/secrets.md](https://git.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/secrets.md#hermes)に記載しています。
 - `${dataDir}`全体をcontainerの`/opt/data`へ書込可能mountします。`config.yaml`・`.env`・provider credential・skills・sessions等はすべてこのmutable stateに含まれるため、既存directoryを保持・backupしてください。
 - tmpfilesは`${dataDir}`と`${dataDir}/workspace`を0700・`uid:gid`で作成します。container作業directoryは`/opt/data/workspace`です。
-- environmentは`HERMES_UID`/`HERMES_GID`（`uid`/`gid`）、`HERMES_HOME=/opt/data`、`HOME=/opt/data`、`XDG_CACHE_HOME=/opt/data/.cache`、`PYTHONUNBUFFERED=1`。公式entrypointがrootでhermes accountをremapしてから権限を落とすため、`--user`は渡しません。
+- environmentは`HERMES_UID`/`HERMES_GID`（`uid`/`gid`）、`HERMES_HOME=/opt/data`、`HOME=/opt/data`、`XDG_CACHE_HOME=/opt/data/.cache`、`PYTHONUNBUFFERED=1`、`HERMES_DASHBOARD=1`、`HERMES_DASHBOARD_HOST=0.0.0.0`、`HERMES_DASHBOARD_PORT=9119`。公式entrypointがrootでhermes accountをremapしてから権限を落とすため、`--user`は渡しません。
 - `--cap-drop=ALL`後に`CHOWN`・`DAC_OVERRIDE`・`FOWNER`・`SETGID`・`SETUID`・`KILL`のみ付与し、`no-new-privileges:true`。s6をPID 1に保つため`--init`は使いません。
-- commandは`dashboard --host 0.0.0.0 --port 9119 --no-open`。公開時はhost portを公開せず、network`backend-hermes`（Swarm overlay）のみ。単独利用時はnetwork`local-services`で`127.0.0.1:9119:9119`のみpublishします。
+- commandは公式構成の`gateway run`。s6がgateway（cronを実行）とdashboardを監督します。gateway API（8642）はpublishしません。公開時はhost portを公開せず、network`backend-hermes`（Swarm overlay）のみ。単独利用時はnetwork`local-services`で`127.0.0.1:9119:9119`のみpublishします。
 - `--restart=unless-stopped`、`autoRemoveOnStop = false`。`RequiresMountsFor`は`dataDir`のみで、network unitへ`wants`/`after`を設定します。
 - local配置は各所有hostで1件のみで、単独利用と公開local配置の同時有効化は不可です。
 
