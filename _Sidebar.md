@@ -28,6 +28,7 @@
 - [PCManFM](module-pcmanfm)
 - [Floorp](module-floorp)
 - [Discord](module-discord)
+- [Hermes Desktop](module-hermes-desktop)
 - [Thunderbird](module-thunderbird)
 - [OpenCloud Client](module-opencloud-client)
 - [Open-Deck Desktop](module-open-deck-desktop)
