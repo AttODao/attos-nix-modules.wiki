@@ -7,7 +7,8 @@
 | package / image | バージョン |
 | --- | --- |
 | `pkgs.forgejo-runner` | 利用ホストのnixpkgsに依存 |
-| job既定image `node:24.21.0-bookworm` | Node.js 24.21.0、digest `sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4` 固定 |
+| `ubuntu-latest` image `ghcr.io/catthehacker/ubuntu:act-24.04` | Ubuntu 24.04、docker CLI / buildx入り、digest `sha256:62d572b92f9f32d3427b6d220ad1f9dca9c7b6ffad37d295425037dbff78abaf` 固定 |
+| `docker` image `node:24.21.0-bookworm` | Node.js 24.21.0、digest `sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4` 固定 |
 
 ## 設定項目
 
@@ -19,7 +20,7 @@
 | `dynamicUser` | bool、false | trueはnative DynamicUser/StateDirectoryを維持。dataDirは`/var/lib/gitea-runner/forgejo`に限定し、static user・tmpfiles・bindを作らない |
 | `requiresMountsFor` | runtime絶対path文字列のlist、[] | 登録・起動前に待つ追加mount |
 
-標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels`は`mkDefault`。`name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest` / `docker`、両方が上記Node imageを使います。
+標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels` / `settings.container.docker_host`は`mkDefault`。`name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`automount`で、VMのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
@@ -62,6 +63,7 @@ services.gitea-actions-runner.instances.forgejo = {
 - local Forgejo登録がある場合は`docker-forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
 - registration envがなければunitの `ConditionPathExists` で起動をskipします。
 - Dockerは通常優先度で必須依存として有効になります。
+- job containerはDocker socket経由でVMのDockerを操作でき、VM内のroot相当の権限を持ちます。socketを渡さない場合は`services.gitea-actions-runner.instances.forgejo.settings.container.docker_host = "-";`を指定します。
 
 ## 実装
 
