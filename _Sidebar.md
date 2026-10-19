@@ -43,6 +43,7 @@
 - [AtCoder Go](module-atcoder-go)
 - [Pi](module-pi)
 - [Claude Code](module-claude-code)
+- [Skills](module-skills)
 - [Paseo](module-paseo)
 
 ## オーディオ

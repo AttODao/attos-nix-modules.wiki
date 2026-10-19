@@ -1,6 +1,6 @@
 # pi
 
-Pi coding agentにcontext-mode、session連携、review・usage・継続支援のextension、skillsを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHM、任意のCLI共通導入はNixOSです。別moduleの自動依存はなく、[paseo](module-paseo)からは自動有効化されます。
+Pi coding agentにcontext-mode、session連携、review・usage・継続支援のextensionを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHM、任意のCLI共通導入はNixOSです。自動依存は[skills](module-skills)（skillの選択・固定はそちらを参照）で、[paseo](module-paseo)からは自動有効化されます。
 
 ## Packageとバージョン
 
@@ -11,13 +11,11 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | `attopkgs.context-mode` | **1.0.169**、npm tarballをhash固定。Pi adapterを含むoverride |
 | context-modeのHTML依存 | `turndown` **7.2.4**、`turndown-plugin-gfm` **1.0.2**、`@mixmark-io/domino` **2.2.0**（hash固定） |
 | `thurstonsand/pi-sessions` | `0c47c01978f1f8aaa21a9499d724c886f1c34d42`、`sha256-RWYLI11xW2IVtGpbFLo5EPwxUO6h9sy74tML34LXJb4=` |
-| `DietrichGebert/ponytail` | **v5.3.2** |
+| `DietrichGebert/ponytail` | **v5.3.2**（`modules/skills/sources.nix`の固定を共有） |
 | `@bacnh85/pi-review`（`bacnh85/pi-extensions`の`pi-review/`） | **0.2.19**、`85233b0ea14aa62104593140f9788bcb083e10e4`、`sha256-ZWBavlbjWEounxhCs3YVuhWHvDFYwB2ZZ0wbvzN70RE=` |
 | `@mtrojnar/pi-usage`（`mtrojnar/pi-usage`） | **0.2.0**、`bab49aed024f76b60877bc08f6854a8ffcb6d4b1`、`sha256-e+AOcwQSPxYAaMg2y+crbEh/6QKw9oDkHLF4NRQzwv8=` |
 | `pi-mcp-adapter` | npm `pi-mcp-adapter@5.3.2`を`settings.packages`へ登録（取得はPiのruntime、Nix hash固定なし） |
 | `pi-keep-going`（npm公式metadataの`ohlulu/pi-keep-going`） | **1.1.0**、`0ae1d40870af9ebfb9debc806196c84d8657fca0`、`sha256-udpBIxaceQv78HoUp3VPI7wTBUgE0ASXiTAGNyb0Wrc=` |
-| `vercel-labs/skills` | `13e4063a1cf913f5606d57d42ab83a86f5001e04`（find-skills） |
-| `mattpocock/skills` | `49dd158d1076134a641b33efb035946536778336`（grilling / improve-codebase-architecture） |
 | `pkgs.bun` / `pkgs.git` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存 |
 
 ## 設定項目
@@ -26,7 +24,6 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | --- | --- | --- | --- |
 | `modules.pi.enable` | boolean | `false` | 使用時に`true` |
 | `modules.pi.plugins.<name>.enable` | boolean | `true` | Pi有効時の各extensionを選択 |
-| `modules.pi.skills.<name>.enable` | boolean | `true` | Pi有効時の各skillを選択（pluginとは独立） |
 | `modules.pi.settingsMode` | `"declarative"` / `"merge"` | `"declarative"` | mergeは全HMユーザーのsettingsをwritableに維持 |
 | `modules.pi.systemWide` | boolean | `false` | Pi有効時だけPi/context-mode CLIをsystemPackagesにも導入 |
 
@@ -34,10 +31,10 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 
 - `programs.pi-coding-agent.enable=true`、`package=attopkgs.pi`。
 - `extraPackages`: Bun、Git、tmux、context-mode。tmux/context-modeは`home.packages`にも追加します。
-- `configDir`: 標準HM optionで変更できます。settings・AGENTS配置先に追従します。skillsは共通探索先`~/.agents/skills/`を使います。
+- `configDir`: 標準HM optionで変更できます。settings・AGENTS配置先に追従します。skillsは[skills](module-skills)が共通探索先`~/.agents/skills/`へ配置します。
 - `settings.packages`: 共有既定は`pi-mcp-adapter`有効時`[ "npm:pi-mcp-adapter@5.3.2" ]`、無効時`[]`。それ以外の管理extensionはsettingsに依存しない自動探索で読み、利用者の追加packageはこの標準optionへ登録できます。`settings.defaultTools`: `read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`, `codemode`、Mermaid Studio有効時は`mermaid_diagram`も追加。
 - `settings.sessions.autoTitle.refreshTurns=4`。
-- `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory、共通探索先`~/.agents/skills/`の個別skill。manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
+- `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory。manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
 
 ## 設定例
 
@@ -53,8 +50,8 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
     settingsMode = "merge"; # 既存の手編集settingsを保持する場合
     systemWide = true; # 全ユーザー向けCLIが必要な場合だけ
     plugins.pi-usage.enable = false;
-    skills.ponytail-review.enable = false;
   };
+  modules.skills.ponytail-review.enable = false; # skillは共通選択
 
   home-manager.users.alice = {
     home.stateVersion = "25.11"; # 既存の値を保持
@@ -77,21 +74,17 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 - `/usage`はproviderのruntime認証を利用してstartup・定期チェックとfooter表示を行います。widgetはupstream既定でopt-inです。providerによってfallbackの最小model probeが課金・quotaを消費し得ます。自動network checkを止める場合は標準HMの`home.sessionVariables.PI_USAGE_PROACTIVE = "false";`を利用できます（手動`/usage`はチェックします）。credentialや`pi-usage.json`はこのmoduleで管理しません。
 - `/kg`は一度だけのfollow-up予約とusage-limit後の自動継続を提供します。**auto-resumeはupstream既定で有効**（reset + 90秒、session上限5回、最大待ち24時間）です。設定は`<agentDir>/keep-going.json`とtrusted projectの`.pi/keep-going.json`で、無効化は`{"autoResume":{"enabled":false}}`。scheduled jobsはsession custom entries、leaseは`<agentDir>/keep-going/locks`へruntimeで保存され、このmoduleは管理しません。provider認証はPiから取得し、Gemini project IDのみPiのstored credential APIを参照します。
 - 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.2.0` / `>=0.85.0 <1`で、Pi 1.3.0は範囲外です。Piやextensionを更新するときは、manifest経由のimportとcommand/event登録が通ることを確認してください。keep-goingのpeer範囲`>=0.80.8`は1.3.0を含みます。
-- Ponytail・context-mode・Mermaid Studioもmanifestのskill探索を抑制し、各skillだけを`~/.agents/skills/`へ登録します。pluginとskillのswitchは独立です。plugin無効でもskillを有効にできますが、extensionのtoolを使うskillはそのtoolが利用できません。context-mode CLIはplugin有効時だけHM/system-wideへ追加します。
+- Ponytail・context-mode・Mermaid Studioもmanifestのskill探索を抑制し、各skillは[skills](module-skills)が`~/.agents/skills/`へ登録します。pluginとskillのswitchは独立です。plugin無効でもskillを有効にできますが、extensionのtoolを使うskillはそのtoolが利用できません。context-mode CLIはplugin有効時だけHM/system-wideへ追加します。
 
 ## 個別switchと追加方法
 
 plugin名: `context-mode`, `pi-mcp-adapter`, `pi-sessions`, `pi-review`, `pi-usage`,
 `pi-keep-going`, `ponytail`, `pi-mermaid-studio`。
 
-skill名: `find-skills`, `grilling`, `improve-codebase-architecture`,
-`pi-mermaid-studio`, `ponytail`, `ponytail-audit`, `ponytail-debt`,
-`ponytail-gain`, `ponytail-help`, `ponytail-review`, `context-mode`,
-`ctx-doctor`, `ctx-index`, `ctx-insight`, `ctx-purge`, `ctx-search`,
-`ctx-stats`, `ctx-upgrade`。
+skill名と追加方法は[skills](module-skills)を参照してください。
 
-共有resource追加は`modules/pi/resources.nix`のplugin catalogへ`{ source; entry; }`（npm packageは`{ package; }`）、skill catalogへsourceを追加します。
-公開boolean optionとHM選択は自動生成されるため、各resourceのoption定義を
+共有plugin追加は`modules/pi/resources.nix`のplugin catalogへ`{ source; entry; }`（npm packageは`{ package; }`）を追加します。
+公開boolean optionとHM選択は自動生成されるため、各pluginのoption定義を
 `default.nix` / `home.nix`へ増やす必要はありません。
 `settingsMode = "merge"`では既存の手編集`defaultTools`も優先し、`packages`は既存entryを保持したまま不足する共有既定を追加します。
 `/nix/store/<hash>-context-mode-1.0.169/lib/context-mode`形式の**string entryだけ**は、
@@ -120,5 +113,5 @@ headless環境では`open` / `/mermaid`によるserver側browser起動を避け�
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension・skills取得。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/home.nix): enable、HM設定、固定extension取得（[resources.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/pi/resources.nix)のplugin catalog）。
 - [Pi package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/pi/pi/package.nix) / [context-mode package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/co/context-mode/package.nix): version/hashとadapter依存のoverride。

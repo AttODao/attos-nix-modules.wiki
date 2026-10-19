@@ -1,6 +1,6 @@
 # claude-code
 
-Claude Codeを標準HMの`programs.claude-code`で導入し、[pi](module-pi)と同じcatalogのうちClaude Codeで動くskillsとcontext-mode MCP serverを全Home Manager（HM）ユーザーへ適用します。scopeはHMです。別moduleの自動依存はありません。
+Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP serverを全Home Manager（HM）ユーザーへ適用します。scopeはHMです。自動依存は[skills](module-skills)で、Piと共通のskillのうちClaude Codeで動くものを導入します（skillの選択・固定・除外理由はそちらを参照）。
 
 ## Packageとバージョン
 
@@ -8,32 +8,20 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、[pi](module-pi)と
 | --- | --- |
 | `attopkgs.claude-code` | **2.1.302**。共有flakeのinput `claude-code-nix`（[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)、`flake = false`）の`package.nix`を利用ホストのpkgsでbuild。revisionは共有`flake.lock`で`69ea6acabd545898cd2764a12c293ead05fd7e84`（`sha256-h0ocvti7xZNzf6bhS1bvwr7L0fLTicWfvO11Xn1zR3s=`）に固定。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
 | `attopkgs.context-mode` | **1.0.169**（[pi](module-pi)と同じoverride） |
-| skills | `modules/pi/resources.nix`のrevision/hashをPiと共有 |
+| skills | [skills](module-skills)（`modules/skills/sources.nix`でPiと共有） |
 
 ## 設定項目
 
 | 独自option | 型 | 既定値 | 必須条件 |
 | --- | --- | --- | --- |
 | `modules.claude-code.enable` | boolean | `false` | 使用時に`true` |
-| `modules.claude-code.skills.<name>.enable` | boolean | `true` | 有効時の各skillを選択 |
 | `modules.claude-code.contextMode.enable` | boolean | `true` | context-mode MCP serverとCLIを登録 |
 | `modules.claude-code.lsp.<name>.enable` | boolean | `false` | `nixd` / `rust-analyzer` / `gopls`をClaude CodeのLSPへ登録 |
-
-skill名: `grilling`, `improve-codebase-architecture`,
-`ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`,
-`ponytail-help`, `ponytail-review`, `context-mode`, `ctx-doctor`,
-`ctx-index`, `ctx-insight`, `ctx-purge`, `ctx-search`, `ctx-stats`。
-
-Pi catalogから次は除外します:
-
-- `pi-mermaid-studio`: Pi extensionの`mermaid_diagram` toolが前提です。
-- `ctx-upgrade`: GitHubから取得してinstallを書き換えるため、read-onlyのNix管理installと両立しません。更新は共有側の`packages/by-name/co/context-mode/package.nix`で行います。
-- `find-skills`: `npx skills add`でNix管理外へskillを追加するため除外します。
 
 関連するHM標準optionと共有設定:
 
 - `programs.claude-code.enable=true`、`package=attopkgs.claude-code`（auto updater無効のwrapper）。更新は共有repoで`nix flake update claude-code-nix`を実行します。Cachixは使わず各ホストでbuildします。
-- `programs.claude-code.skills.<name>`: `<configDir>/skills/<name>`へ配置します。共有値は`lib.mkDefault`です。
+- `programs.claude-code.skills.<name>`: [skills](module-skills)が設定し、`<configDir>/skills/<name>`へ配置されます。共有値は`lib.mkDefault`です。
 - `programs.claude-code.mcpServers.context-mode.command`: `attopkgs.context-mode`のCLI（引数なしでMCP serverを起動）。HMの生成personal plugin `~/.claude/skills/claude-code-home-manager`（manifest名`hm`）から読み込まれ、toolは`mcp__plugin_hm_context-mode__ctx_*`になります。
 - context-mode有効時は`home.packages`にもCLIを追加します（skillのCLI fallback用）。
 
@@ -45,10 +33,8 @@ Pi catalogから次は除外します:
   modules.home-manager.users = [ "alice" ];
   nixpkgs.config.allowUnfreePredicate =
     pkg: builtins.elem (lib.getName pkg) [ "claude-code" "context-mode" ];
-  modules.claude-code = {
-    enable = true;
-    skills.ctx-insight.enable = false;
-  };
+  modules.claude-code.enable = true;
+  modules.skills.ctx-insight.enable = false; # Piからも外れる
 
   home-manager.users.alice.programs.claude-code.settings.model = "opus";
 }
@@ -67,4 +53,4 @@ Pi catalogから次は除外します:
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/home.nix): enable、skill選択、MCP登録。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/default.nix) / [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/claude-code/home.nix): enable、skills依存、MCP登録。
