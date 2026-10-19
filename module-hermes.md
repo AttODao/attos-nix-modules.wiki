@@ -9,7 +9,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
 | Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`、flake） | flake.lockでcommit `818c13be1dc4fd28987e1e881a9408224afd4535`。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
-| nix・devenv・nodejs・ripgrep・ffmpeg（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
+| nix・devenv・nodejs・ripgrep・ffmpeg-headless（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
 
 更新は共有repoで`nix flake update hermes-agent`後、inputのtagを書き換えます。[Hermes Desktop](module-hermes-desktop)も同じinputを使います。
 
@@ -39,7 +39,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `<dataDir>/.hermes` | `HERMES_HOME`（`config.yaml`、`.env`、`auth.json`、`state.db`、memory・skills・cron・sessions・logs等） |
 | `<dataDir>/workspace` | 作業directory（`terminal.cwd`）。devenvのprojectを置く |
 
-関連する標準optionは`services.hermes-agent.*`（`backend.host`・`backend.port`・`backend.waitFor`・`extraPackages`・`settings`等）と`systemd.services.{hermes-agent,hermes-backend}`です。moduleは`enable`・`createUser = false`・`user`/`group`・`stateDir = dataDir`・`extraPackages = [ nix devenv nodejs ripgrep ffmpeg ]`（後の3つはupstreamの実行時toolで、terminalの`bash -l`がpackage wrapperのPATHを外すため）を設定し、`backend.mode`（既定`"dashboard"`）と`backend.host`（既定は単独時`127.0.0.1`、公開時`0.0.0.0`）は`lib.mkDefault`です。
+関連する標準optionは`services.hermes-agent.*`（`backend.host`・`backend.port`・`backend.waitFor`・`extraPackages`・`settings`等）と`systemd.services.{hermes-agent,hermes-backend}`です。moduleは`enable`・`createUser = false`・`user`/`group`・`stateDir = dataDir`・`extraPackages = [ nix devenv nodejs ripgrep ffmpeg-headless ]`（後の3つはupstreamの実行時toolで、terminalの`bash -l`がpackage wrapperのPATHを外すため）を設定し、`backend.mode`（既定`"dashboard"`）と`backend.host`（既定は単独時`127.0.0.1`、公開時`0.0.0.0`）は`lib.mkDefault`です。
 
 ## 設定例
 
