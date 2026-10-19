@@ -2,22 +2,17 @@
 
 単独利用は `modules.forgejo.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 3000（SSH2222））。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)を自動有効化します。
+Forgejoを標準NixOS `services.forgejo`（native systemd）で動かすNixOS専用moduleです。DBは同じhostのPostgreSQLをUNIX socket経由で使います（`database.createDatabase = true`）。Webの公開名・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。Dockerは使いません。
 
 公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
-アプリケーションはホストの`pkgs.forgejo`ではなく、次のOCI imageを使用します（標準OCI optionで上書き可能）。
-
-| コンテナー | image（ソースの既定値） | 固定状況 |
-| --- | --- | --- |
-| `forgejo` | `codeberg.org/forgejo/forgejo:16.0.6@sha256:e2c34a699543ca8a00217ee9ab2bea5feedc98bd6d0ea95ec287d3b7ae1355c6` | 16.0.6、digest固定 |
-| `forgejo-db` | `postgres:14.24@sha256:c2427de38f998489d36de7ca3553db2134872c400f2b08be4b824e5c50e4d619` | 14.24、digest固定 |
+既定packageは利用ホストのnixpkgsの`pkgs.forgejo`（現行release。LTSの`forgejo-lts`ではありません）で、`services.forgejo.package`で変更できます。DBは利用ホストの`services.postgresql`の既定versionです。既存dataを作ったversionより古いForgejoへ戻すとDBを壊すため、nixpkgsを更新・固定するときはversionを確認します。
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはWeb（container 3000）をこの`<address>:<port>`へpublishします。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostのForgejoはこの`<address>:<port>`でlistenします。
 
 公開登録は`modules.public-services."<FQDN>".forgejo`以下に指定します。単独入口`modules.forgejo`は`host`/`deploy`/`private`/`backendUrl`を持たず、代わりに`hostname`（既定`"localhost"`）を持ちます。同じOSで単独入口と公開local配備は併用できません。
 
@@ -29,28 +24,23 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
 | `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先。SSHは同じaddressの2222へpublish |
-| `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/`・`postgres/`を含むroot |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。ForgejoとPostgreSQL共用のruntime env |
-| `userUid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_UID`。アカウントは作成しない |
-| `userGid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_GID`。グループは作成しない |
+| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先。SSHは同じaddressの2222でlisten |
+| `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/gitea`・`forgejo/git`・`forgejo/ssh`を含むroot |
 | `mailAddress` | null またはnonEmptyStr | `null` | ローカル必須。送信者・envelope-from |
-| `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname |
+| `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname（587、STARTTLS） |
 | `sshAddresses` | nonEmptyStrのlist | `[]` | 公開登録専用。TraefikがSSH 22で待ち受けるgateway address（addressごとにentrypoint）。`[]`は全address。指定時はlocal DNSもこのhostnameへ一致する`ingressAddresses`だけを返す |
 
 単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、SSHは`127.0.0.1:2222`、Webは`127.0.0.1:3000`です。
 
-`userUid/userGid`は非負整数です。hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
+hostname/IP/mailの個別optionはnonEmptyStrであり、内容の妥当性を保証するvalidatorではありません。
 
 関連する標準NixOS option:
 
-- `virtualisation.oci-containers.containers.{forgejo,forgejo-db}`の`image`、`environment`、`environmentFiles`、`ports`、`volumes`、`networks`、`dependsOn`、`extraOptions`、`autoRemoveOnStop`。本moduleのこれらの既定値は`mkDefault`なので通常代入で上書きできます。
-- `systemd.tmpfiles.settings."10-forgejo".<path>.d.{mode,user,group}`も`mkDefault`です。既存データの権限調整に使用できます。
-- `systemd.services.{docker-network-forgejo,docker-forgejo,docker-forgejo-db}`の順序・mount要件、`virtualisation.docker.{dataRoot,autoPrune}`、`networking.firewall`、`services.openssh.ports`など。
+- `services.forgejo.settings.*`: 本moduleの`server`・`security`・`actions`・`mailer`の値は`mkDefault`なので通常代入で上書きできます。APP_NAME・登録可否・OpenIDなどinstall時に決める設定は利用側で指定します。
+- SMTP認証は`services.forgejo.settings.mailer.USER`と`services.forgejo.secrets.mailer.PASSWD`（runtime file path）で渡します。
+- `services.forgejo.{package,user,group}`、`services.postgresql.{package,dataDir}`、`systemd.services.forgejo`、`networking.firewall`、`services.openssh.listenAddresses`など。
 
 ## 設定例
-
-Dockerのenableを重ねて指定する必要はありません。
 
 ```nix
 { ... }:
@@ -62,19 +52,20 @@ Dockerのenableを重ねて指定する必要はありません。
     host = "server";
     backendUrl = "http://10.250.0.2:3000"; # SSHは10.250.0.2:2222
     dataDir = "/srv/forgejo";
-    environmentFile = "/run/secrets/forgejo.env";
-    userUid = 1200;
-    userGid = 1200;
     mailAddress = "forge@example.org";
     mailHost = "mail.example.org";
     sshAddresses = [ "203.0.113.10" ]; # 任意。gatewayのaddress
   };
+
+  # 任意。SMTP認証
+  services.forgejo.settings.mailer.USER = "forge@example.org";
+  services.forgejo.secrets.mailer.PASSWD = "/run/secrets/forgejo-mail-password";
 }
 ```
 
-PostgreSQL用`POSTGRES_PASSWORD`とForgejo用`FORGEJO__database__PASSWD`を整合させ、必要なSMTP認証等もruntimeで供給します。Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayを有効化しません。
+Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定します。このmoduleだけではgatewayを有効化しません。
 
-gatewayで配備なしの登録を行う場合は、保存先・secret・UIDを指定せず、gatewayから到達可能な`backendUrl`を指定します。
+gatewayで配備なしの登録を行う場合は、保存先を指定せず、gatewayから到達可能な`backendUrl`を指定します。
 
 ```nix
 modules.public-services."forge.example.org".forgejo = {
@@ -87,16 +78,17 @@ modules.public-services."forge.example.org".forgejo = {
 
 ## 設定の注意
 
-- `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
+- `dataDir`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
 - FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
-- Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker依存を作りません。
-- WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時、所有hostはcontainerのSSH 22を`<backendUrl address>:2222`へpublishし、[Traefik](module-traefik)がTCP 22で受けてそこへ中継します。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけで待ち受け、firewallはそのdestination addressだけ許可します）。`deploy = false`の登録も`backendUrl`のaddressの2222へ中継します。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
-- 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。データの削除や移行は行いません。
-- SMTPは既定`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`です。標準OCI environmentで変更可能です。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
-- 私設bridge `forgejo`は存在しないときだけ作成します。既存networkは再構成しません。oneshotがactiveでも各コンテナー起動前に実状態を再検査し、pruneで消えたbridgeを再作成します。DockerのautoPruneは共有既定でweeklyです。
-- Docker依存は通常優先度の`true`代入です。利用側の通常優先度`false`とは競合します。HMユーザーなしでも利用できます。
+- Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先を作りません。
+- WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時、所有hostはForgejo内蔵SSH server（`BUILTIN_SSH_SERVER_USER = "git"`）を`<backendUrl address>:2222`でlistenさせ、[Traefik](module-traefik)がTCP 22で受けてそこへ中継します。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけで待ち受け、firewallはそのdestination addressだけ許可します）。`deploy = false`の登録も`backendUrl`のaddressの2222へ中継します。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
+- 公開時、`backendUrl`のaddressが`127.x`以外なら、firewallはそのaddress宛てのHTTP portと2222だけを開けます。unitは`network-online.target`の後に起動します。
+- 保存レイアウトは公式imageと同じです。`${dataDir}/forgejo/gitea`が`stateDir`（`APP_DATA_PATH`）、repositoryは`${dataDir}/forgejo/git/repositories`、LFSは`${dataDir}/forgejo/git/lfs`、SSH host keyは`${dataDir}/forgejo/ssh/ssh_host_{ed25519,rsa,ecdsa}_key`です。所有者は`services.forgejo.user`（既定`forgejo`）です。データの削除や移行は行いません。
+- `SECRET_KEY`・`INTERNAL_TOKEN`・`JWT_SECRET`・`LFS_JWT_SECRET`は`${stateDir}/custom/conf/{secret_key,internal_token,oauth2_jwt_secret,lfs_jwt_secret}`から読みます。無い場合はupstream moduleが生成するため、既存instanceの値を使うには先に配置します。
+- PostgreSQLのdatabase・roleはupstream moduleが作成し、peer認証で接続します（DB passwordは不要）。PostgreSQLの保存先は利用側の`services.postgresql.dataDir`で選びます。同じhostのImmichと同じPostgreSQLを共有します。
+- SMTPは`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`、`OFFLINE_MODE = true`、reverse proxyの`X-Forwarded-*`を1段trustします。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
+- HMユーザーなしでも利用できます。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、tmpfiles、network unit、2つのOCI定義。
-- bridge `forgejo` は共有[Docker](module-docker)の`modules.docker.networks`で作成・検査します。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、`services.forgejo`設定、mount要件、firewall。

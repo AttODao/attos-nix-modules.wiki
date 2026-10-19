@@ -17,7 +17,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
 | `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
 
-Dockerサービス（Forgejo・Immich・AttOsHoYoDashboard・Karakeep・Vaultwarden・OpenCloud・Jellyfin・Open WebUI）とnative SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。SearXNGはこのaddress/portで直接listenし、`127.x`以外ならfirewallを宛先address・portだけ開けます。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -62,8 +62,8 @@ modules.vaultwarden = {
 | `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
 
 - 同種の単独有効化＋同じOSの公開local配置は拒否します。remote recordやdeploy=false登録は単独配置と併用できます。
-- OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。native SearXNGは127.0.0.1へbindします。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
-- dataDir/environmentFile/UID/GID/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
+- OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。native Forgejo・Immich・Vaultwarden・OpenCloud・SearXNGは127.0.0.1へbindします（Jellyfinは既存設定に従い、firewallは開けません）。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
+- dataDir/environmentFile/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
 - WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
 - Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。
 - WireGuardのinterface/address/keyとfirewall policyはcaller所有です。kernel UDP listenerをHTTPサービスのbind optionで置き換えず、routing/NAT/IPv4 forwardingも暗黙追加しません。
@@ -117,9 +117,9 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
 }
 ```
 
-### Dockerサービスをlocal配置する例
+### サービスをlocal配置する例
 
-共有moduleをimport済みのNixOS設定です。VaultwardenがDockerを依存として有効化するため、個別の`docker.enable`は不要です。
+共有moduleをimport済みのNixOS設定です。Vaultwardenはnative `services.vaultwarden`として`backendUrl`のaddress:portでlistenします。
 
 ```nix
 {
@@ -127,16 +127,16 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;
     host = "app-host";
-    backendUrl = "http://10.250.0.2:8000"; # gatewayのupstream、app-hostのpublish先
+    backendUrl = "http://10.250.0.2:8000"; # gatewayのupstream、app-hostのlisten先
     dataDir = "/srv/vaultwarden";
     environmentFile = "/run/secrets/vaultwarden.env";
   };
 }
 ```
 
-このregistryをgatewayにも読み込めます。`host`が異なるgatewayではVaultwarden container・保存先・秘密を要求せず、`backendUrl`をHTTP upstreamとして使用します。gatewayから`backendUrl`への到達（app-hostのfirewall等）はconsumerで許可し、[Traefik](module-traefik)・[DNS](module-dns)・[Cloudflare public CNAMEs](module-cloudflare-public-cnames)を別途有効化します。
+このregistryをgatewayにも読み込めます。`host`が異なるgatewayではVaultwarden service・保存先・秘密を要求せず、`backendUrl`をHTTP upstreamとして使用します。app-hostは`backendUrl`のaddress:portだけをfirewallで開けます。gatewayからの経路（routing等）はconsumerで用意し、[Traefik](module-traefik)・[DNS](module-dns)・[Cloudflare public CNAMEs](module-cloudflare-public-cnames)を別途有効化します。
 
-image・volume layout等は[Vaultwarden](module-vaultwarden)および各Dockerサービスのページを参照してください。
+package・保存layout等は[Vaultwarden](module-vaultwarden)および各サービスのページを参照してください。
 
 ## 設定の注意
 

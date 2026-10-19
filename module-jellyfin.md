@@ -2,20 +2,20 @@
 
 単独利用は `modules.jellyfin.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 8096）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-JellyfinメディアサーバーをDocker OCI containerで配置し、consumer所有の音楽・動画とytdl-subの取得済みmediaをmountします。NixOS scopeのみ、HMユーザー不要です。[Docker](module-docker)を自動有効化し、公開record経由のlocal配置では[ytdl-sub](module-ytdl-sub)も自動有効化します。
+Jellyfinメディアサーバーを標準NixOS `services.jellyfin`（native systemd）で動かし、consumer所有の音楽・動画とytdl-subの取得済みmediaを公式imageと同じpathで見せます。NixOS scopeのみ、HMユーザー不要です。Dockerは使いません。公開record経由のlocal配置では[ytdl-sub](module-ytdl-sub)を自動有効化します。
 
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| Jellyfin OCI | `jellyfin/jellyfin:12.2@sha256:357724bf0ae27a672c7cbaa899db2d9abeb13dbd8657ccce750258a4c059d037` | tag・digest固定 |
+| Jellyfin | 利用ホストのnixpkgsの`pkgs.jellyfin`（`services.jellyfin.package`） | 利用側のlockに従う |
 | 依存ytdl-sub | 利用ホストのnixpkgsの`ytdl-sub`（native service） | 利用側のlockに従う |
 
-image・container user・environmentの既定は`lib.mkDefault`です。nativeの`services.jellyfin` / `pkgs.jellyfin`は使いません。
+既存のconfig・DBを作ったversionより古いJellyfinへ戻さないよう、nixpkgsの更新・固定時にversionを確認します。
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはcontainerの8096をこの`<address>:<port>`へpublishします。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:8096"`が必須です。gatewayのHTTP upstreamで、portは既存server設定が待ち受ける8096以外を拒否します。listen addressはJellyfin自身の設定（`network.xml`）に従います。
 
 すべて`modules.public-services."<FQDN>".jellyfin`に指定します。
 
@@ -27,13 +27,13 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`cache/config/fonts/music/video`を含むroot |
 | `mediaDir` | `nullOr absolutePath文字列` | `null` | 公開local配置時必須（単独時は任意）。YouTube・Twitchを含むytdl-sub media root |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先 |
+| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効時必須。`http://<address>:8096`形式のgateway upstream |
 
 指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。
 
 依存の`modules.ytdl-sub`ではlocal有効化時に`dataDir`・`cookieFile`・`subscriptions`（1件以上）も必須です（`user`/`group`は既定`ytdl-sub`）。これらはJellyfinの`mediaDir`から自動導出されません。型・運用は[ytdl-sub](module-ytdl-sub)参照。
 
-関連する標準optionは`virtualisation.oci-containers.containers.jellyfin.{image,user,environment,volumes,networks,extraOptions,autoRemoveOnStop}`、`systemd.services.docker-jellyfin`、`virtualisation.docker`です。OCIの各既定値はフィールドごとの`mkDefault`で、通常代入でscalar/listを置換できます。必要な依存enable・unit順序/mount要件は保持します。container userは既定`"0:0"`、envは`TZ = "Asia/Tokyo"`と`JELLYFIN_PublishedServerUrl = "https://<FQDN>"`。GPUのdevice mapping・driver・unfree policyはconsumer側で指定します。
+関連する標準optionは`services.jellyfin.{package,user,group}`、`systemd.services.jellyfin`、`networking.firewall`です。GPUのdevice・driver・unfree policyはconsumer側で指定します。
 
 ## 設定例
 
@@ -74,14 +74,14 @@ modules.public-services."media.example.org".jellyfin = {
 ## 設定の注意
 
 - local配置は各所有hostで1件まで。小文字FQDN、visibility統一・HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
-- `dataDir`とその`cache/config/fonts/music/video`をroot所有0755で作成します。既存データを宣言的に置き換えません。
-- mountは`config → /config`、`cache → /cache`、`music → /music`（read-write）、`video → /video`（read-only）、`fonts → /usr/local/share/fonts/custom`（read-only）、`mediaDir → /ytdl-sub`（read-only）です。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
+- 保存レイアウトは公式imageと同じです。`dataDir`は`${dataDir}/config`、`configDir`は`${dataDir}/config/config`、`logDir`は`${dataDir}/config/log`、`cacheDir`は`${dataDir}/cache`です。tmpfilesは`dataDir`と`cache/config/fonts/music/video`をjellyfin:jellyfin 0755で作成します（中身の再帰的なowner修正はしません）。
+- 既存libraryのpathを保つため、unit内で`music → /music`（read-write）、`video → /video`・`fonts → /usr/local/share/fonts/custom`・`mediaDir → /ytdl-sub`（read-only）をbindします。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
+- 公開時、`backendUrl`のaddressが`127.x`以外なら、firewallはそのaddress宛ての8096だけを開けます。単独時はfirewallを開けません。DLNA用のport、GPU passthroughはこのmoduleからは追加しません。
 - 公開local配置ではytdl-subを自動有効化します。ytdl-subはnative timerでinstanceごとに3時間ごとminute 15に実行し、media・download履歴を削除しません。
-- Jellyfinは専用networkを持たず、Docker既定bridgeで動作します。`--restart=unless-stopped`・`autoRemoveOnStop = false`・`host.docker.internal:host-gateway`を使用します。host portは公開時`backendUrl`のaddress:port、単独時`127.0.0.1:8096`だけで、DLNA専用の公開設定、GPU passthroughはこのmoduleからは追加しません。
-- root実行を変える場合は標準`user`と保存先のアクセス権を整合させます。`private`はproxy側の制限で、直接backendへの経路は別途閉じます。
+- `private`はproxy側の制限で、直接backendへの経路は別途閉じます。
 - ytdl-subの依存enableを通常優先度`false`にすると競合します。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/jellyfin/default.nix): 公開option、依存、mount・OCI・unit設定。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/jellyfin/default.nix): 公開option、依存、port検査、`services.jellyfin`設定・bind・firewall。
 - [ytdl-sub/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix): 取得instance・timer設定。

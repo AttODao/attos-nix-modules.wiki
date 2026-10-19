@@ -19,7 +19,7 @@
 | `certificateDomains.*.main` | 非空文字列、既定なし | certificate domain |
 | `certificateDomains.*.sans` | 非空文字列のlist、`[]` | 追加domain / wildcard |
 
-runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamは各登録の`backendUrl`です。Dockerサービスは有効時に`http://<address>:<port>`形式の`backendUrl`が必須で、所有OSはそのaddress/portへcontainerをpublishします。native Groupware / code-server / Sunshine / MCSManagerも到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
+runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamは各登録の`backendUrl`です。Docker・nativeのHTTPサービス（Forgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG等）は有効時に`http://<address>:<port>`形式の`backendUrl`が必須で、所有OSはそのaddress/portでlisten（Dockerはcontainerをpublish）します。native Groupware / code-server / Sunshine / MCSManagerも到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 
 Forgejo SSHはTCP 22で受け、Forgejoの`backendUrl`のaddressの2222へ転送します。`sshAddresses`を指定するとaddressごとにentrypointを作ってそのaddressだけでlistenし、`[]`なら全addressでlistenします。
 

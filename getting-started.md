@@ -65,7 +65,7 @@
 
 - 一般機能は `modules.<name>.enable`。依存は自動で有効になり、依存先へ通常代入で `false` を書くと競合します。
 - 公開サービスは全ホスト共通の `common.nix` に `modules.public-services."<FQDN>".<service>` として書き、`host` に所有OSの `networking.hostName` を指定します。各ホストは同じ一覧を読み、`host` が一致するOSだけが実体を起動します。
-- HTTPサービスは `backendUrl` が必須です。Dockerサービスでは所有OSがこの `http://<address>:<port>` へcontainerをpublishし、gatewayのTraefikがそこへ転送します。
+- HTTPサービスは `backendUrl` が必須です。所有OSはこの `http://<address>:<port>` でnative serviceをlisten（Dockerサービスではcontainerをpublish）し、gatewayのTraefikがそこへ転送します。
 - 管理外のendpointだけを登録する場合は `deploy = false`。別ホストのrecordを `false` にはしません。
 - localhostだけで使う場合は対応serviceの `modules.<service>` を使います。詳細は[公開サービスAPI](module-public-services)。
 

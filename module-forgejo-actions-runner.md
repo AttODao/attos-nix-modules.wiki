@@ -60,7 +60,7 @@ services.gitea-actions-runner.instances.forgejo = {
 - `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。
 - 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。共有moduleはデータを移動しません。
 - 既定はstatic system user `gitea-runner` とdataDirからnative保存先へのbind。既存native登録を保つ場合は`dynamicUser=true; dataDir="/var/lib/gitea-runner/forgejo";`を選び、推測UIDへのchown・static-user移行をしません。
-- local Forgejo登録がある場合は`docker-forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
+- local Forgejo登録（単独入口を含む）がある場合は`forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
 - registration envがなければunitの `ConditionPathExists` で起動をskipします。
 - Dockerは通常優先度で必須依存として有効になります。
 - job containerはDocker socket経由でVMのDockerを操作でき、VM内のroot相当の権限を持ちます。socketを渡さない場合は`services.gitea-actions-runner.instances.forgejo.settings.container.docker_host = "-";`を指定します。
