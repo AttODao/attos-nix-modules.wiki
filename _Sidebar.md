@@ -8,6 +8,7 @@
 - [Home Manager](module-home-manager)
 - [公開サービスAPI](module-public-services)
 - [Limine](module-limine)
+- [Deploy](module-deploy)
 
 ## デスクトップ・セッション
 
