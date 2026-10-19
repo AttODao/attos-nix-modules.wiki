@@ -6,7 +6,7 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 
 ## Packageとバージョン
 
-- NixOS標準の`programs.solaar.package`をHMへの導入とserviceの実行先にも使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
+- SolaarはNixOS標準の`programs.solaar.package`をsystem packageとuser serviceの実行先に使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
 - すべて利用ホストのnixpkgsに依存。
 - 同梱`config.yaml`先頭の`1.1.19`はSolaarが設定ファイルに書く記録値です。実行packageのversion固定ではありません。
 
@@ -18,10 +18,10 @@ Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton rule�
 
 関連する標準option:
 
-- NixOS: `programs.solaar.enable = true`。標準moduleが`hardware.logitech.wireless.enable`を有効化。NixOS標準の`programs.solaar.userService.enable`は共有設定で有効化しません。
-- HM: `home.packages`へSolaar/Kando追加。
-- HM: `systemd.user.services.solaar`は`solaar -w hide`、`kando`はKando本体を起動。両方`After`・`WantedBy`は`graphical-session.target`、`Restart = "on-failure"`。
-- HM: `xdg.configFile."solaar/config.yaml".source`と`"solaar/rules.yaml".text`は`mkDefault`。標準HMのsource/textで通常置換できます（rulesの生成sourceもHM側の既定値）。
+- NixOS: `programs.solaar.enable = true`、`programs.solaar.userService.enable = true`。標準moduleが`hardware.logitech.wireless.enable`を有効化し、`graphical-session.target`で`solaar --window hide`を起動するuser serviceを全ユーザー向けに定義します。window・battery icon・追加引数は標準`programs.solaar.userService.*`で調整できます。
+- HM: `home.packages`へKando追加。
+- HM: `systemd.user.services.kando`はKando本体を起動。`After`・`WantedBy`は`graphical-session.target`、`Restart = "on-failure"`。
+- HM: `xdg.configFile."solaar/config.yaml".source`と`"solaar/rules.yaml".text`は`mkDefault`で、`enable = false`によりsymlinkとしては配置しません。HM activationでその内容を`~/.config/solaar/`へ通常ファイル（`0600`、directoryは`0700`）としてコピーします。標準HMのsource/textで通常置換できます。
 - HM: `wayland.windowManager.hyprland.settings.window_rule`へKando Menuをfloat/pin、位置0 0・サイズ100% 100%、border/roundingなし、animation/blurなし、opaqueのruleを追加。
 - HM: `programs.noctalia.enable`がtrueであることをassertします。
 
@@ -65,9 +65,8 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
 ## 設定の注意
 
 - 同梱設定は固定device向けで全HMユーザーへ配布されます。複数ログインユーザーから同じdeviceを操作する構成は競合し得ます。
-- Solaarのconfig/rulesはstore-backedな宣言ファイルになります。このmoduleはFcitx5のような実ファイルへのコピーを行いません。
+- Solaarのconfig/rulesは書き込み可能な実ファイルのため、GUIでの変更は保存できます。ただし次回のHM activationで宣言内容に上書きされます。変更を残す場合は利用側の`xdg.configFile` source/textへ反映してください。
 - Noctaliaの依存は設定を有効化するだけです。Hyprlandを使わない場合は別途Noctalia起動を設定し、Kando window ruleも使用compositor向けに調整してください。
-- NixOSのSolaar userServiceを別途有効化するとHM serviceと二重起動し得ます。
 - `modules.noctalia.enable = false;`という通常代入は依存と競合します。標準HMでNoctaliaを強制無効化してもassertionが失敗します。
 - Haptic release ruleは実際に左clickを送ります。
 
@@ -75,5 +74,5 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/default.nix): enable、Noctalia依存、HM接続。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): unit、絶対command pathの生成、Kando window rule。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): Kando unit、絶対command pathの生成、書き込み可能な設定ファイルの配置、Kando window rule。
 - [config.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。

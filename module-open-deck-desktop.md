@@ -1,6 +1,6 @@
 # open-deck-desktop
 
-Open-Deck Desktopの固定AppImageをHome Manager（HM）の全ユーザーへ導入します。scopeはHMとNixOSのAppImageサポートです。独自の依存moduleはなく、`programs.appimage.enable`を自動有効化します。
+Open-Deck Desktopの固定AppImageを`appimageTools`で包装したpackageとしてHome Manager（HM）の全ユーザーへ導入します。scopeはHMと、任意のNixOS AppImage binfmtです。独自の依存moduleはありません。
 
 ## Packageとバージョン
 
@@ -15,9 +15,9 @@ AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応
 | 独自option | 型 | 既定値 | 必須条件 |
 | --- | --- | --- | --- |
 | `modules.open-deck-desktop.enable` | boolean | `false` | 使用時に`true` |
-| `modules.open-deck-desktop.binfmt` | boolean | `false` | Open-Deck有効時だけ適用 |
+| `modules.open-deck-desktop.binfmt` | boolean | `false` | Open-Deck有効時だけ適用。他のAppImage用 |
 
-関連する標準optionはNixOSの`programs.appimage.enable`・`programs.appimage.binfmt`、HMの`home.packages`です。公開binfmt入力を標準 `programs.appimage.binfmt` へ `mkDefault` で転送します。enableだけではbinfmtは有効になりません。専用の更新・自動起動optionはありません。
+関連する標準optionはHMの`home.packages`と、binfmt指定時のNixOS `programs.appimage.enable`・`programs.appimage.binfmt`です。`binfmt = true`の場合だけ`programs.appimage.enable = true`と`binfmt = mkDefault true`を設定します。Open-Deck自体の起動にはAppImage supportもbinfmtも不要です。専用の更新・自動起動optionはありません。
 
 ## 設定例
 
@@ -28,22 +28,22 @@ AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応
   home-manager.users.alice.home.stateVersion = "25.11";
   modules.open-deck-desktop = {
     enable = true;
-    binfmt = true; # system-wide AppImage直接実行が必要な場合のみ
+    binfmt = true; # 他のAppImageをsystem-wideに直接実行したい場合のみ
   };
 }
 ```
 
-AppImage supportは依存として設定されるため二重指定不要です。アプリケーションメニューまたは`open-deck-desktop`で起動します。
+アプリケーションメニューまたは`open-deck-desktop`で起動します。
 
 ## 設定の注意
 
 - CLI wrapperもdesktop entryも`--no-sandbox`で起動します。Electron sandboxは無効で、setuid helperも導入しません。
 - HMユーザーが空ならユーザー向けpackageは入りません。standalone HM用exportはありません。
 - 実行時ダウンロードによる自己更新ではなくNix packageで管理します。
-- `programs.appimage.enable = false`を通常代入すると依存設定と競合します。
+- `binfmt = true`の場合、`programs.appimage.enable = false`を通常代入すると競合します。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/default.nix): enable、AppImage support、HM接続。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/home.nix): AppImage前提のassertionとpackage導入。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/default.nix): enable、任意のAppImage binfmt、HM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-deck-desktop/home.nix): package導入。
 - [package](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/op/open-deck-desktop/package.nix): AppImage包装・upstream icon/desktop entry。

@@ -2,7 +2,7 @@
 
 WaylandターミナルFootとFoot serverを全Home Manager（HM）ユーザーに設定します。
 
-**Scope:** HM。自動依存は[Fonts](module-fonts)（NixOS + HM）。[Hyprland](module-hyprland)からも有効化されます。
+**Scope:** HM。自動依存は[Fonts](module-fonts)（NixOS）。[Hyprland](module-hyprland)からも有効化されます。
 
 ## Packageとバージョン
 

@@ -18,7 +18,6 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 | `boot.loader.limine.maxGenerations` | 既定10 |
 | `boot.loader.systemd-boot.enable` | 既定false |
 | `boot.loader.efi.canTouchEfiVariables` | 既定true |
-| `boot.kernelPackages` | 既定 `pkgs.linuxPackages` |
 | `boot.plymouth.enable` | 既定true。splashImageがnullならupstream themeを維持 |
 | `boot.plymouth.theme` / `themePackages` | splashImage指定時のみ既定 `centered-logo` / 画像から構築したtheme package |
 | `boot.consoleLogLevel` / `boot.initrd.verbose` | 既定3 / false |
@@ -41,7 +40,7 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 
 ## 設定の注意
 
-- Zen/XanMod、GPU driver、mitigation、watchdog、consumer画像・ブランドは選択しません。安全性を下げるkernelParamsも追加しません。
+- `boot.kernelPackages`（Zen/XanMod等）、GPU driver、mitigation、watchdog、consumer画像・ブランドは選択しません。安全性を下げるkernelParamsも追加しません。
 - kernelParamsは通常優先度のlistとして追加されます。静音設定を使わない場合は `modules.limine.quietBoot = false;` を選びます。native kernelParamsを強制的に消す必要はありません。
 - quietBoot=falseでもLimine/EFI設定は維持します。splashImageはこの場合使いません。別moduleがPlymouth等を有効にしている場合は無効化しません。
 

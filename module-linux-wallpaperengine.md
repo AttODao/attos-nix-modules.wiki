@@ -25,7 +25,7 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 - `assetsPath`の既定は`${home.homeDirectory}/.local/share/Steam/steamapps/common/wallpaper_engine/assets`相当。通常のpath/null指定が標準serviceに反映されます。
 - `package`・`wallpapers`も`mkDefault`で、ユーザー別の通常代入で置換できます。標準wallpaperの`scaling`・`clamp`・`extraOptions`・`wallpaper`・`playlist`を使用できます。
 - `enable`は共有リストが空でない場合に`mkDefault`でtrue。起動commandは標準HMのまま（1プロセスに全monitorの`--screen-root`を渡し、`Restart=on-failure`）。
-- 同serviceのcursor環境変数は設定済みHM `home.pointerCursor.name`・`size`に追従（未設定時`Custom-Cursors` / 48）。環境変数リストも`mkDefault`です。
+- 同serviceへcursor環境変数は設定しません。cursor theme/sizeはsystemd user sessionの環境（[desktop-theme](module-desktop-theme)の`systemd.user.sessionVariables`等）を継承します。
 
 ## 設定例
 
@@ -66,4 +66,4 @@ home-manager.users.alice.services.linux-wallpaperengine = {
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/default.nix): wallpaperの型と公開option。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/home.nix): 標準HM serviceへの既定値とcursor環境変数。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/linux-wallpaperengine/home.nix): 標準HM serviceへの既定値。

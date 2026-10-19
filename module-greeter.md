@@ -14,14 +14,14 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.greeter.enable` | bool | `false` |
-| `modules.greeter.cursor` | package | 既定値なし。greeter有効時必須（native cursor設定の置換時も必要）。`pkgs.fetchurl`などで取得したarchiveを渡す |
+| `modules.greeter.cursor` | null または package | 既定は`config.modules.desktop-theme.cursor`。greeter有効時に非null必須（assertion）。`pkgs.fetchurl`などで取得したarchiveを渡す |
 | `modules.greeter.output` | null または string | `null`。nullなら出力選択をNoctaliaに任せる |
 
 関連する標準NixOS option:
 
 - `services.displayManager.noctalia-greeter.enable = true`、`package`、`settings`。
 - `settings.user.default = "attodao"`、`settings.session.default = "Hyprland (uwsm-managed)"`。
-- `settings.cursor.theme = "Custom-Cursors"`、`size = 48`、`path = "<生成package>/share/icons"`。
+- `settings.cursor.theme = config.modules.desktop-theme.cursorName`（既定`Custom-Cursors`）、`size = config.modules.desktop-theme.cursorSize`（既定48）、`path = "<生成package>/share/icons"`。
 - `output`指定時のみ`settings.output.name`を追加。user/session/cursorの各値とoutput.nameは`mkDefault`で、標準NixOS optionへの通常代入で変更できます。
 - 標準Noctalia Greeter moduleがgreetdを構成します。
 
@@ -36,6 +36,7 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
   modules.greeter = {
     enable = true;
     output = "DP-1"; # 実機の出力名。自動選択なら省略
+    # modules.desktop-theme.cursorを指定済みなら省略可
     cursor = pkgs.fetchurl {
       name = "custom-cursors.zip";
       url = "https://example.invalid/cursor.zip"; # consumerの取得元
@@ -50,12 +51,12 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 ## 設定の注意
 
 - cursorはURL文字列や完成済みthemeではなく、ルートに`cursors/`があるXcursor archiveを想定します。XcursorからHyprcursorを生成し、名前を`Custom-Cursors`へ揃えます。
-- greeterのcursor packageはユーザーセッションへ自動配布しません。Hyprland側で同じthemeを使う場合はユーザー側にも導入してください。
+- greeterのcursor packageはユーザーセッションへ自動配布しません。`modules.desktop-theme.cursor`を指定していれば、greeterとユーザーセッションは同じarchive・theme名・sizeを使います（desktop-themeのoption定義はimportしますが、有効化はしません）。
 - `modules.hyprland.enable = false;`という通常代入は自動依存と競合します。
 - [login-pin](module-login-pin)を使う場合も対象は固定の`attodao`、greetd/TTYのみです。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開optionとHyprland依存。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/default.nix): 公開option、Hyprland依存、desktop-theme option参照。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/greeter/nixos.nix): greeter設定・cursor生成。
 - [packages/by-name/cu/custom-cursors/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/custom-cursors/package.nix): archive展開とHyprcursor変換。

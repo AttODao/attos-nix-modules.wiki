@@ -76,7 +76,7 @@ Desktop/Public/TemplatesはHOMEのままです。
 
 - 共通`dataDirectory`などは全HMユーザーに適用されます。複数ユーザーで同一pathにすると共有データ・権限競合の危険があります。
 - 実データをNix storeへ取り込ませないため、path literalを受け付けません。
-- [Hyprland](module-hyprland)のスクリーンショットは`pictures/Screenshots`、[Noctalia](module-noctalia)の録画は`videos/Recordings`へ追従します。userDirsはXDG基底directoryだけを作成します。Screenshotsは共有Hyprland、Recordingsは共有Noctaliaの録画有効時に、それぞれ標準HM `systemd.user.tmpfiles.rules`が作成し、consumerの空 `.keep` は不要です。
+- [Hyprland](module-hyprland)のスクリーンショットは`pictures/Screenshots`、[Noctalia](module-noctalia)の録画は`videos/Recordings`へ追従します。userDirsはXDG基底directoryだけを作成します。Screenshotsは保存時にhyprshotが作成し、Recordingsは共有Noctaliaの録画有効時に標準HM `systemd.user.tmpfiles.rules`が作成します。consumerの空 `.keep` は不要です。
 
 ## 実装
 

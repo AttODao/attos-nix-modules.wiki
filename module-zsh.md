@@ -1,8 +1,6 @@
 # zsh
 
-Zshのautosuggestion・syntax highlightingとStarshipのGruvbox風promptをNixOS / Home Manager（HM）の両scopeで有効化します。別moduleの依存はなく、Starshipを同梱します。ログインシェルの選択は利用側です。
-
-NixOS側にもHMと同じStarship設定を適用します。
+Zshのautosuggestion・syntax highlightingとStarshipのGruvbox風promptをNixOSのsystem zshrcで有効化します（rootを含む全ユーザー）。Home Manager（HM）側は各HMユーザーの`programs.zsh`だけを有効化し、session変数や他moduleのshell integrationを読み込みます。別moduleの依存はなく、Starshipを同梱します。ログインシェルの選択は利用側です。
 
 ## Packageとバージョン
 
@@ -20,10 +18,15 @@ Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM 
 | --- | --- |
 | NixOS | `programs.zsh.enable=true`、`autosuggestions.enable=true`、`syntaxHighlighting.enable=true` |
 | NixOS | `programs.starship.enable=true`と共通`settings` |
-| HM | `programs.zsh.enable=true`、`autosuggestion.enable=true`、`syntaxHighlighting.enable=true` |
-| HM | `programs.starship.enable=true`、`enableZshIntegration=true`と共通`settings` |
+| HM | `programs.zsh.enable=true`のみ（plugin・Starshipは有効化しない） |
 
-NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です。promptは`gruvbox_dark` palette、常時username、OS icon、directory（3階層省略・名前置換）、Git、言語version、Docker/Conda/Pixi、時刻`%R`、改行とstatus文字を表示します。
+Starshipの`settings`は、`pkgs.starship`の`share/starship/presets/gruvbox-rainbow.toml`（upstream preset）を読み込み、次の差分だけを上書きします。
+
+- `os.symbols.NixOS`をNixOS icon `󱄅`に変更
+- `c` / `cpp` / `haskell` / `pixi`のsymbolを変更し、`cpp`を有効化
+- `conda`のsymbolと`format`を変更
+
+preset本体は利用ホストの`pkgs.starship`に追従するため、Starship更新でprompt表示が変わる場合があります。
 
 ## 設定例
 
@@ -39,22 +42,24 @@ NixOSの`autosuggestions`は複数形、HMの`autosuggestion`は単数形です�
   home-manager.users.alice = {
     home.stateVersion = "25.11";
     programs.zsh.shellAliases.ll = "ls -lah";
-    programs.starship.settings.time.time_format = lib.mkForce "%T";
   };
+  # promptはNixOS側で調整する
+  programs.starship.settings.time.time_format = lib.mkForce "%T";
 }
 ```
 
-ホスト全体にも同じ時刻表示を使う場合は`programs.starship.settings.time.time_format = lib.mkForce "%T";`をNixOS側に追加します。HMなしでもNixOS側のZsh / Starshipは有効化できます。
+HMなしでもNixOS側のZsh / Starshipは有効化できます。
 
 ## 設定の注意
 
 - enableだけでは`users.defaultUserShell`や各ユーザーのshellを変更しません。
-- NixOS側はsystem-wide shell設定、HM側は全HMユーザーへ適用します。HMだけの変更がNixOSのprompt設定も変えるわけではありません。
+- plugin・promptはNixOSのsystem-wide設定だけで、HM側の`programs.starship`は有効化しません。prompt調整はNixOSの`programs.starship.settings`へ書きます。共有値は通常優先度のため、既存キーの変更には`lib.mkForce`が必要です。
 - promptはNerd Font glyphを多数使用します。fontの導入・terminalのfont指定は別設定です。[fonts](module-fonts)等を利用側で選択します。
-- 両scopeでZsh plugin / Starshipを有効化するため、手書きinitや別promptとの二重初期化に注意してください。
+- HMユーザー側で`programs.starship.enable`や手書きinitにより別途promptを初期化すると、system zshrcのStarshipと二重初期化になります。
 
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/default.nix): enable、静的NixOS import、HM接続。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/nixos.nix): system側plugin・Starship。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/home.nix): HM側plugin・Starship。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/home.nix): HM側`programs.zsh`の有効化。
+- [settings.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/zsh/settings.nix): upstream presetと差分のStarship設定。

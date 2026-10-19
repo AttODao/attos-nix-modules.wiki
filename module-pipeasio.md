@@ -22,7 +22,7 @@ PipeASIOのplatformは`x86_64-linux`のみです。settings panelをbuildし、u
 
 - NixOS `environment.systemPackages`: PipeASIOを導入。
 - NixOS `programs.steam.enable`: **自動では有効化しません**。有効な場合だけ`programs.steam.package`をoverrideし、`extraEnv.WINEDLLPATH`へPipeASIOの`lib/wine`を設定。
-- HM `home.packages`: PipeASIOと`pipeasio-register-steam-prefixes`。
+- HM `home.packages`: `pipeasio-register-steam-prefixes`（PipeASIO本体はsystem packageのみ）。
 - HM `home.activation.registerPipeasioSteamPrefixes`: `writeBoundary`後に`--skip-registered --no-runtime-download`付きで実行。
 - NixOS `services.pipewire`・`security.rtkit`: 依存moduleで設定。GPU/音声機器・32-bit ALSA等の追加設定は利用側。
 

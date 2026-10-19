@@ -6,7 +6,7 @@
 
 | package / source | バージョン |
 | --- | --- |
-| gnome-themes-extra、papirus-icon-theme、qt6Packages.qt6ct、xrdb、xsetroot | ホストのnixpkgs依存 |
+| gnome-themes-extra、papirus-icon-theme、qt6Packages.qt6ct | ホストのnixpkgs依存 |
 | `attopkgs.custom-cursors { cursor = <archive>; }` | wrapper 1.0。consumerが固定したarchiveからXcursor/Hyprcursorを生成 |
 
 archiveは展開後のrootに `cursors/` が必要です。URL/hash・素材のlicenseはconsumerが管理し、共有repoは取得元を固定しません。
@@ -51,9 +51,8 @@ consumerで取得・hash固定したarchiveを `nixosSystem.specialArgs.cursorAr
 
 ## 設定の注意
 
-- cursor名/sizeはXresourcesにも、cursor環境はsystemd user sessionと `environment.d/10-cursor.conf`、X login用 `~/.xprofile` に反映します。X用にはxrdb mergeとxsetrootを実行し、別HM X sessionは有効化しません。
+- cursor名/sizeはXresourcesにも反映します。cursor環境変数（`XCURSOR_*`・`HYPRCURSOR_*`）は `systemd.user.sessionVariables` だけで設定し、Hyprland・user serviceはそのsession環境を継承します。`environment.d`・`~/.xprofile`は生成せず、別HM X sessionも有効化しません。
 - Fcitx用変数に加え、systemd user sessionへ `QT_QPA_PLATFORM=wayland;xcb` 等を設定します。
-- 既存.xprofile等の管理済みファイルと競合し得ます。
 
 ## 実装
 

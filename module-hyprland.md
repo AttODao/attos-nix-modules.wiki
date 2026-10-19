@@ -122,8 +122,8 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - 依存先へ通常代入で`false`を書くと競合します。機能選択はNixOS側に集約し、HMを別にimportしません。
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaのsystemd launcherは共有hookと排他的に動作します。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
-- `XCURSOR_*`・`HYPRCURSOR_*`のtheme/sizeは設定済みの標準HM `home.pointerCursor.name`・`size`に追従し、未設定なら`Custom-Cursors` / 48です。themeの導入はconsumerの責任で、greeter用packageはユーザーへ自動導入されません。
-- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。共有の標準HM `systemd.user.tmpfiles.rules` が、activationとログイン時に全HMユーザーの設定済みPictures配下のScreenshotsを0755で作成します。userDirsだけではこの子directoryは作られず、既存画像は上書き・削除しません。
+- Hyprland設定では`XCURSOR_*`・`HYPRCURSOR_*`を設定せず、systemd user sessionの環境を継承します。[desktop-theme](module-desktop-theme)を有効にすると、その`systemd.user.sessionVariables`からcursor theme/sizeが渡ります（desktop-themeは自動有効化しません）。greeter用packageはユーザーへ自動導入されません。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。Screenshots directoryは保存時にhyprshotが作成し、共有側では事前作成しません。
 - logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
 - 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。
 
