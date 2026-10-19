@@ -17,7 +17,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
 | `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
 
-Dockerサービス（Forgejo・Immich・AttOsHoYoDashboard・Karakeep・Vaultwarden・OpenCloud・Jellyfin・Open WebUI・SearXNG）は`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（Forgejo・Immich・AttOsHoYoDashboard・Karakeep・Vaultwarden・OpenCloud・Jellyfin・Open WebUI）とnative SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。SearXNGはこのaddress/portで直接listenし、`127.x`以外ならfirewallを宛先address・portだけ開けます。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ modules.vaultwarden = {
 | `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
 
 - 同種の単独有効化＋同じOSの公開local配置は拒否します。remote recordやdeploy=false登録は単独配置と併用できます。
-- OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
+- OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。native SearXNGは127.0.0.1へbindします。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
 - dataDir/environmentFile/UID/GID/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
 - WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
 - Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。

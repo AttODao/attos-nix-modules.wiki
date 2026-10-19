@@ -59,7 +59,7 @@ modules.public-services."llm.example.org".ollama = {
 };
 ```
 
-UIを使う場合は[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`と、同じhostに配備する[SearXNG](module-searxng)が必要です（assertion）。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先は`http://searxng:8080/search`です。WebUIはlocal Docker bridge `backend-ollama`・`backend-open-terminal`・`backend-searxng`（[Docker](module-docker)が自動作成）でTerminal/SearXNGへ接続します。`backend-ollama`のinterface名は`br-open-webui`固定で、hostのOllamaへの到達はconsumerのfirewallでこのinterfaceに許可します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
+UIを使う場合は[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`と、有効な[SearXNG](module-searxng) recordが必要です（配置hostは問わない）。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先はSearXNG recordの`<backendUrl>/search`なので、`backendUrl`はcontainerから届くaddress（`127.x`以外）にします。同じhostにSearXNGを配備する場合は`searx.service`の後に起動します。WebUIはlocal Docker bridge `backend-ollama`・`backend-open-terminal`（[Docker](module-docker)が自動作成）だけに接続し、Terminalへは後者で接続します。`backend-ollama`のinterface名は`br-open-webui`固定で、hostのOllamaへの到達はconsumerのfirewallでこのinterfaceに許可します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
 
 ## Packageとruntime既定
 

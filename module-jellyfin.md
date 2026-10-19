@@ -9,7 +9,7 @@ JellyfinメディアサーバーをDocker OCI containerで配置し、consumer�
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
 | Jellyfin OCI | `jellyfin/jellyfin:12.2@sha256:357724bf0ae27a672c7cbaa899db2d9abeb13dbd8657ccce750258a4c059d037` | tag・digest固定 |
-| 依存ytdl-sub OCI | `ghcr.io/jmbannon/ytdl-sub:2026.08.26.post1@sha256:f96bcf1d2896da0177f9c7964407c27830571d1eb96a5886abd605140c69e278` | tag・digest固定、`pull = "always"` |
+| 依存ytdl-sub | 利用ホストのnixpkgsの`ytdl-sub`（native service） | 利用側のlockに従う |
 
 image・container user・environmentの既定は`lib.mkDefault`です。nativeの`services.jellyfin` / `pkgs.jellyfin`は使いません。
 
@@ -31,7 +31,7 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
 
 指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。
 
-依存の`modules.ytdl-sub`ではlocal有効化時に`dataDir`・`cookieFile`・`subscriptionFiles.youtube`・`subscriptionFiles.twitch`・`uid`・`gid`も必須です。これらはJellyfinの`mediaDir`から自動導出されません。型・運用は[ytdl-sub](module-ytdl-sub)参照。
+依存の`modules.ytdl-sub`ではlocal有効化時に`dataDir`・`cookieFile`・`subscriptions`（1件以上）も必須です（`user`/`group`は既定`ytdl-sub`）。これらはJellyfinの`mediaDir`から自動導出されません。型・運用は[ytdl-sub](module-ytdl-sub)参照。
 
 関連する標準optionは`virtualisation.oci-containers.containers.jellyfin.{image,user,environment,volumes,networks,extraOptions,autoRemoveOnStop}`、`systemd.services.docker-jellyfin`、`virtualisation.docker`です。OCIの各既定値はフィールドごとの`mkDefault`で、通常代入でscalar/listを置換できます。必要な依存enable・unit順序/mount要件は保持します。container userは既定`"0:0"`、envは`TZ = "Asia/Tokyo"`と`JELLYFIN_PublishedServerUrl = "https://<FQDN>"`。GPUのdevice mapping・driver・unfree policyはconsumer側で指定します。
 
@@ -50,17 +50,15 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
   modules.ytdl-sub = {
     dataDir = "/srv/downloads";
     cookieFile = "/run/secrets/download-cookies.txt";
-    subscriptionFiles = {
-      youtube = ./subscriptions/youtube.yaml;
-      twitch = ./subscriptions/twitch.yaml;
+    subscriptions.youtube = {
+      __preset__.overrides.tv_show_directory = "/srv/downloads/YouTube";
+      "Jellyfin TV Show by Date"."Example" = "https://youtube.com/playlist?list=...";
     };
-    uid = 1100;
-    gid = 1101;
   };
 }
 ```
 
-subscription YAMLはconsumerが用意する有効な非秘密のNix path入力で、storeへ入ります。cookieは引用符付きruntime pathに配置します。上例は依存enableの重複指定をしません。外部HTTPS公開には別途[Traefik](module-traefik)・DNS/CNAME設定が必要です。
+subscriptionはconsumerが用意する非秘密のNix attrsで、storeへ入ります。pathはhostの実path（`mediaDir`配下）を使います。cookieは引用符付きruntime pathに配置します。上例は依存enableの重複指定をしません。外部HTTPS公開には別途[Traefik](module-traefik)・DNS/CNAME設定が必要です。
 
 別ホストの登録だけならytdl-subや保存先は要求されません:
 
@@ -78,12 +76,12 @@ modules.public-services."media.example.org".jellyfin = {
 - local配置は各所有hostで1件まで。小文字FQDN、visibility統一・HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
 - `dataDir`とその`cache/config/fonts/music/video`をroot所有0755で作成します。既存データを宣言的に置き換えません。
 - mountは`config → /config`、`cache → /cache`、`music → /music`（read-write）、`video → /video`（read-only）、`fonts → /usr/local/share/fonts/custom`（read-only）、`mediaDir → /ytdl-sub`（read-only）です。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
-- 公開local配置ではytdl-subを自動有効化します。ytdl-subは3時間ごとminute 15、run-on-startなしで、設定だけをstageしmedia・download履歴を削除しません。cookieのatomic交換後は旧bind mount inodeを避けるcontainer restartが必要です。
+- 公開local配置ではytdl-subを自動有効化します。ytdl-subはnative timerでinstanceごとに3時間ごとminute 15に実行し、media・download履歴を削除しません。
 - Jellyfinは専用networkを持たず、Docker既定bridgeで動作します。`--restart=unless-stopped`・`autoRemoveOnStop = false`・`host.docker.internal:host-gateway`を使用します。host portは公開時`backendUrl`のaddress:port、単独時`127.0.0.1:8096`だけで、DLNA専用の公開設定、GPU passthroughはこのmoduleからは追加しません。
 - root実行を変える場合は標準`user`と保存先のアクセス権を整合させます。`private`はproxy側の制限で、直接backendへの経路は別途閉じます。
-- ytdl-subは`pull = "always"`です。依存enableを通常優先度`false`にすると競合します。
+- ytdl-subの依存enableを通常優先度`false`にすると競合します。
 
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/jellyfin/default.nix): 公開option、依存、mount・OCI・unit設定。
-- [ytdl-sub/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix): 取得サービス・runtime設定stage。
+- [ytdl-sub/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ytdl-sub/nixos.nix): 取得instance・timer設定。
