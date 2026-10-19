@@ -17,7 +17,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
 | `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
 
-DockerサービスのHTTP upstreamは既定でcontainer名・portから導出し、各Dockerサービスにも`backendUrl`（null既定、`deploy = false`では必須）を追加します。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（Forgejo・Immich・AttOsHoYoDashboard・Karakeep・Vaultwarden・OpenCloud・Jellyfin・Open WebUI・SearXNG）は`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ DockerサービスのHTTP upstreamは既定でcontainer名・portから導出し
 
 ## localhost単独利用
 
-`modules.<service>.enable = true`で同じ実装を起動します。公開recordは作らず、DNS・CNAME・Traefik・Swarmも有効にしません。service固有の既存typed optionを共用し、`hostname`は既定`localhost`です。endpoint専用の`host/deploy/private/backendUrl/backendAddress`はありません。
+`modules.<service>.enable = true`で同じ実装を起動します。公開recordは作らず、DNS・CNAME・Traefikも有効にしません。service固有の既存typed optionを共用し、`hostname`は既定`localhost`です。endpoint専用の`host/deploy/private/backendUrl/backendAddress`はありません。
 
 ```nix
 modules.ollama.enable = true;
@@ -119,25 +119,22 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
 
 ### Dockerサービスをlocal配置する例
 
-共有moduleをimport済みのNixOS設定です。VaultwardenがDockerとSwarmを依存として有効化するため、個別の`docker.enable`は不要です。例は単一Swarm managerの構成です。
+共有moduleをimport済みのNixOS設定です。VaultwardenがDockerを依存として有効化するため、個別の`docker.enable`は不要です。
 
 ```nix
 {
   networking.hostName = "app-host";
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.2";
-  };
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;
     host = "app-host";
+    backendUrl = "http://10.250.0.2:8000"; # gatewayのupstream、app-hostのpublish先
     dataDir = "/srv/vaultwarden";
     environmentFile = "/run/secrets/vaultwarden.env";
   };
 }
 ```
 
-このregistryをgatewayにも読み込めます。`host`が異なるgatewayではVaultwarden container・保存先・秘密を要求せず、`http://vaultwarden:80`をHTTP upstreamとして使用します。gatewayは同じSwarm overlayへ参加させ、[Traefik](module-traefik)・[DNS](module-dns)・[Cloudflare public CNAMEs](module-cloudflare-public-cnames)を別途有効化します。既存clusterのworkerへ配置する場合は[Swarm](module-swarm)のruntime join token設定を使い、managerを新設しないでください。別workerからreadinessを確認する構成ではmanagerの`readinessAddress`とport 2378の到達許可もconsumerで用意します。
+このregistryをgatewayにも読み込めます。`host`が異なるgatewayではVaultwarden container・保存先・秘密を要求せず、`backendUrl`をHTTP upstreamとして使用します。gatewayから`backendUrl`への到達（app-hostのfirewall等）はconsumerで許可し、[Traefik](module-traefik)・[DNS](module-dns)・[Cloudflare public CNAMEs](module-cloudflare-public-cnames)を別途有効化します。
 
 image・volume layout等は[Vaultwarden](module-vaultwarden)および各Dockerサービスのページを参照してください。
 
@@ -145,7 +142,7 @@ image・volume layout等は[Vaultwarden](module-vaultwarden)および各Docker�
 
 - FQDNは小文字の有効なDNS label、各label最大63文字・全体最大253文字です。同じhostnameの有効なサービスは同じvisibilityである必要があります。
 - 1 hostnameにつきHTTP backendは1つ。同じbackendUrlのpublic/private alias混在も拒否します。
-- 既存unit/container名を保持するため、同じownerの同種localサービスは1件まで。remote登録は複数可です。OCIの固定DNS upstreamはhostごとには分かれず、同種を複数ownerへ置いてもFQDN別の接続先分離にはなりません。
+- 既存unit/container名を保持するため、同じownerの同種localサービスは1件まで。remote登録は複数可です。
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
 - privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。

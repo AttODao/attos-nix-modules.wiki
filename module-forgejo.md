@@ -1,8 +1,8 @@
 # forgejo
 
-単独利用は `modules.forgejo.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 3000（SSH2222））。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.forgejo.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 3000（SSH2222））。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
+ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用moduleです。Webの公開名・SMTP設定と既存データの保存先を利用側から受け取り、Home Managerの設定やログインユーザーの作成は行いません。ローカル配備時は[Docker](module-docker)を自動有効化します。
 
 公開名・DNS・gatewayの仕組みは[公開サービス](module-public-services)を参照してください。
 
@@ -17,8 +17,7 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は既定で内部の`http://forgejo:3000`です。gatewayからSwarm overlay `backend-forgejo`上のbackendに到達できる構成が前提です。`backendUrl`を指定するとそのupstreamを使います（`deploy = false`では必須）。
-同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはWeb（container 3000）をこの`<address>:<port>`へpublishします。
 
 公開登録は`modules.public-services."<FQDN>".forgejo`以下に指定します。単独入口`modules.forgejo`は`host`/`deploy`/`private`/`backendUrl`を持たず、代わりに`hostname`（既定`"localhost"`）を持ちます。同じOSで単独入口と公開local配備は併用できません。
 
@@ -30,14 +29,14 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 | `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
 | `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | null またはnonEmptyStr | `null` | gatewayのHTTP(S) upstream。nullは内部`http://forgejo:3000`。`deploy = false`では必須 |
+| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先。SSHは同じaddressの2222へpublish |
 | `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/`・`postgres/`を含むroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | ローカル必須。ForgejoとPostgreSQL共用のruntime env |
 | `userUid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_UID`。アカウントは作成しない |
 | `userGid` | null またはunsigned int（0以上） | `null` | ローカル必須。imageへ渡す`USER_GID`。グループは作成しない |
 | `mailAddress` | null またはnonEmptyStr | `null` | ローカル必須。送信者・envelope-from |
 | `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname |
-| `sshAddresses` | nonEmptyStrのlist | `[]` | 公開登録専用。TraefikがSSH 22をpublishするgateway address。`[]`は全address。指定時はlocal DNSもこのhostnameへ一致する`ingressAddresses`だけを返す |
+| `sshAddresses` | nonEmptyStrのlist | `[]` | 公開登録専用。TraefikがSSH 22で待ち受けるgateway address（addressごとにentrypoint）。`[]`は全address。指定時はlocal DNSもこのhostnameへ一致する`ingressAddresses`だけを返す |
 
 単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、SSHは`127.0.0.1:2222`、Webは`127.0.0.1:3000`です。
 
@@ -51,20 +50,17 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 
 ## 設定例
 
-[Swarm](module-swarm)のroleと役割別入力が前提で、下例はmanagerの必須入力をすべて含みます。Docker/Swarmのenableを重ねて指定する必要はありません。
+Dockerのenableを重ねて指定する必要はありません。
 
 ```nix
 { ... }:
 {
   networking.hostName = "server"; # hostと一致させる
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.1";
-  };
 
   modules.public-services."forge.example.org".forgejo = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.250.0.2:3000"; # SSHは10.250.0.2:2222
     dataDir = "/srv/forgejo";
     environmentFile = "/run/secrets/forgejo.env";
     userUid = 1200;
@@ -93,12 +89,12 @@ modules.public-services."forge.example.org".forgejo = {
 
 - `dataDir`と`environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
 - FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
-- Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker/Swarm依存を作りません。
-- WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時のSSHは[Traefik](module-traefik)がTCP 22で`backend-forgejo`上の`forgejo:22`へ中継し、Forgejo containerはhostへSSHをpublishしません。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけpublishし、firewallの全体許可は追加しません）。`deploy = false`の登録ではSSHを中継しません。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
+- Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Docker依存を作りません。
+- WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時、所有hostはcontainerのSSH 22を`<backendUrl address>:2222`へpublishし、[Traefik](module-traefik)がTCP 22で受けてそこへ中継します。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけで待ち受け、firewallはそのdestination addressだけ許可します）。`deploy = false`の登録も`backendUrl`のaddressの2222へ中継します。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
 - 保存レイアウトは`${dataDir}/forgejo:/data`と`${dataDir}/postgres:/var/lib/postgresql/data`。rootとForgejo directoryは既定0755/root:root、DBは0700/999:999です。データの削除や移行は行いません。
 - SMTPは既定`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`です。標準OCI environmentで変更可能です。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
 - 私設bridge `forgejo`は存在しないときだけ作成します。既存networkは再構成しません。oneshotがactiveでも各コンテナー起動前に実状態を再検査し、pruneで消えたbridgeを再作成します。DockerのautoPruneは共有既定でweeklyです。
-- Docker/Swarm依存は通常優先度の`true`代入です。利用側の通常優先度`false`とは競合します。HMユーザーなしでも利用できます。
+- Docker依存は通常優先度の`true`代入です。利用側の通常優先度`false`とは競合します。HMユーザーなしでも利用できます。
 
 ## 実装
 

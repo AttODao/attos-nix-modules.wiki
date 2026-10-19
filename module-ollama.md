@@ -12,7 +12,7 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 | `host` | null / 非空文字列、null | 有効時必須。所有OSの`networking.hostName` |
 | `deploy` | bool、true | falseは管理外登録だけ。local serviceを作らない |
 | `private` | bool、false | CNAME除外・WebUI gateway allowlist |
-| `webui` | bool、false | local Open WebUI・Docker/Swarm/Open Terminal依存とHTTP routeを有効化 |
+| `webui` | bool、false | local Open WebUI・Docker/Open Terminal依存とHTTP routeを有効化 |
 | `package` | native package型・既定 | CPU/Vulkan等のbackend package |
 | `home` | native string型、`/var/lib/ollama` | 既存service home |
 | `modelsDir` | native string型、実効home配下`models` | 既存model保存先 |
@@ -22,9 +22,9 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 | `environmentVariables` | native string attrs型、`{}` | 共有既定へkeyごとにmerge。非秘密のみ |
 | `dataDir` | null / runtime絶対path文字列、null | WebUI local有効時だけ必須。既存UI data/auth root |
 | `ollamaUrl` | null / 非空文字列、null | 公開WebUI local有効時だけ必須。containerから到達するOllama URL |
-| `backendUrl` | null / 非空文字列、null | WebUIの明示HTTP(S) upstream。`webui=true`の`deploy=false`登録で必須、nullは内部`http://open-webui:8080` |
+| `backendUrl` | null / 非空文字列、null | `webui=true`の有効時必須。`http://<address>:<port>`形式のWebUI gateway upstreamかつ所有hostのpublish先（container 8080） |
 
-backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Swarm/Terminal・UI secret・検索登録は不要です。
+backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Terminal・UI secret・検索登録・`backendUrl`は不要です。
 
 `webui=false`ではHTTP proxy routeを作らず、Ollama APIを自動的にHTTP proxyへ公開しません。enabled backendのDNS/CNAME登録とprivate制約は通常の公開サービス契約に従います。native listenerのfirewallとアクセス制限はconsumerの責務です。
 
@@ -38,7 +38,7 @@ modules.ollama = {
 };
 ```
 
-APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。Swarm・公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。
+APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。
 
 ## 設定例
 
@@ -51,6 +51,7 @@ modules.public-services."llm.example.org".ollama = {
   home = "/srv/ollama";
   modelsDir = "/srv/ollama/models";
   listenAddress = "10.250.0.1";
+  backendUrl = "http://127.0.0.1:8080"; # gatewayと同じhostの場合
   port = 11434;
   loadModels = [ "embeddinggemma" "lfm2.5:8b-a1b-q4_K_M" ];
   dataDir = "/srv/open-webui";
@@ -58,7 +59,7 @@ modules.public-services."llm.example.org".ollama = {
 };
 ```
 
-UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`、有効な[SearXNG](module-searxng)登録が必要です。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先は有効なSearXNG登録のHTTP upstream（既定の内部`http://searxng:8080`、または`backendUrl`）に`/search`を付けたURLで、別hostの検索登録でも到達性はconsumerが用意します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
+UIを使う場合は[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`と、同じhostに配備する[SearXNG](module-searxng)が必要です（assertion）。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先は`http://searxng:8080/search`です。WebUIはlocal Docker bridge `backend-ollama`・`backend-open-terminal`・`backend-searxng`（[Docker](module-docker)が自動作成）でTerminal/SearXNGへ接続します。`backend-ollama`のinterface名は`br-open-webui`固定で、hostのOllamaへの到達はconsumerのfirewallでこのinterfaceに許可します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
 
 ## Packageとruntime既定
 
@@ -69,7 +70,7 @@ UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal]
 
 Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=false`を共有既定とします（公開record・単独利用共通）。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
 
-home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはoverlay・Ollama・model-loaderの後に起動します。
+home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはbridge・Ollama・model-loaderの後に起動します。
 
 UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.5のcontext compactionを維持します。認証keyは`/app/backend/data/.webui_secret_key`、既存`dataDir/data`を同じcontainer pathへmountします。DBのConfigVarはenvironmentより優先するため、変更時はUIのAdmin Settingsを確認してください。
 

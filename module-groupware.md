@@ -1,6 +1,6 @@
 # groupware
 
-単独利用は `modules.groupware.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 80）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.groupware.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 80）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
 Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで構成する。RoundcubeにCardDAV pluginと接続設定を組み込み、Radicaleは同じMailserverのIMAPログインで認証する。Home Manager設定・Docker依存はなく、HMユーザーなしで使える。有効なlocal [Mailserver](module-mailserver)が必要。Roundcubeの標準module経由でnginx・PHP-FPM、既定ではlocal PostgreSQLも有効になる。hostnameの規則は[公開サービス](module-public-services)を参照。
 
@@ -80,7 +80,7 @@ native HTTPS構成例。Groupwareが同じnamespaceのmailserverを有効化し�
 
 local Groupwareの依存先は同じFQDN・同じ所有OSのmailserverに限る。別namespaceや別ホストを選択する独自optionはない。メール証明書は標準`mailserver.x509.useACMEHost`で選び、既定はこのFQDN（[Mailserver](module-mailserver)参照）。
 
-共有moduleで管理しないHTTP endpointをTraefik gatewayに登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)設定は別途必要）。共有管理するGroupware OSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。非所有OSではhost不一致で実体が作られない:
+共有moduleで管理しないHTTP endpointをTraefik gatewayに登録する例（gatewayの[Traefik](module-traefik)設定は別途必要）。共有管理するGroupware OSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。非所有OSではhost不一致で実体が作られない:
 
 ```nix
 modules.public-services."webmail.example.org".groupware = {

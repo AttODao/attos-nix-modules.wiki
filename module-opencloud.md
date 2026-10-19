@@ -1,8 +1,8 @@
 # opencloud
 
-単独利用は `modules.opencloud.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 9200）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.opencloud.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 9200）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登録したFQDNから導出し、利用側が指定する保存root内の既存`config/`・`data/`を維持します。ローカル配備では[Docker](module-docker)（公開record経由では[Swarm](module-swarm)も）を自動有効化します。Home Manager設定やログインユーザー作成はなく、デスクトップ用の[OpenCloud client](module-opencloud-client)とは別機能です。
+OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登録したFQDNから導出し、利用側が指定する保存root内の既存`config/`・`data/`を維持します。ローカル配備では[Docker](module-docker)を自動有効化します。Home Manager設定やログインユーザー作成はなく、デスクトップ用の[OpenCloud client](module-opencloud-client)とは別機能です。
 
 ## Packageとバージョン
 
@@ -14,8 +14,7 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP upstreamは`backendUrl = null`なら内部の`http://opencloud:9200`で、gatewayが同じ`backend-opencloud` overlayへ参加する構成が前提です。`deploy = false`の登録では`backendUrl`が必須です。
-同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはcontainerの9200をこの`<address>:<port>`へpublishします。
 
 すべて`modules.public-services."<FQDN>".opencloud`以下に指定します。
 
@@ -29,7 +28,7 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 | `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。credential等のruntime env |
 | `uid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory ownerとコンテナー実行UID |
 | `gid` | null またはunsigned int（0以上） | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。directory groupとコンテナー実行GID |
-| `backendUrl` | null またはnonEmptyStr | `null` | 明示HTTP(S) upstream。`deploy = false`時必須、nullは内部OCI DNS |
+| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先 |
 
 指定した値の型・path検査は無効時も適用されます。
 
@@ -40,20 +39,15 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 
 ## 設定例
 
-[Swarm](module-swarm)のrole・役割別入力が前提で、下例にはmanagerの必須入力も含みます。
-
 ```nix
 { ... }:
 {
   networking.hostName = "server"; # hostと一致させる
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.1";
-  };
 
   modules.public-services."cloud.example.org".opencloud = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.250.0.2:9200";
     dataDir = "/srv/opencloud";
     environmentFile = "/run/secrets/opencloud.env";
     uid = 1400;
@@ -66,7 +60,7 @@ OpenCloud serverをDockerで動かすNixOS専用moduleです。公開URLは登�
 }
 ```
 
-Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定してください。このmoduleだけではgatewayを有効化せず、公開時は9200をホストに直接publishしません（単独時のみ`127.0.0.1:9200`）。
+Web公開には別途[Traefik](module-traefik)・DNS・証明書を[公開サービス](module-public-services)に従って設定してください。このmoduleだけではgatewayを有効化しません。公開時は`backendUrl`のaddress:port、単独時は`127.0.0.1:9200`へpublishします。
 
 remote登録だけの場合:
 
@@ -83,13 +77,13 @@ modules.public-services."cloud.example.org".opencloud = {
 
 - `dataDir/environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、store内、colon・改行入りのpathは拒否されます。
 - FQDNは小文字の有効なDNS labelで指定し、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同一backendのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
-- OpenCloudのローカル配備は各所有hostで1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・UID/GID・local unit・Docker/Swarm依存を要求しません。
+- OpenCloudのローカル配備は各所有hostで1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・UID/GID・local unit・Docker依存を要求しません。
 - rootは0700/root:root、`config/`と`data/`は0700/指定uid:gidです。tmpfiles rules（boot時と、mount後の`opencloud-prepare`による再適用）がdirectoryを準備します。既存データ内部の再帰的ownership修正やmigrationは行いません。
 - mountは`${dataDir}/config:/etc/opencloud`、`${dataDir}/data:/var/lib/opencloud`、localtimeのread-only mount。コンテナーは`/bin/sh -c`で`printf 'no\n' | opencloud init || true; exec opencloud server`を実行します。非対話初期化で既存設定の上書きを断りますが、initの失敗も無視するためserver起動成功を保証しません。
 - 既定`OC_URL`は登録FQDNのHTTPS URL、`PROXY_HTTP_ADDR = "0.0.0.0:9200"`、`PROXY_TLS = "false"`でgateway側のTLS終端を想定します。`OC_CONFIG_DIR = "/etc/opencloud"`、`OC_DATA_DIR = "/var/lib/opencloud"`、timezoneは`Asia/Tokyo`。
 - 既定`OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "false"`です。`PROXY_TLS = false`は内部HTTPの設定であり、証明書検証を無効化するoptionはこのmoduleにありません。
-- コンテナーは`backend-opencloud` overlay（単独時`local-services` bridge）へ接続し、networkとprepare unitを`wants/after`で待ちます（`requires`による成功保証ではありません）。`RequiresMountsFor`は保存rootとenv pathを含みますが、secret生成の完了は別途管理します。restart policyは`always`、`autoRemoveOnStop = false`。
-- Docker autoPruneは共有既定weeklyです。Docker/Swarm依存の通常優先度`true`は通常優先度`false`と競合します。
+- コンテナーは専用networkを持たずDocker既定bridgeで動き、prepare unitを`wants/after`で待ちます（`requires`による成功保証ではありません）。`RequiresMountsFor`は保存rootとenv pathを含みますが、secret生成の完了は別途管理します。restart policyは`always`、`autoRemoveOnStop = false`。
+- Docker autoPruneは共有既定weeklyです。Docker依存の通常優先度`true`は通常優先度`false`と競合します。
 
 ## 実装
 

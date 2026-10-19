@@ -1,8 +1,8 @@
 # immich
 
-単独利用は `modules.immich.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 2283）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.immich.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 2283）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-写真・動画管理のImmichを、server・machine-learning・PostgreSQL・Valkeyの4つのDockerコンテナーで動かすNixOS専用moduleです。既存の保存レイアウトを維持し、利用側から公開名・保存先・runtime envを受け取ります。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
+写真・動画管理のImmichを、server・machine-learning・PostgreSQL・Valkeyの4つのDockerコンテナーで動かすNixOS専用moduleです。既存の保存レイアウトを維持し、利用側から公開名・保存先・runtime envを受け取ります。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)を自動有効化します。
 
 公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
 
@@ -19,8 +19,7 @@
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は既定で内部の`http://immich-server:2283`です。gatewayからSwarm overlay `backend-immich`上のbackendに到達できる構成が前提です。`backendUrl`を指定するとそのupstreamを使います（`deploy = false`では必須）。
-同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはserver（container 2283）をこの`<address>:<port>`へpublishします。
 
 公開登録は`modules.public-services."<FQDN>".immich`以下です。単独入口`modules.immich`は`host`/`deploy`/`private`/`backendUrl`を持たず`hostname`（既定`"localhost"`）を持ちます。同じOSで単独入口と公開local配備は併用できません。
 
@@ -30,7 +29,7 @@
 | `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
 | `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
 | `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | null またはnonEmptyStr | `null` | gatewayのHTTP(S) upstream。nullは内部`http://immich-server:2283`。`deploy = false`では必須 |
+| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先 |
 | `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。`library/postgres/redis/model-cache`のroot |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。DB credential等のruntime env |
 
@@ -44,20 +43,15 @@
 
 ## 設定例
 
-[Swarm](module-swarm)のrole・役割別入力が前提で、managerの必須入力を含めた例です。
-
 ```nix
 { ... }:
 {
   networking.hostName = "server"; # hostと一致させる
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.1";
-  };
 
   modules.public-services."photos.example.org".immich = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.250.0.2:2283";
     dataDir = "/srv/immich";
     environmentFile = "/run/secrets/immich.env";
   };
@@ -66,7 +60,7 @@
 
 runtime envは利用側で配置し、使用imageが要求するDB名・ユーザー・password・接続先等を整合させます。moduleはenvの内容を生成・検査しません。DBのnetwork aliasは`database`、Valkeyのaliasは`redis`です。
 
-Web公開には別途[Traefik](module-traefik)・DNS・証明書が必要です。[公開サービス](module-public-services)の設定を併用します。このmoduleだけではgatewayを有効化せず、公開配備ではホストへ2283を直接publishしません（単独入口では`127.0.0.1:2283`をpublish）。
+Web公開には別途[Traefik](module-traefik)・DNS・証明書が必要です。[公開サービス](module-public-services)の設定を併用します。このmoduleだけではgatewayを有効化しません。公開配備では`backendUrl`のaddress:portへ、単独入口では`127.0.0.1:2283`へpublishします。
 
 配備なしの登録例（gatewayから到達可能な`backendUrl`が必須）:
 
@@ -83,15 +77,15 @@ modules.public-services."photos.example.org".immich = {
 
 - pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。
 - FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
-- Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker/Swarm依存、必須secretは発生しません。
+- Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocalコンテナー、network unit、tmpfiles、Docker依存、必須secretは発生しません。
 - mountは`library:/data`、`postgres:/var/lib/postgresql/data`、`redis:/data`、`model-cache:/cache`です（各pathの先頭は`dataDir`）。postgres・redisはcontainer内で動くUID/GID 999の0700、その他はroot:rootの0755。tmpfilesは既存directoryのowner/modeも戻すため、rootにするとswitch後にValkeyがRDBを保存できず書き込みを拒否します。
 - server・DB・machine-learningは同じ`environmentFile`を参照します。Valkeyは参照しません。DBには`--shm-size=128mb`を設定します。serverの`dependsOn`はDBとValkeyであり、machine-learningへの依存やアプリケーションのhealth/readiness保証ではありません。
-- 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。serverのみ公開配備ではoverlay `backend-immich`、単独入口ではbridge `local-services`にも接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。
+- 私設bridge `immich`はcreate-onlyです。既存networkを再構成せず、各コンテナー起動前にもinspectしてprune後の欠落を補います。全コンテナーがこのbridgeだけに接続します。restart policyは全4コンテナーで`unless-stopped`、`autoRemoveOnStop = false`です。
 - `RequiresMountsFor`は保存rootを含みますが、Immich unitではenvファイルのsecret生成完了を保証しません。
-- GPU・hardware acceleration・unfree許可・追加library mountは利用側で管理します。Docker/Swarm依存の通常優先度`true`と通常優先度`false`は競合します。HMユーザーは不要です。
+- GPU・hardware acceleration・unfree許可・追加library mountは利用側で管理します。Docker依存の通常優先度`true`と通常優先度`false`は競合します。HMユーザーは不要です。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/default.nix): 公開option・singleton検査・Docker/Swarm依存。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/default.nix): 公開option・singleton検査・Docker依存。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/immich/nixos.nix): tmpfiles・network unit・4つのOCI定義。
 - bridge `immich` は共有[Docker](module-docker)の`modules.docker.networks`で作成・prune後の再検査を行います。

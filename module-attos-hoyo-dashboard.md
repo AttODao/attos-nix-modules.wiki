@@ -1,8 +1,8 @@
 # attos-hoyo-dashboard
 
-単独利用は `modules.attos-hoyo-dashboard.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8082、`PUBLIC_ORIGIN = http://localhost:8082`）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。
+単独利用は `modules.attos-hoyo-dashboard.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 8082、`PUBLIC_ORIGIN = http://localhost:8082`）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。
 
-原神・崩壊：スターレイルのHoYoLAB連携ダッシュボード[AttOsHoYoDashboard](https://git.attodao.cc/AttODao/AttOsHoYoDashboard)を、appとPostgreSQLの2つのDockerコンテナーで動かすNixOS専用moduleです。構成はupstream READMEのCompose例に従います。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。
+原神・崩壊：スターレイルのHoYoLAB連携ダッシュボード[AttOsHoYoDashboard](https://git.attodao.cc/AttODao/AttOsHoYoDashboard)を、appとPostgreSQLの2つのDockerコンテナーで動かすNixOS専用moduleです。構成はupstream READMEのCompose例に従います。Home Manager設定はなく、ローカル配備時は[Docker](module-docker)を自動有効化します。
 
 公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。
 
@@ -17,7 +17,7 @@ DBはpostgres imageの`POSTGRES_USER`/`POSTGRES_DB`で空のvolumeの初回起�
 
 ## 設定項目
 
-公開登録は`modules.public-services."<FQDN>".attos-hoyo-dashboard`以下です。HTTP経路は既定で内部の`http://attos-hoyo-dashboard:8080`（overlay `backend-attos-hoyo-dashboard`）です。
+公開登録は`modules.public-services."<FQDN>".attos-hoyo-dashboard`以下です。有効時は`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはappのcontainer 8080をこの`<address>:<port>`へpublishします。
 
 | option | 型 | 既定値 | 用途・必須条件 |
 | --- | --- | --- | --- |
@@ -34,6 +34,7 @@ moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=543
 modules.public-services."hoyo.example.org".attos-hoyo-dashboard = {
   enable = true;
   host = "server";
+  backendUrl = "http://10.250.0.2:8082";
   dataDir = "/srv/attos-hoyo-dashboard";
   environmentFile = "/run/secrets/attos-hoyo-dashboard/app.env";
 };
@@ -48,10 +49,10 @@ modules.public-services."hoyo.example.org".attos-hoyo-dashboard = {
 - 同じenvファイルをDBコンテナーにも渡すため、DBコンテナーからも`HOYOLAB_COOKIE_KEY`が見えます。
 - `dependsOn`は起動順序だけです。PostgreSQLの受付開始前にappが終了した場合は`--restart=unless-stopped`で再試行します。
 - mountは`postgres:/var/lib/postgresql`（PostgreSQL 18のPGDATAはその下の`18/docker`）。directoryはroot:root 0755で、PGDATAはentrypointが作成・所有します。
-- 私設bridge `attos-hoyo-dashboard`（DB alias `db`）はcreate-only。appだけが公開時はoverlay `backend-attos-hoyo-dashboard`、単独時は`local-services`にも接続します。
+- 私設bridge `attos-hoyo-dashboard`（DB alias `db`）はcreate-only。両コンテナーともこのbridgeだけに接続します。
 - image更新はversionとindex digestを同時に変更します。起動時のDB更新を伴うため、ロールバックにDB復元が必要な場合があります。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attos-hoyo-dashboard/default.nix): 公開option・singleton検査・Docker/Swarm依存。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attos-hoyo-dashboard/default.nix): 公開option・singleton検査・Docker依存。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attos-hoyo-dashboard/nixos.nix): tmpfiles・network・2つのOCI定義。

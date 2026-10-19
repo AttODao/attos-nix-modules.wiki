@@ -1,8 +1,8 @@
 # mailserver
 
-単独利用は `modules.mailserver.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 既存mail port）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.mailserver.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 既存mail port）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要（[Traefik](module-traefik)をgatewayに使う場合はgateway側のDocker・Swarmが必要）。
+simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのNixOS設定。Home Manager設定はなく、HMユーザーなしでも利用できる。Dockerは不要。
 
 ## Packageとバージョン
 
@@ -77,7 +77,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 
 利用側のsecret管理で、起動前にaccount hash・DKIM private key・Cloudflare認証envを上記runtime pathへ供給し、読取権限とunit順序を設定する。MX/SPF/DKIM/DMARC・逆引き、送信portの制限、証明書の発行は別途必要。
 
-共有moduleで管理しないメールendpointをgatewayへ登録する例（gatewayの[Traefik](module-traefik)・[Swarm](module-swarm)は別途設定）。共有管理するメールOSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。別hostであることだけを理由にfalseにしない:
+共有moduleで管理しないメールendpointをgatewayへ登録する例（gatewayの[Traefik](module-traefik)は別途設定）。共有管理するメールOSなら`deploy`を既定trueにし、local入力を含む同じregistryを全OSへ読み込む。別hostであることだけを理由にfalseにしない:
 
 ```nix
 modules.public-services."mail.example.org".mailserver = {

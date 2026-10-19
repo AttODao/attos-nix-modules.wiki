@@ -1,6 +1,6 @@
 # sunshine
 
-単独利用は `modules.sunshine.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: HTTPS47990）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.sunshine.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: HTTPS47990）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
 Sunshine game streaming hostを標準NixOS serviceで配備し、Web UIを公開registryへ登録します。**Scope:** NixOS（native user service）。local時は[Hyprland](module-hyprland)・[Steam](module-steam)とその依存も有効化します。導入は[Home](Home)、registryは[公開サービスAPI](module-public-services)。
 

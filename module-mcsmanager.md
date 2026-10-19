@@ -2,7 +2,7 @@
 
 単独利用は `modules.mcsmanager.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: web 23333、daemon 24444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Traefik連携説明は公開record経由の場合です。
 
-ゲームサーバー管理パネルMCSManagerのwebとdaemonを、別々の非root accountのnative systemd serviceとして実行するNixOS専用moduleです。Home Manager設定はありません。Docker・Swarmは有効化せず、daemonにもDocker socketを渡しません。ゲームはdaemonと同じUIDのnative processとして動きます。管理web/daemonのHTTP経路とゲームportの転送は[Traefik](module-traefik)側が公開recordから生成します。
+ゲームサーバー管理パネルMCSManagerのwebとdaemonを、別々の非root accountのnative systemd serviceとして実行するNixOS専用moduleです。Home Manager設定はありません。Dockerは有効化せず、daemonにもDocker socketを渡しません。ゲームはdaemonと同じUIDのnative processとして動きます。管理web/daemonのHTTP経路とゲームportの転送は[Traefik](module-traefik)側が公開recordから生成します。
 
 ## Packageとバージョン
 
@@ -87,7 +87,7 @@ gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpP
 - 続く`ExecStartPre`のGo program `mcsmanager-init`は毎起動時、既存JSONへmergeする形でdaemonの`data/Config/global.json`（`ip`・`port`・`prefix = "/daemon/"`・`key`・`ssl = false`・`updateSourceUrl = ""`）、webの`data/SystemConfig/config.json`（`httpIp`・`httpPort`・`reverseProxyMode`（公開時true）・`reverseProxyHeader = "X-Real-IP"`等）、ローカルdaemon node `data/RemoteServiceConfig/00000000000000000000000000000001.json`を書き換えます。公開時のnodeには`https://<FQDN>:443/daemon/`へのremote mappingを入れます。
 - daemon keyは`LoadCredential`で両serviceへ渡し、`[A-Za-z0-9_-]{32,256}`以外なら起動失敗します。`generateDaemonKey = true`では`mcsmanager-key.service`がkey不在時のみ`openssl rand -hex 32`で一時fileから原子的に作成し、既存keyを置換しません。`mcsmanager-init`は失敗時に例外内容を出さず固定messageだけを出力します。
 - `initialAdminFile`は`data/User`に`.json`が1つも無い場合だけ使います。`passWord`は`$2a$`/`$2b$`/`$2y$`形式のbcrypt hashに限ります。nullなら公式の初期化UIを使います。
-- moduleはfirewallを開けません。`listenAddress`をgateway専用interfaceにする場合、gateway以外からの直接接続は利用側firewallで拒否します。native backendへの経路は[Traefik](module-traefik)の`nativeBackendNetwork`で用意できます。
+- moduleはfirewallを開けません。`listenAddress`をgateway専用interfaceにする場合、gateway以外からの直接接続は利用側firewallで拒否します。[Traefik](module-traefik)はhost上で動き、`backendUrl`・`daemonBackendUrl`へ直接接続するため、gatewayからの接続をこのaddressで許可します。
 - Traefikは管理routerとHost+`PathPrefix(/daemon/)`のdaemon routerを常に`private` middleware付きで生成し、daemon側のprefixを除去しません。ゲームportは`minecraft-<port>`（TCP）/`minecraft-bedrock-<port>`（UDP）entryPointとして`backendAddress`へ転送し、private制限をかけません。複数のmcsmanager recordでport・`backendAddress`が異なる構成は拒否されます。
 - daemonのpathには`jre_headless`を含みます（`mkDefault`）。ゲームはdaemonと同じUIDで動くため、ゲームの侵害はdaemon state/keyに及び得ます。
 - unitは`Restart = "on-failure"`、`UMask = "0077"`、`ProtectSystem = "strict"`、`ProtectHome = true`、`CapabilityBoundingSet = []`等。webはdaemonの後に起動し`wants`します。

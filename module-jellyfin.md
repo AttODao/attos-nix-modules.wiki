@@ -1,8 +1,8 @@
 # jellyfin
 
-単独利用は `modules.jellyfin.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8096）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.jellyfin.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 8096）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-JellyfinメディアサーバーをDocker OCI containerで配置し、consumer所有の音楽・動画とytdl-subの取得済みmediaをmountします。NixOS scopeのみ、HMユーザー不要です。[Docker](module-docker)を自動有効化し、公開record経由のlocal配置では[Swarm](module-swarm)・[ytdl-sub](module-ytdl-sub)も自動有効化します。
+JellyfinメディアサーバーをDocker OCI containerで配置し、consumer所有の音楽・動画とytdl-subの取得済みmediaをmountします。NixOS scopeのみ、HMユーザー不要です。[Docker](module-docker)を自動有効化し、公開record経由のlocal配置では[ytdl-sub](module-ytdl-sub)も自動有効化します。
 
 ## Packageとバージョン
 
@@ -15,8 +15,7 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP upstreamは`backendUrl = null`なら内部の`http://jellyfin:8096`で、gatewayが同じ`backend-jellyfin` overlayへ参加する構成が前提です。`deploy = false`の登録では`backendUrl`が必須です。
-同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはcontainerの8096をこの`<address>:<port>`へpublishします。
 
 すべて`modules.public-services."<FQDN>".jellyfin`に指定します。
 
@@ -28,7 +27,7 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`cache/config/fonts/music/video`を含むroot |
 | `mediaDir` | `nullOr absolutePath文字列` | `null` | 公開local配置時必須（単独時は任意）。YouTube・Twitchを含むytdl-sub media root |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 明示HTTP(S) upstream。`deploy = false`時必須、nullは内部OCI DNS |
+| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先 |
 
 指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。
 
@@ -38,18 +37,13 @@ image・container user・environmentの既定は`lib.mkDefault`です。native�
 
 ## 設定例
 
-local配置には[Swarm](module-swarm)のrole別入力が必要です。以下はmanager例です。
-
 ```nix
 {
   networking.hostName = "server"; # hostと一致させる
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.1";
-  };
   modules.public-services."media.example.org".jellyfin = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.250.0.2:8096";
     dataDir = "/srv/jellyfin";
     mediaDir = "/srv/downloads";
   };
@@ -85,7 +79,7 @@ modules.public-services."media.example.org".jellyfin = {
 - `dataDir`とその`cache/config/fonts/music/video`をroot所有0755で作成します。既存データを宣言的に置き換えません。
 - mountは`config → /config`、`cache → /cache`、`music → /music`（read-write）、`video → /video`（read-only）、`fonts → /usr/local/share/fonts/custom`（read-only）、`mediaDir → /ytdl-sub`（read-only）です。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
 - 公開local配置ではytdl-subを自動有効化します。ytdl-subは3時間ごとminute 15、run-on-startなしで、設定だけをstageしmedia・download履歴を削除しません。cookieのatomic交換後は旧bind mount inodeを避けるcontainer restartが必要です。
-- Jellyfinは公開時`backend-jellyfin` overlay、単独時`local-services` bridge上で動作し、network準備後に起動します。`--restart=unless-stopped`・`autoRemoveOnStop = false`・`host.docker.internal:host-gateway`を使用します。host portは単独時の`127.0.0.1:8096`だけで、DLNA専用の公開設定、GPU passthroughはこのmoduleからは追加しません。
+- Jellyfinは専用networkを持たず、Docker既定bridgeで動作します。`--restart=unless-stopped`・`autoRemoveOnStop = false`・`host.docker.internal:host-gateway`を使用します。host portは公開時`backendUrl`のaddress:port、単独時`127.0.0.1:8096`だけで、DLNA専用の公開設定、GPU passthroughはこのmoduleからは追加しません。
 - root実行を変える場合は標準`user`と保存先のアクセス権を整合させます。`private`はproxy側の制限で、直接backendへの経路は別途閉じます。
 - ytdl-subは`pull = "always"`です。依存enableを通常優先度`false`にすると競合します。
 

@@ -1,8 +1,8 @@
 # vaultwarden
 
-単独利用は `modules.vaultwarden.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 8000）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.vaultwarden.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 8000）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-Bitwarden互換のパスワード管理サーバーをDocker OCI containerとして配置します。NixOS scopeのみで、Home Managerユーザーは不要です。local deploymentで[Docker](module-docker)・[Swarm](module-swarm)を自動有効化します。入口のimportは[共通設定](Home)、hostname・proxy・DNSの連携は[公開サービス](module-public-services)を参照してください。
+Bitwarden互換のパスワード管理サーバーをDocker OCI containerとして配置します。NixOS scopeのみで、Home Managerユーザーは不要です。local deploymentで[Docker](module-docker)を自動有効化します。入口のimportは[共通設定](Home)、hostname・proxy・DNSの連携は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
@@ -14,8 +14,7 @@ Bitwarden互換のパスワード管理サーバーをDocker OCI containerとし
 OCIのimageは`lib.mkDefault`で、標準optionから上書きできます。
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。HTTP経路は既定で内部の`http://vaultwarden:80`です。`backendUrl`で明示でき、`deploy = false`では必須です。既定経路ではgatewayから同じ`backend-vaultwarden` overlay上のbackendに到達できる構成が前提です。
-同種OCIサービスの内部名は共通なので、FQDNごとに別hostのbackendを分離する仕組みではありません。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・secret・ローカル依存を要求しません。各OSは同じ登録をimportし、通常は`deploy = true`のまま所有hostを選びます。`false`は管理外backendの登録用です。有効な公開登録では`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはcontainerの80をこの`<address>:<port>`へpublishします。
 
 公開時は`modules.public-services."<FQDN>".vaultwarden`内に指定します。
 
@@ -29,7 +28,7 @@ OCIのimageは`lib.mkDefault`で、標準optionから上書きできます。
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
 | `signupsAllowed` | `bool` | `false` | password自己登録の許可。falseではsignup domain whitelistも空にする |
 | `extraHosts` | hostname→非空address文字列のattrset | `{}` | containerの追加host mapping。SMTPの専用リンク等 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ。nullは`http://vaultwarden:80`、`deploy = false`では必須 |
+| `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのpublish先 |
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。ただし指定した値の型検査は無効時にも適用されます。`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。ファイルの存在・内容・権限は実行時にconsumerが用意します。
 
@@ -37,18 +36,13 @@ local必須値は`enable && deploy && host == networking.hostName`の設定評�
 
 ## 設定例
 
-local配置には[Swarm](module-swarm)のrole別入力が必要です。
-
 ```nix
 {
   networking.hostName = "server"; # hostと一致させる
-  modules.swarm = {
-    role = "manager";
-    advertiseAddress = "10.250.0.1";
-  };
   modules.public-services."vault.example.org".vaultwarden = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.250.0.2:8000";
     dataDir = "/srv/vaultwarden";
     environmentFile = "/run/secrets/vaultwarden.env";
   };
@@ -57,7 +51,7 @@ local配置には[Swarm](module-swarm)のrole別入力が必要です。
 
 HTTPS公開には別途[Traefik](module-traefik)、DNS/CNAME連携には[公開サービス](module-public-services)のgateway設定が必要です。このmodule単独では公開listenerを作りません。
 
-remoteの登録だけを行うgatewayでは、保存先・secret・Swarm入力はこのサービスからは要求されません（gateway自身の依存は別です）。
+remoteの登録だけを行うgatewayでは、保存先・secretはこのサービスからは要求されません（gateway自身の依存は別です）。
 
 ```nix
 modules.public-services."vault.example.org".vaultwarden = {
@@ -75,12 +69,12 @@ modules.public-services."vault.example.org".vaultwarden = {
 - `RequiresMountsFor`はsecret producerの完了を保証しません。生成順序とrotation時のrestartを利用側で設定してください。
 - imageはversion tagとdigestで固定され、更新はtagとdigestを同時に変更します。Docker共通設定の週次pruneは既定有効です。
 - SMTP等の固定host mappingはconsumerが`extraHosts."mail.example.org"="10.250.0.2";`で選択します。共有側で`--add-host`へ変換し、restart設定を保持します。
-- containerは`backend-vaultwarden` overlay（単独時は`local-services` bridge）へ接続し、`--restart=unless-stopped`、`autoRemoveOnStop = false`を使用します。native NixOSの`services.vaultwarden`は有効化しません。
+- containerは専用networkを持たずDocker既定bridgeで動き、公開時は`backendUrl`のaddress:port、単独時は`127.0.0.1:8000`へpublishします。`--restart=unless-stopped`、`autoRemoveOnStop = false`を使用します。native NixOSの`services.vaultwarden`は有効化しません。
 - `private = true`はTraefik側の制限です。
 
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/vaultwarden/default.nix): 公開option、singleton、tmpfiles、OCI・unit依存を実装。
 - [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path・local/remote選択。
-- [Docker実装](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): prune・overlay起動依存。
+- [Docker実装](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/docker/nixos.nix): prune。
 - 設定はNixと`environmentFile`だけが正です。`CONFIG_FILE`を読み書きできないpathに向けるため、既存の`/data/config.json`は読まれず、adminパネルの設定保存は失敗します（ユーザー管理・招待などの操作は使えます）。adminパネルで保存した設定（SMTP等）は、`config.json`のkeyを大文字化した環境変数名（例: `smtp_host` → `SMTP_HOST`）で`environmentFile`へ移してください。

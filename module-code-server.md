@@ -1,8 +1,8 @@
 # code-server
 
-単独利用は `modules.code-server.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 4444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.code-server.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 4444）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-ブラウザー用開発環境を標準NixOS serviceで配備し、公開registryへ登録します。**Scope:** NixOS。Docker/SwarmやHMユーザーは不要です。共通registryは[公開サービスAPI](module-public-services)。
+ブラウザー用開発環境を標準NixOS serviceで配備し、公開registryへ登録します。**Scope:** NixOS。DockerやHMユーザーは不要です。共通registryは[公開サービスAPI](module-public-services)。
 
 ## Packageとバージョン
 
@@ -78,7 +78,7 @@ helperの公開引数は**srcだけ**です。fontを変える場合はhelper自
 - native `auth = "none"` ではenvironmentFileは必須でなくなりますが、認証を無効化します。
 - serviceはUMask 0077、secretのConditionPathExists、secret/data/extensionsのRequiresMountsForを設定します。復号serviceへの依存は自動生成しません。既存のユーザー設定・認証・extensionsは可変stateとして保持します。
 - 既定listenは全interfaceです。private proxyだけではbackend直通を守れません。
-- backendUrlはnative/guest/管理外endpointでも明示が必要です。gateway containerからの127.0.0.1は所有OSとは限りません。
+- backendUrlはnative/guest/管理外endpointでも明示が必要です。gatewayの127.0.0.1はgateway host自身で、所有OSとは限りません。
 - HTTPS upstreamの証明書検証は維持します。公開optionにinsecureSkipVerifyはありません。
 - 無効・別host・`deploy = false` ではpackageSourceを読み取らず、local package・identity設定を作りません。
 - `deploy = false` ではlocal unit・environmentFileを要求せず、host/backendUrlは引き続き必須です。

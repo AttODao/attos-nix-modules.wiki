@@ -53,7 +53,6 @@
 ## サーバー基盤・ネットワーク
 
 - [Docker](module-docker)
-- [Docker Swarm](module-swarm)
 - [Traefik](module-traefik)
 - [DNS / dnsmasq](module-dns)
 - [Cloudflare DDNS](module-cloudflare-ddns)
