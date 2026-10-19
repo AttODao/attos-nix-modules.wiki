@@ -78,7 +78,7 @@
 }
 ```
 
-gateway自身でゲームを動かす場合、server-dotfilesは`tcpPorts`/`udpPorts`を空にし、host firewallでゲームportを直接開けています（[docs/environment.md](https://git.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/environment.md)）。
+gateway自身でゲームを動かす場合、server-nixは`tcpPorts`/`udpPorts`を空にし、host firewallでゲームportを直接開けています（[docs/environment.md](https://git.attodao.cc/AttODao/server-nix/src/branch/main/docs/environment.md)）。
 
 ## 設定の注意
 
