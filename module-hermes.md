@@ -76,7 +76,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 両unit（`hermes-agent`、`hermes-backend`）に同じ設定を掛けます。Hermesがterminalで起動するprocess、devenvの`devenv up`もunit内で動くため同じ制限を受けます。
 
 - `/mnt` `/media` `/srv` `/opt` `/var` `/run`をread-onlyのtmpfsで空にし、`ProtectHome = "tmpfs"`で`/home` `/root`を空にしたうえで、`dataDir`だけをbindします。これらの下に他サービスのデータが増えても、Hermesからは見えません。
-- read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`と、nscdのsocketだけです。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
+- read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`、glibcが`/var/run/nscd`で探すnscdのsocket、systemd-resolvedの`/run/systemd/resolve`（`/etc/resolv.conf`のlink先。Goなどnscdを使わないresolver用）だけです。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
 - `ProtectSystem=strict`、`NoNewPrivileges`、`CapabilityBoundingSet=`（capabilityなし）、`PrivateTmp`、`PrivateDevices`、`ProtectProc=invisible`（他processを見せない）、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`RestrictSUIDSGID`、`RestrictAddressFamilies`（unix・inet・netlink）。
 - `users.users.<user>.linger`は禁止です（assertion）。upstreamはlinger時、cronのworkerをuser managerの`systemd-run --user --scope`で起動し、そのworkerはsandboxの外で動くためです。無効時cronはgatewayのprocess内で動きます（gatewayの再起動で実行中のjobは中断）。
 - 宛先の制限はmoduleでは行いません。host固有のaddressになるため、利用側のfirewallで、Hermesのuidとnixのbuilder（FODはhostのnetworkを使う）から、private network・localhostへの新規接続を拒否してください。
