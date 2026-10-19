@@ -6,7 +6,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 
 ## Packageとバージョン
 
-- upstream moduleはrevision `2c3a8c4e36ab8190010f9f104e48d042cc65b05f`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/2c3a8c4e36ab8190010f9f104e48d042cc65b05f/nixos-mailserver-2c3a8c4e36ab8190010f9f104e48d042cc65b05f.tar.gz`、NAR hash `sha256-jnU8wDRoMIUxuT0AgGYxqPucIf3cOAwWrmB23xarCXI=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。
+- upstream moduleはrevision `4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2/nixos-mailserver-4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2.tar.gz`、NAR hash `sha256-sj7RiYmHW+d7NjH2TWKozEaYp8nhdGas6/zMKjTCO5k=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。
 
 ## 設定項目
 

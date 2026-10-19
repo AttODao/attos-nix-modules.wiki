@@ -8,7 +8,7 @@
 | --- | --- |
 | `pkgs.forgejo-runner` | 利用ホストのnixpkgsに依存 |
 | `ubuntu-latest` image `ghcr.io/catthehacker/ubuntu:act-24.04` | Ubuntu 24.04、docker CLI / buildx入り、digest `sha256:62d572b92f9f32d3427b6d220ad1f9dca9c7b6ffad37d295425037dbff78abaf` 固定 |
-| `docker` image `node:24.21.0-bookworm` | Node.js 24.21.0、digest `sha256:64af3819f9275802414d7cdc38c27e9d82bd564dec4d4da87d008255d36c63b4` 固定 |
+| `docker` image `node:24.22.0-bookworm` | Node.js 24.22.0、digest `sha256:14078204b6bb268c107ceff6d3c43f45a888105e5c2b18b14c32b3409d93a1b0` 固定 |
 
 ## 設定項目
 

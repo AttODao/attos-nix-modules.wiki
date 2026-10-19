@@ -17,7 +17,7 @@
 
 - moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#claude-code` 等）専用です。
 - custom packageの固定versionとOCIの既定image tagは各ページに記載します。
-- Home Managerのsourceは `acd21c5a3420a9d5fd0ed06299b10828267ef9ba` 固定。stateVersionとは別です。
+- Home Managerのsourceは `640725978b99076e18e069f6e7d2959124584f8f` 固定。stateVersionとは別です。
 
 ## 共通の注意
 

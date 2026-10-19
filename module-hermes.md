@@ -8,7 +8,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`、flake） | flake.lockでcommit `818c13be1dc4fd28987e1e881a9408224afd4535`。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
+| Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.22.2`、flake） | flake.lockでcommit `818c13be1dc4fd28987e1e881a9408224afd4535`。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
 | nix・devenv・nodejs・ripgrep・ffmpeg-headless（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
 
 更新は共有repoで`nix flake update hermes-agent`後、inputのtagを書き換えます。[Hermes Desktop](module-hermes-desktop)も同じinputを使います。
@@ -100,4 +100,4 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・backendUrl・lingerのassertion。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定と両unitのsandbox。
 - [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
-- upstream: [nix/nixosModules.nix](https://github.com/NousResearch/hermes-agent/blob/v0.21.6/nix/nixosModules.nix)。
+- upstream: [nix/nixosModules.nix](https://github.com/NousResearch/hermes-agent/blob/v0.22.2/nix/nixosModules.nix)。

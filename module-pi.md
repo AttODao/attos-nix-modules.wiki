@@ -7,17 +7,17 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | Package・取得物 | 固定version / revision |
 | --- | --- |
 | `attopkgs.pi-mermaid-studio` | **0.2.1**、`42ce06fac0572e7e8672d5ef6c86c1d7a2a23fe1`。source・production npm dependenciesをhash固定。Mermaid **11.16.1** / linkedom **0.18.12**を同梱 |
-| `attopkgs.pi` | **1.0.2**、upstream `earendil-works/pi`の`v1.0.2`。source・npm dependencies・model dataをhash固定 |
+| `attopkgs.pi` | **1.3.0**、upstream `earendil-works/pi`の`v1.3.0`。source・npm dependencies・model dataをhash固定 |
 | `attopkgs.context-mode` | **1.0.169**、npm tarballをhash固定。Pi adapterを含むoverride |
 | context-modeのHTML依存 | `turndown` **7.2.4**、`turndown-plugin-gfm` **1.0.2**、`@mixmark-io/domino` **2.2.0**（hash固定） |
-| `thurstonsand/pi-sessions` | `80970d062242933272f2c8083dcc2888ab0c94fc`、`sha256-xHr/N8PBd9igf3M2EVlHtMNbY22Qn+Lz36OerLd3oe0=` |
-| `DietrichGebert/ponytail` | **v4.10.3** |
-| `@bacnh85/pi-review`（`bacnh85/pi-extensions`の`pi-review/`） | **0.2.17**、`5388a5f1987873fe1355064f72021452c4347c72`、`sha256-8igRRDOEDIO0Nae7vzTSfnYg06i8KNiDM3XgkWT/CJY=` |
+| `thurstonsand/pi-sessions` | `0c47c01978f1f8aaa21a9499d724c886f1c34d42`、`sha256-RWYLI11xW2IVtGpbFLo5EPwxUO6h9sy74tML34LXJb4=` |
+| `DietrichGebert/ponytail` | **v5.3.2** |
+| `@bacnh85/pi-review`（`bacnh85/pi-extensions`の`pi-review/`） | **0.2.19**、`85233b0ea14aa62104593140f9788bcb083e10e4`、`sha256-ZWBavlbjWEounxhCs3YVuhWHvDFYwB2ZZ0wbvzN70RE=` |
 | `@mtrojnar/pi-usage`（`mtrojnar/pi-usage`） | **0.2.0**、`bab49aed024f76b60877bc08f6854a8ffcb6d4b1`、`sha256-e+AOcwQSPxYAaMg2y+crbEh/6QKw9oDkHLF4NRQzwv8=` |
-| `pi-mcp-adapter` | npm `pi-mcp-adapter@5.3.0`を`settings.packages`へ登録（取得はPiのruntime、Nix hash固定なし） |
-| `pi-keep-going`（npm公式metadataの`ohlulu/pi-keep-going`） | **1.1.0**、`0c646fb606ddbf7e7bebaa379a43e29e9920a47a`、`sha256-8odkgve5sx3x52Vl+ICoeTcLJUD4Yrv802l60idu/mo=` |
-| `vercel-labs/skills` | `18f96ea131dab3b0fcc9b27cf7c6f6cbb6174680`（find-skills） |
-| `mattpocock/skills` | `006a52be23e0178375e083e30535fa8224471f3e`（grilling / improve-codebase-architecture） |
+| `pi-mcp-adapter` | npm `pi-mcp-adapter@5.3.2`を`settings.packages`へ登録（取得はPiのruntime、Nix hash固定なし） |
+| `pi-keep-going`（npm公式metadataの`ohlulu/pi-keep-going`） | **1.1.0**、`0ae1d40870af9ebfb9debc806196c84d8657fca0`、`sha256-udpBIxaceQv78HoUp3VPI7wTBUgE0ASXiTAGNyb0Wrc=` |
+| `vercel-labs/skills` | `13e4063a1cf913f5606d57d42ab83a86f5001e04`（find-skills） |
+| `mattpocock/skills` | `49dd158d1076134a641b33efb035946536778336`（grilling / improve-codebase-architecture） |
 | `pkgs.bun` / `pkgs.git` / `pkgs.tmux`、base derivationのbuild環境 | 利用ホストのnixpkgsに依存 |
 
 ## 設定項目
@@ -35,7 +35,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 - `programs.pi-coding-agent.enable=true`、`package=attopkgs.pi`。
 - `extraPackages`: Bun、Git、tmux、context-mode。tmux/context-modeは`home.packages`にも追加します。
 - `configDir`: 標準HM optionで変更できます。settings・AGENTS配置先に追従します。skillsは共通探索先`~/.agents/skills/`を使います。
-- `settings.packages`: 共有既定は`pi-mcp-adapter`有効時`[ "npm:pi-mcp-adapter@5.3.0" ]`、無効時`[]`。それ以外の管理extensionはsettingsに依存しない自動探索で読み、利用者の追加packageはこの標準optionへ登録できます。`settings.defaultTools`: `read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`, `codemode`、Mermaid Studio有効時は`mermaid_diagram`も追加。
+- `settings.packages`: 共有既定は`pi-mcp-adapter`有効時`[ "npm:pi-mcp-adapter@5.3.2" ]`、無効時`[]`。それ以外の管理extensionはsettingsに依存しない自動探索で読み、利用者の追加packageはこの標準optionへ登録できます。`settings.defaultTools`: `read`, `grep`, `find`, `ls`, `bash`, `edit`, `write`, `codemode`、Mermaid Studio有効時は`mermaid_diagram`も追加。
 - `settings.sessions.autoTitle.refreshTurns=4`。
 - `home.file`: AGENTS、`<configDir>/extensions/<name>`の小さな生成manifest directory、共通探索先`~/.agents/skills/`の個別skill。manifestは元sourceの絶対entryを参照します。実行codeとruntime依存は元sourceに残します。
 
@@ -68,7 +68,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 ## 設定の注意
 
 - **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
-- Pi 1.0.2 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。
+- Pi 1.3.0 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。
 - extensionのsourceはHM管理です。settingsは既定のdeclarativeではHM symlink、`settingsMode = "merge"`ではactivationが既定設定に既存設定を再帰mergeし、**既存値を優先**します。provider/model・独自のnested設定を保持し、未指定の共有設定を追加します。
 - mergeは標準HMの`lib.hm.generators.mkImpureConfigMerger`で行い、結果を同じdirectory内でatomicに置換します。新規作成時は0600、既存fileはそのmodeを保ちます。declarativeから切り替えた場合、前generationのstore symlinkはHMの`linkGeneration`が先に削除し、その後に共有既定値から実ファイルを作ります（symlinkの内容は共有既定値そのものなので失われる設定はありません）。`packages`は既存の順序を保ち、未登録の共有packageを末尾へ追加します。不正JSON・merge不能な値・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。空ファイルは`{}`として扱います。dry-runでは書きません。
 - mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。`auth.json`、session履歴、その他可変データは管理しません。
@@ -76,7 +76,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 - `/review`はGitを利用します。`@bacnh85/pi-subagent`は任意で、未導入時は同じsessionのread-only reviewへfallbackします。このmoduleはsubagentを追加しません。
 - `/usage`はproviderのruntime認証を利用してstartup・定期チェックとfooter表示を行います。widgetはupstream既定でopt-inです。providerによってfallbackの最小model probeが課金・quotaを消費し得ます。自動network checkを止める場合は標準HMの`home.sessionVariables.PI_USAGE_PROACTIVE = "false";`を利用できます（手動`/usage`はチェックします）。credentialや`pi-usage.json`はこのmoduleで管理しません。
 - `/kg`は一度だけのfollow-up予約とusage-limit後の自動継続を提供します。**auto-resumeはupstream既定で有効**（reset + 90秒、session上限5回、最大待ち24時間）です。設定は`<agentDir>/keep-going.json`とtrusted projectの`.pi/keep-going.json`で、無効化は`{"autoResume":{"enabled":false}}`。scheduled jobsはsession custom entries、leaseは`<agentDir>/keep-going/locks`へruntimeで保存され、このmoduleは管理しません。provider認証はPiから取得し、Gemini project IDのみPiのstored credential APIを参照します。
-- 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.0.0` / `>=0.85.0 <1`で、Pi 1.0.2は範囲外です。Piやextensionを更新するときは、manifest経由のimportとcommand/event登録が通ることを確認してください。keep-goingのpeer範囲`>=0.80.8`は1.0.2を含みます。
+- 3つのextensionに外部runtime npm dependenciesはなく、Node標準libraryとPi供給APIを使います。ただしreview/usageのupstream peer範囲はそれぞれ`>=0.84.3 <1.2.0` / `>=0.85.0 <1`で、Pi 1.3.0は範囲外です。Piやextensionを更新するときは、manifest経由のimportとcommand/event登録が通ることを確認してください。keep-goingのpeer範囲`>=0.80.8`は1.3.0を含みます。
 - Ponytail・context-mode・Mermaid Studioもmanifestのskill探索を抑制し、各skillだけを`~/.agents/skills/`へ登録します。pluginとskillのswitchは独立です。plugin無効でもskillを有効にできますが、extensionのtoolを使うskillはそのtoolが利用できません。context-mode CLIはplugin有効時だけHM/system-wideへ追加します。
 
 ## 個別switchと追加方法

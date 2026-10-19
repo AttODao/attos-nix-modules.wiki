@@ -8,7 +8,7 @@
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| SearXNG OCI | `searxng/searxng:2026.10.4-d48c4b555@sha256:76b0bf285aca014c7191fc4d9234c4bfb358624ac33d8883833d496c059ec072` | version tag＋digest固定 |
+| SearXNG OCI | `searxng/searxng:2026.10.19-62366b05c@sha256:b9383ac59bc9c7f6d68f29db201e90329d734a77bbc917f238144c74cd66f6a8` | version tag＋digest固定 |
 | Docker・YAML生成等のホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
 
 nativeの`pkgs.searxng` / `services.searx`は使いません。imageは`lib.mkDefault`で上書き可能です。

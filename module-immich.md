@@ -12,8 +12,8 @@
 
 | コンテナー | image（ソースの既定値） | 固定状況 |
 | --- | --- | --- |
-| `immich-server` | `ghcr.io/immich-app/immich-server:v3.2.4@sha256:d317916b28090c33eb36b308464ea391f8b7df1d850fcfea227a39ec879718c2` | v3.2.4、digest固定 |
-| `immich-machine-learning` | `ghcr.io/immich-app/immich-machine-learning:v3.2.4@sha256:e16c2f166a8174901959fdf85e2e4c7bd1ebc4b37e0b6655de97c41408a260c4` | v3.2.4、digest固定 |
+| `immich-server` | `ghcr.io/immich-app/immich-server:v3.3.3@sha256:bae7664ff3aa4c2c1fcbdcdd86b40b105643c5f861f3e6a770fc760089f25862` | v3.3.3、digest固定 |
+| `immich-machine-learning` | `ghcr.io/immich-app/immich-machine-learning:v3.3.3@sha256:73915f07e1f4289ba45b174c58443db74cef47ddf502613f475fc5e52458ea42` | v3.3.3、digest固定 |
 | `immich-database` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23` | PostgreSQL 14 / VectorChord 0.4.3 / pgvectors 0.2.0のtag、digest固定 |
 | `immich-redis` | `docker.io/valkey/valkey:9.1.2@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd` | Valkey 9.1.2、digest固定（unit名はredisを維持） |
 

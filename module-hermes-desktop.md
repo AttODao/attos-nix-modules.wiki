@@ -6,7 +6,7 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 
 ## Packageとバージョン
 
-- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgs（electron・nodejs）で構築します。
+- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.22.2`。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgs（electron・nodejs）で構築します。
 - install stampは`payload = "light"`（runtimeなし）。agent本体（Python venv）はclosureに含めず、`HERMES_DESKTOP_HERMES`は起動時に外します。
 - versionは[Hermes](module-hermes)と同じinputで揃います。更新は`nix flake update hermes-agent`後、inputのtagを書き換えます。
 

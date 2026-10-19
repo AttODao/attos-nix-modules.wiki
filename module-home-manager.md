@@ -6,7 +6,7 @@
 
 | 対象 | バージョン・供給元 |
 | --- | --- |
-| Home Manager | source revision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba` 固定、raw source input |
+| Home Manager | source revision `640725978b99076e18e069f6e7d2959124584f8f` 固定、raw source input |
 | custom package set | `flake.nix` の `nixosModules.default` が `packages/default.nix`（by-name自動登録）を利用ホストの `pkgs` で構築し、`attopkgs` として渡す。詳細は各機能ページ |
 
 `home.stateVersion = "26.05"` は互換性の既定値で、HMのpackage versionではありません。

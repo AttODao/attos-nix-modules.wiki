@@ -8,9 +8,9 @@ Karakeep・Meilisearch・ChromeをDockerで動かし、Webページの収集・�
 
 | 対象 | ソースの既定値 | 固定状況 |
 | --- | --- | --- |
-| `karakeep` | `ghcr.io/karakeep-app/karakeep:0.33.2@sha256:b069e4307dec06ea06d16989c6861c30a1ff208568be44ed5fb5d422cd3e950c` | 0.33.2、digest固定 |
-| `karakeep-meilisearch` | `getmeili/meilisearch:v1.54.3@sha256:e68913ab7d6f5b159529e472cfd362ce3c741fafd3c127961b2142abbe41b3c9` | v1.54.3、digest固定 |
-| `karakeep-chrome` | `ghcr.io/karakeep-app/karakeep-chrome:release@sha256:5b19bbb160e9ff60681a3abd97e1c4ec9f64212301410de658c3900ab7ef31e7` | version tagなし、digest固定（headless-shell 151.0.7922.47） |
+| `karakeep` | `ghcr.io/karakeep-app/karakeep:0.34.0@sha256:151cdd6b5f2e21635645983e126f411675bfa35becb02c028c1a727f45f899c6` | 0.34.0、digest固定 |
+| `karakeep-meilisearch` | `getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c` | v1.55.0、digest固定 |
+| `karakeep-chrome` | `ghcr.io/karakeep-app/karakeep-chrome:release@sha256:c51a8c8e6c3c1040a50fa0ecfd0b2fc298401b4229262636552458151f6f18fa` | version tagなし、digest固定（Chrome 154.0.8037.57） |
 | `attopkgs.karakeep-monolith` | `pkgsStatic.monolith.overrideAttrs` + `karakeep-monolith.patch` | base version/sourceはホスト依存。derivation自身はversionを固定しない |
 | Chromeの日本語font | `pkgs.noto-fonts-cjk-sans` | ホスト依存 |
 
@@ -91,6 +91,7 @@ modules.public-services."keep.example.org".karakeep = {
 - FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
 - Karakeepのローカル配備は各所有hostで1件まで、remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker/Swarm依存を生成しません。
 - 保存先は`${dataDir}/data:/data`と`${dataDir}/meilisearch:/meili_data`。rootは0755/root:root、子directoryは0755/`dataUid:dataGid`です。これらの数値はコンテナーの実行userを自動変更するoptionではありません。imageのuserまたは標準OCI `user`と合わせます。
+- Meilisearchには`MEILI_UPGRADE_DB=true`（`mkDefault`）を渡し、image更新時に旧versionのDBをdumpなしで移行します。移行はatomicではなく、旧versionへ戻せないため、更新前に`meilisearch/`をsnapshotするか、失敗時は削除してKarakeep管理画面から再indexします。
 - Chromeには`--ip=172.20.0.3`を渡し、Karakeepは`http://172.20.0.3:9222`でDevToolsへ接続します。DevToolsはDNS名のHost headerを拒否するため固定IPを使用します。既存bridgeのsubnet/gatewayは再構成しません。
 - bridgeはcreate-onlyで、各コンテナー起動前にもinspectし、prune後の欠落を補います。Karakeepのみ`backend-karakeep` overlay（単独時`local-services` bridge）にも接続し、Meilisearch/Chromeは私設bridgeのみです。ChromeのDevTools portを外部公開しないでください。
 - `NEXTAUTH_URL`はFQDNからHTTPS URLへ導出、`MONOLITH_FRAGMENT_NAVIGATION_PREFIX`は同URLの`/api/assets/`。full-page archive・WAL・rate limitingを有効化、Monolith timeoutは300秒、crawler job timeoutは900秒、LOG_LEVELは`notice`です。公開`environment`で調整できます。

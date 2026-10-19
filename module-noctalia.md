@@ -7,7 +7,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 ## Packageとバージョン
 
 - HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（host側の既存versionを更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
-- HM sourceは共有flakeがrevision `acd21c5a3420a9d5fd0ed06299b10828267ef9ba`に固定していますが、Noctalia package versionを固定するものではありません。
+- HM sourceは共有flakeがrevision `640725978b99076e18e069f6e7d2959124584f8f`に固定していますが、Noctalia package versionを固定するものではありません。
 - EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
 
 ## 設定項目

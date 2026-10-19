@@ -12,7 +12,7 @@ ForgejoとPostgreSQLをDockerコンテナーとして動かすNixOS専用module�
 
 | コンテナー | image（ソースの既定値） | 固定状況 |
 | --- | --- | --- |
-| `forgejo` | `codeberg.org/forgejo/forgejo:16.0.5@sha256:cf5f5ae6acf2ababca0ee3d255705b83a47f35b25e07fc931d694d60664053fe` | 16.0.5、digest固定 |
+| `forgejo` | `codeberg.org/forgejo/forgejo:16.0.6@sha256:e2c34a699543ca8a00217ee9ab2bea5feedc98bd6d0ea95ec287d3b7ae1355c6` | 16.0.6、digest固定 |
 | `forgejo-db` | `postgres:14.24@sha256:c2427de38f998489d36de7ca3553db2134872c400f2b08be4b824e5c50e4d619` | 14.24、digest固定 |
 
 ## 設定項目

@@ -8,7 +8,7 @@ JellyfinメディアサーバーをDocker OCI containerで配置し、consumer�
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| Jellyfin OCI | `jellyfin/jellyfin:12.1@sha256:78d3ea1207d1322471fcac39a614f004f2ccf7e878f95ab2977d752f07e4dd7e` | tag・digest固定 |
+| Jellyfin OCI | `jellyfin/jellyfin:12.2@sha256:357724bf0ae27a672c7cbaa899db2d9abeb13dbd8657ccce750258a4c059d037` | tag・digest固定 |
 | 依存ytdl-sub OCI | `ghcr.io/jmbannon/ytdl-sub:2026.08.26.post1@sha256:f96bcf1d2896da0177f9c7964407c27830571d1eb96a5886abd605140c69e278` | tag・digest固定、`pull = "always"` |
 
 image・container user・environmentの既定は`lib.mkDefault`です。nativeの`services.jellyfin` / `pkgs.jellyfin`は使いません。

@@ -8,7 +8,7 @@
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| `attopkgs.mcsmanager` | `https://github.com/MCSManager/MCSManager/releases/download/v10.19.0/mcsmanager_linux_release.tar.gz` | version 10.19.0、`sha256-ONYOkOYcICfQUZ7/ATZkFqopYFwIjVqpSH1Btsblkkw=` |
+| `attopkgs.mcsmanager` | `https://github.com/MCSManager/MCSManager/releases/download/v10.21.2/mcsmanager_linux_release.tar.gz` | version 10.21.2、`sha256-TBmmTGjWNcxuPC6ZJw+/53+Txiiyu1U7Y2Iq1aJDVsY=` |
 | Node.js・JRE等の実行package | `pkgs.nodejs`、daemonのpathに`pkgs.jre_headless` | 利用ホストのnixpkgsに依存 |
 
 公式release tarballの同梱済み`app.js`を使い、npm installは行いません。`autoPatchelfHook`でbinaryを修正し、`x86_64-linux`・`aarch64-linux`向けの`pty`・`file_zip`・`7z` helperのみinstallします。postPatchでdaemonの認証keyのstdout/log出力、packaged helperへの`chmodSync`、upload writer停止失敗時のkeyを含むerror出力を除去します。installCheckは`node --check`とkey出力の残存検査を行います。同梱releaseの起動確認（web asset・daemon prefix・認証済みlocal node・key非出力）は`attopkgs.mcsmanager-init`のGo testが一時state・偽credentialで行います。

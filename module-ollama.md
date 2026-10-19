@@ -64,8 +64,8 @@ UIを使う場合は[Swarm](module-swarm)のrole/address入力、[Open Terminal]
 
 | 対象 | 既定 |
 | --- | --- |
-| Open WebUI | `ghcr.io/open-webui/open-webui:v0.11.4@sha256:9591b13f13843c7721c2b8eaf7382846c81b3ffe126526d1888d1fed50c6a33f`（tag・digest固定） |
-| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.0@sha256:81a5394b3cd4ae32adb600f2135f09ee124de37f26b0a780e2f5692472c0fc5c`（tag・digest固定） |
+| Open WebUI | `ghcr.io/open-webui/open-webui:v0.12.3@sha256:a537bbe1e6b428820f52ed4a029d7fff97062e24d5cf32c365fba36fd0542def`（tag・digest固定） |
+| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.2@sha256:b3a8f4bfb649824e686c3c7d60ab928553466023aba8ef46056d7deafc7a9392`（tag・digest固定） |
 
 Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=false`を共有既定とします（公開record・単独利用共通）。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
 

@@ -8,8 +8,8 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `attopkgs.paseo` | **0.11.1**。GitHub revision `ab10a6694ccf068959d1a6b67b6c915e21a9fe91`のarchiveとnpm依存をhash固定し、web UIなしのCLI/daemonをsourceからbuild |
-| Pi / context-mode | [pi](module-pi)経由で**1.0.2 / 1.0.169** |
+| `attopkgs.paseo` | **0.12.0**。GitHub revision `cafe4b01c8522ff39560241c5deb01427dc8dc5b`のarchiveとnpm依存をhash固定し、web UIなしのCLI/daemonをsourceからbuild |
+| Pi / context-mode | [pi](module-pi)経由で**1.3.0 / 1.0.169** |
 
 ## 設定項目
 
