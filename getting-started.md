@@ -30,7 +30,7 @@
 ```
 
 - 入口は各NixOS構成で一度だけimportします（`nixos.default` は別名）。個別module import・HM module import・standalone HM出力は不要です。
-- URLの `?ref=main` は省略しません。初回に `nix flake lock` し、共有側の更新は `nix flake update shared` だけで行います。共有側のinput・package・imageは週次の自動PR（手動merge）で更新されるため、利用側はmerge後に自身の更新でpinを上げます。
+- URLの `?ref=main` は省略しません。初回に `nix flake lock` し、共有側の更新は `nix flake update shared` だけで行います。共有側のinput・package・imageは週次の自動PR（手動merge）で更新されるため、利用側はmerge後に自身の更新（任意で週次の自動PR）でpinを上げます。CIはbuildしないため、各ホストは `sudo nixos-rebuild switch --refresh --flake git+https://<forge>/<owner>/<repo>` のように自身でbuild・適用します。
 - 共有flakeのnixpkgsは `packages` / `legacyPackages` 出力専用です。moduleの通常package・`attopkgs`・HMは各ホストの `pkgs` で構築されます（`useGlobalPkgs` / `useUserPackages`）。`follows` はlockのnixpkgs重複を避けるためです。
 - HMは共有flakeが固定したraw source（`640725978b99076e18e069f6e7d2959124584f8f`）を使います。別のHM inputは追加しません。
 
