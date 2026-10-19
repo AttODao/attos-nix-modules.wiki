@@ -1,6 +1,6 @@
 # forgejo-actions-runner
 
-標準Gitea Actions runner moduleをForgejo Runnerで利用し、既存登録stateを指定directoryからbindします。scope: NixOS。依存: [Docker](module-docker)。外部Forgejoも利用できます。
+nixpkgs標準 `services.forgejo-runner.instances.default` で、Forgejoに作成済みのrunner（UUID + token）を起動します。scope: NixOS。依存: [Docker](module-docker)（`docker = true` の場合）。外部Forgejoも利用できます。
 
 ## Packageとバージョン
 
@@ -15,12 +15,13 @@
 | `modules.forgejo-actions-runner` のoption | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `enable` | bool、false | runner |
-| `dataDir` | null / runtime絶対path文字列、null | 有効時必須。専用の登録state directory |
-| `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`TOKEN=...` を含むnative登録env |
-| `dynamicUser` | bool、false | trueはnative DynamicUser/StateDirectoryを維持。dataDirは`/var/lib/gitea-runner/forgejo`に限定し、static user・tmpfiles・bindを作らない |
-| `requiresMountsFor` | runtime絶対path文字列のlist、[] | 登録・起動前に待つ追加mount |
+| `uuid` | null / 文字列、null | 有効時必須。Forgejoの「新しいランナーを作成」で表示されるUUID、または既存 `.runner` の `uuid`。秘密ではない |
+| `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`uuid` と対になるrunner tokenだけを含むfile |
+| `docker` | bool、true | trueでDockerを有効化し、既定label・`container.docker_host = "automount"` を設定。falseはhost実行専用runner用 |
 
-標準 `services.gitea-actions-runner.package` と `instances.forgejo` の`name` / `url` / `tokenFile` / `labels` / `settings.container.docker_host`は`mkDefault`。`name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら標準`services.gitea-actions-runner.instances.forgejo.url`を明示してください。標準`name` / `url`は通常代入で上書きでき、外部URLも使えます。既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`automount`で、VMのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。
+標準 `services.forgejo-runner.instances.default.settings` の `server.connections.default.url` と `runner.name` は`mkDefault`。`runner.name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら`url`を明示してください。
+
+`docker = true` の既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`automount`で、VMのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。`docker = false` ではDocker・label・`docker_host`を設定しないため、`settings.runner.labels`（例: `[ "nix:host" ]`）を利用側で指定します。
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
@@ -39,31 +40,35 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
   };
   modules.forgejo-actions-runner = {
     enable = true;
-    dataDir = "/srv/forgejo-runner";
-    tokenFile = "/run/secrets/forgejo-runner.env";
+    uuid = "00000000-0000-0000-0000-000000000000"; # 「新しいランナーを作成」のUUID
+    tokenFile = "/run/secrets/forgejo-runner-token"; # 対になるtokenだけを含むfile
   };
 }
 ```
 
-registryを使わず外部Forgejoへ接続する場合や、導出値を変更する場合は標準optionを指定します（`enable`・`dataDir`・`tokenFile`は引き続き必要）。
+host実行専用runner、外部Forgejo、導出値の変更には標準optionを使います。
 
 ```nix
-services.gitea-actions-runner.instances.forgejo = {
-  name = "external-builder";
-  url = "https://external-forge.example.org";
-};
+{
+  modules.forgejo-actions-runner.docker = false;
+  services.forgejo-runner.instances.default.settings = {
+    runner.labels = [ "nix:host" ];
+    server.connections.default.url = "https://external-forge.example.org";
+  };
+}
 ```
 
 ## 設定の注意
 
 - Incus VM guest専用です。`boot.isContainer = false` かつ `virtualisation.incus.agent.enable = true` でなければassertionで拒否します（物理ホスト・containerでは不可）。
-- `tokenFile` は裸のtokenではなく、標準moduleが読む `TOKEN=...` 形式です。
-- 既存 `.runner` / `.labels` / `.token-hash` とその所有権を保持します。共有moduleはデータを移動しません。
-- 既定はstatic system user `gitea-runner` とdataDirからnative保存先へのbind。既存native登録を保つ場合は`dynamicUser=true; dataDir="/var/lib/gitea-runner/forgejo";`を選び、推測UIDへのchown・static-user移行をしません。
+- `services.forgejo-runner` を持つnixpkgsが必要です。持たない古いnixpkgsでもimportはできますが、有効化するとassertionで拒否します。
+- 廃止された「登録トークン」による登録（`TOKEN=...` env・`--token-file`）には対応しません。Forgejoの「新しいランナーを作成」で得たUUIDとtokenを使います。既存登録を保つ場合は `.runner` の `uuid` とそのrunner自身のtokenを指定します。
+- `tokenFile` はtokenだけを含むfileです（`TOKEN=` 接頭辞なし）。
+- unitは `forgejo-runner-default.service`、stateはDynamicUser/StateDirectoryの `/var/lib/forgejo-runner/default` です。
+- `tokenFile` がなければunitの `ConditionPathExists` で起動をskipします。
 - local Forgejo登録（単独入口を含む）がある場合は`forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
-- registration envがなければunitの `ConditionPathExists` で起動をskipします。
-- Dockerは通常優先度で必須依存として有効になります。
-- job containerはDocker socket経由でVMのDockerを操作でき、VM内のroot相当の権限を持ちます。socketを渡さない場合は`services.gitea-actions-runner.instances.forgejo.settings.container.docker_host = "-";`を指定します。
+- `docker = true` ではDockerを通常優先度で必須依存として有効にします。
+- job containerはDocker socket経由でVMのDockerを操作でき、VM内のroot相当の権限を持ちます。socketを渡さない場合は`services.forgejo-runner.instances.default.settings.container.docker_host = "-";`を指定します。
 
 ## 実装
 
