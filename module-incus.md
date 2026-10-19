@@ -4,7 +4,7 @@ Incus hostを用意し、宣言済みguest（KVM VM・system container）の作�
 
 ## Package
 
-既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをcredential配送・CLIに使います。guestのversionは `rebuild.flakeFile` のguest設定から決まり、自動更新しません。
+既定はnative Incus LTS。新しいGPU機能が必要なら `modules.incus.package = pkgs.incus;` を選び、同じpackageのclientをcredential配送・CLIに使います。guestのversionは `rebuild.flake` のguest設定から決まり、自動更新しません。
 
 ## 設定項目
 
@@ -15,7 +15,7 @@ Incus hostを用意し、宣言済みguest（KVM VM・system container）の作�
 | `preseed` | native preseed型、null | storage/network/profileのcreate-only bootstrap |
 | `initrdKernelModules` | kernel module名list、`[]` | initrd preload |
 | `preseedKernelModules` | 非空文字列list、`[]` | preseed直前のmodprobe |
-| `rebuild.flakeFile` | null / runtime絶対path文字列、null | guest宣言時に必須（宣言なしでは指定不可）。`guest` CLIがimageとguest systemをbuildする `flake.nix` |
+| `rebuild.flake` | null / attributeなしのflake参照、null | guest宣言時に必須（宣言なしでは指定不可）。`guest` CLIがimageとguest systemをbuildするflake（例: registry別名 `server-nix`、`git+https://...`、`path:/...`）。cloneは不要で、build毎に `--refresh` で最新を取得する |
 | `guests` | instance名をキーにしたattrs、`{}` | `guest` CLIで管理するguest定義。非空なら`guest`をinstall |
 | `guests.<name>.type` | `"virtual-machine"` / `"container"`、必須 | Incus instance type |
 | `guests.<name>.launchConfig` | JSON値のattrs、必須 | native launch設定。profiles/config/devices等。秘密を含めない |
@@ -26,7 +26,7 @@ Incus hostを用意し、宣言済みguest（KVM VM・system container）の作�
 ```nix
 modules.incus = {
   enable = true;
-  rebuild.flakeFile = "/home/admin/dotfiles/flake.nix";
+  rebuild.flake = "git+https://git.example.com/admin/dotfiles";
   guests.worker = {
     type = "virtual-machine";
     launchConfig = { profiles = [ "default" ]; };
@@ -83,10 +83,11 @@ guest worker rebuild dry-activate
 guest worker rebuild boot
 guest worker rebuild list-generations
 guest worker rebuild switch --rollback
+guest worker rebuild switch path:/path/to/checkout   # 別のflake（FLAKE、--flakeでも可）
 guest worker rebuild build --override-input MODULE path:/path/to/checkout
 ```
 
-- `boot`: guestが無ければ `rebuild.flakeFile` の `nixosConfigurations.<name>.config.system.build.metadata` と、VMなら `qemuImage`、containerなら `squashfs` をbuildしてimportし、`launchConfig` で作成・起動します。作成に使ったIncus imageはその場で削除し、build結果はGC rootに残しません。既存guestは `managedDeviceNames` をupsertしてから、Stoppedなら起動します。`incus exec` の応答を待ち、新たに起動した場合は `incus-guest-credentials-<name>.service` を再起動してcredentialを配送します（rootでない場合はpolkit認証が必要）。
+- `boot`: guestが無ければ `rebuild.flake`（`--flake` で上書き可）の `nixosConfigurations.<name>.config.system.build.metadata` と、VMなら `qemuImage`、containerなら `squashfs` をbuildしてimportし、`launchConfig` で作成・起動します。作成に使ったIncus imageはその場で削除し、build結果はGC rootに残しません。既存guestは `managedDeviceNames` をupsertしてから、Stoppedなら起動します。`incus exec` の応答を待ち、新たに起動した場合は `incus-guest-credentials-<name>.service` を再起動してcredentialを配送します（rootでない場合はsudoで再起動する）。
 - `stop`: guestをshutdownします。
 - `delete`: Stoppedのguestだけを対象に、TTYでguest名を入力して確認した後、guestとvolumeを削除します。
 - `rebuild [action]`: actionの既定は`switch`。`build`、`dry-build`（`dry-run`も同義）、`dry-activate`、`test`、`switch`、`boot`、`list-generations`を選べます。適用するaction（`dry-activate/test/switch/boot`）では先に`boot`と同じ処理でguestを用意・起動します。`--rollback`はbuildせずguestの前世代を使い、guestが無い場合は拒否します。`list-generations`はRunningのguestだけが対象です。
