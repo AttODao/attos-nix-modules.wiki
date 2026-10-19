@@ -99,7 +99,7 @@ greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します
 `hyprland.enable && headless.enable`時だけ、共有moduleが以下を所有します。
 
 - seatd（指定group、`SEATD_VTBOUND=0`）、portal既定hyprland/gtk。
-- `boot.isContainer`時のみ: tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。
+- `boot.isContainer`時のみ: tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。非特権containerではmknodが許可されず、systemd-tmpfilesはdevice node作成をskipします。その場合はIncusの`unix-hotplug`等でhostのinput nodeをuevent付きで渡します。
 - `boot.isContainer`時のみ: `container-udevd.service`（notify-reload、tmpfiles後、multi-user.target、FD store 512、on-failure）。
 - user `hyprland-bootstrap.service`（default.target、UWSM `start -F -e -D Hyprland`、seatd/seat0/headless/VTNR=1環境、always restart、2秒）。
 - user `hyprland-headless-output.service`（graphical-session.targetのoneshot/RemainAfterExit）。指定名をsystemdの引数としてescapeし、作成・停止時に削除します。Hyprlandの選択packageを使います。
