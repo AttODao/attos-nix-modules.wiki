@@ -1,21 +1,21 @@
 # hermes
 
-単独利用は `modules.hermes.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gateway/Swarmを不要にします（localhost既定: 9119）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN/Swarm連携説明は公開record経由の場合です。
+単独利用は `modules.hermes.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 9119）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）をDocker OCI containerとして配置するNixOS専用moduleです。Home Manager設定はありません。local配置では[Docker](module-docker)を、公開record経由の場合はさらに[Swarm](module-swarm)を自動有効化します。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`config.yaml`・`.env`・credential・履歴はmoduleが生成・管理しません。
+Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、upstreamのNixOS module（`services.hermes-agent`）でnative systemd serviceとして配置するNixOS専用moduleです。Home Manager設定はありません。両unitは既定拒否のsandboxで動き、Hermesが読み書きできるhost pathは`dataDir`だけです。Hermesはsudo・Nixの`trusted-users`を持たず、`nix shell`とdevenvで作業用の環境を自分で組みます。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`.env`・credential・履歴はmoduleが生成・管理しません。
 
 ## Packageとバージョン
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| Hermes Agent OCI | `nousresearch/hermes-agent:rc.4-v0.21.6@sha256:9774f4f39a9bb8c2f68ce728ed5e99ddbad282163be56764afacf88ed952b784` | tag rc.4-v0.21.6、digest固定 |
-| Docker等のホストpackage | 利用ホストのnixpkgsに依存 | 利用側のlockに従う |
+| Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`、flake） | flake.lockでcommit `818c13be1dc4fd28987e1e881a9408224afd4535`。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
+| nix・devenv（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
 
-Docker Hubの版番号tag（例: `v0.21.6`）はGitHub releaseと別の古いcommitを指すことがあります。更新時はGitHub releaseのreceiptが指すtag（現在は`rc.4-v0.21.6`）のdigestを固定します。現在のdigestはcommit `818c13be1dc4fd28987e1e881a9408224afd4535`（web/TUI asset込み）のindexです。imageは`lib.mkDefault`で上書きできます。
+更新は共有repoで`nix flake update hermes-agent`後、inputのtagを書き換えます。[Hermes Desktop](module-hermes-desktop)も同じinputを使います。
 
 ## 設定項目
 
-ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先・UID/GIDを要求しません。HTTP経路は既定で内部の`http://hermes:9119`です。
+ローカル配備は`enable && deploy && host == networking.hostName`のときだけです。別hostの登録や`deploy = false`では保存先を要求しません。
 
 公開時は`modules.public-services."<FQDN>".hermes`内に指定します。単独利用の`modules.hermes`には`host`・`deploy`・`private`・`backendUrl`がなく、代わりに`hostname`（既定`"localhost"`）がありますが、このmoduleの設定生成では使いません。
 
@@ -25,18 +25,23 @@ Docker Hubの版番号tag（例: `v0.21.6`）はGitHub releaseと別の古いcom
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
 | `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 明示upstream。nullなら配備時は`http://hermes:9119`、`deploy = false`ではHTTP routeを生成しない |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。書込可能な`HERMES_HOME` |
-| `uid` | `nullOr (ints.between 1 65534)` | `null` | local配置時必須。container実行と保存先ownerのUID |
-| `gid` | `nullOr (ints.between 1 65534)` | `null` | local配置時必須。同GID |
+| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（assertion）。gatewayから届くdashboardのURL |
+| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
+| `user` / `group` | `nonEmptyStr` | `"hermes"` | 利用側が用意する既存account・group |
 
-`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。`uid`/`gid`は`users.users`との照合をしません。account/groupは利用側で用意します。
+`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。
 
-関連する標準optionは`virtualisation.oci-containers.containers.hermes.{image,ports,cmd,environment,volumes,networks,autoRemoveOnStop,extraOptions}`と`systemd.services.docker-hermes`です。OCIの各値は`lib.mkDefault`（`environment`はkeyごと）です。ただし`volumes`は他moduleがmountを追加できるよう通常のlistで、置き換える場合は`lib.mkForce`を使います。
+`dataDir`の配置（upstreamのlayout）:
+
+| path | 内容 |
+| --- | --- |
+| `<dataDir>` | HOME（`~/.nix-profile`、cacheなど） |
+| `<dataDir>/.hermes` | `HERMES_HOME`（`config.yaml`、`.env`、`auth.json`、`state.db`、memory・skills・cron・sessions・logs等） |
+| `<dataDir>/workspace` | 作業directory（`terminal.cwd`）。devenvのprojectを置く |
+
+関連する標準optionは`services.hermes-agent.*`（`backend.host`・`backend.port`・`backend.waitFor`・`extraPackages`・`settings`等）と`systemd.services.{hermes-agent,hermes-backend}`です。moduleは`enable`・`createUser = false`・`user`/`group`・`stateDir = dataDir`・`extraPackages = [ nix devenv ]`を設定し、`backend.mode`（既定`"dashboard"`）と`backend.host`（既定は単独時`127.0.0.1`、公開時`0.0.0.0`）は`lib.mkDefault`です。
 
 ## 設定例
-
-公開record経由のlocal配置には[Swarm](module-swarm)のrole別入力も必要です。
 
 ```nix
 {
@@ -46,33 +51,53 @@ Docker Hubの版番号tag（例: `v0.21.6`）はGitHub releaseと別の古いcom
     isSystemUser = true;
     uid = 1100;
     group = "hermes";
+    home = "/srv/hermes";
+  };
+  # dashboardはgatewayから届くaddressだけで待ち受ける。
+  services.hermes-agent.backend = {
+    host = "10.0.0.2";
+    waitFor = "interface";
+    interfaceName = "eth0";
   };
 
   modules.public-services."hermes.example.org".hermes = {
     enable = true;
     host = "server";
+    backendUrl = "http://10.0.0.2:9119";
     dataDir = "/srv/hermes";
-    uid = 1100;
-    gid = 1100;
   };
 }
 ```
 
-HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要です（[公開サービス](module-public-services)）。
+HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要です（[公開サービス](module-public-services)）。gatewayから9119番への到達はfirewallで許可します。
+
+## Sandbox
+
+両unit（`hermes-agent`、`hermes-backend`）に同じ設定を掛けます。Hermesがterminalで起動するprocess、devenvの`devenv up`もunit内で動くため同じ制限を受けます。
+
+- `/mnt` `/media` `/srv` `/opt` `/var` `/run`をread-onlyのtmpfsで空にし、`ProtectHome = "tmpfs"`で`/home` `/root`を空にしたうえで、`dataDir`だけをbindします。これらの下に他サービスのデータが増えても、Hermesからは見えません。
+- read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`と、nscdのsocketだけです。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
+- `ProtectSystem=strict`、`NoNewPrivileges`、`CapabilityBoundingSet=`（capabilityなし）、`PrivateTmp`、`PrivateDevices`、`ProtectProc=invisible`（他processを見せない）、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`RestrictSUIDSGID`、`RestrictAddressFamilies`（unix・inet・netlink）。
+- `users.users.<user>.linger`は禁止です（assertion）。upstreamはlinger時、cronのworkerをuser managerの`systemd-run --user --scope`で起動し、そのworkerはsandboxの外で動くためです。無効時cronはgatewayのprocess内で動きます（gatewayの再起動で実行中のjobは中断）。
+- 宛先の制限はmoduleでは行いません。host固有のaddressになるため、利用側のfirewallで、Hermesのuidとnixのbuilder（FODはhostのnetworkを使う）から、private network・localhostへの新規接続を拒否してください。
+- 外部moduleがunitへ追加のbindをする場合、`/opt`等の空にしたtree内へread-onlyでbindできます（例: [hermes-share-knowledges](https://git.attodao.cc/AttODao/hermes-share-knowledges)の`/opt/hsk`）。
+
+## 作業環境（nix・devenv）
+
+- Hermesはuntrusted userとしてnix daemonを使います。`nix shell nixpkgs#<pkg>`で一時的にtoolを使い、繰り返す作業は`<dataDir>/workspace/<project>`に`devenv init`で`devenv.nix`・`devenv.yaml`・`devenv.lock`を作り、`devenv shell -- <cmd>`・`devenv tasks run`・`devenv up`で使います。
+- `trusted-users`へは入れません（root相当）。devenvのbinary cache（`devenv.cachix.org`）を使う場合は、利用側が`nix.settings`でsubstituterとして追加します。追加しなくても動きますが、buildが増えます。
+- `nix profile`の常用toolは`~/.nix-profile`に入り、`bash -l`のPATHに含まれます。
+- Docker（terminalのdocker backend）は使えません。Docker socketはroot相当のため渡しません。
 
 ## 設定の注意
 
-- `docker-hermes`には`ConditionPathExists = [ "${dataDir}/config.yaml" "${dataDir}/.env" ]`があり、両fileを運用者が用意するまでcontainerは起動しません。server-dotfilesでは手動bootstrap手順（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`、`config.yaml`の`dashboard.public_url`・`dashboard.trusted_proxies`等）を[docs/secrets.md](https://git.attodao.cc/AttODao/server-dotfiles/src/branch/main/docs/secrets.md#hermes)に記載しています。
-- `${dataDir}`全体をcontainerの`/opt/data`へ書込可能mountします。`config.yaml`・`.env`・provider credential・skills・sessions等はすべてこのmutable stateに含まれるため、既存directoryを保持・backupしてください。
-- tmpfilesは`${dataDir}`と`${dataDir}/workspace`を0700・`uid:gid`で作成します。container作業directoryは`/opt/data/workspace`です。
-- environmentは`HERMES_UID`/`HERMES_GID`（`uid`/`gid`）、`HERMES_HOME=/opt/data`、`HOME=/opt/data`、`XDG_CACHE_HOME=/opt/data/.cache`、`PYTHONUNBUFFERED=1`、`HERMES_DASHBOARD=1`、`HERMES_DASHBOARD_HOST=0.0.0.0`、`HERMES_DASHBOARD_PORT=9119`。公式entrypointがrootでhermes accountをremapしてから権限を落とすため、`--user`は渡しません。
-- `--cap-drop=ALL`後に`CHOWN`・`DAC_OVERRIDE`・`FOWNER`・`SETGID`・`SETUID`・`KILL`のみ付与し、`no-new-privileges:true`。s6をPID 1に保つため`--init`は使いません。
-- commandは公式構成の`gateway run`。s6がgateway（cronを実行）とdashboardを監督します。gateway API（8642）はpublishしません。公開時はhost portを公開せず、network`backend-hermes`（Swarm overlay）のみ。単独利用時はnetwork`local-services`で`127.0.0.1:9119:9119`のみpublishします。
-- `--restart=unless-stopped`、`autoRemoveOnStop = false`。`RequiresMountsFor`は`dataDir`のみで、network unitへ`wants`/`after`を設定します。
-- local配置は各所有hostで1件のみで、単独利用と公開local配置の同時有効化は不可です。
+- upstreamはactivation時に`<dataDir>`・`.hermes`・`workspace`等を作成してHermesのaccount/groupへchownし（setgid 2770）、`config.yaml`へNixの`settings`（既定は`terminal.cwd`のみ）をdeep mergeし、`.managed`を置きます。他のkey・`.env`・認証・履歴は変更しません。
+- provider/model、内蔵password認証（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`）、`dashboard.public_url`・`dashboard.trusted_proxies`は運用者がruntimeでbootstrapします。非loopback bindでは認証が必須です。dashboardはHost headerを検査し、bind addressと`dashboard.public_url`のhostnameだけを受け付けます。`trusted_proxies`はgatewayの送信元IPだけにします。
+- `<dataDir>`全体がmutable stateです。backupでは`state.db`等のSQLiteを停止中または整合性のある方法で保存します。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private必須assertion、Docker/Swarm依存。
-- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): tmpfiles、unit条件、OCI設定。
-- [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択、backend URL・network名。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・backendUrl・lingerのassertion。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定と両unitのsandbox。
+- [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
+- upstream: [nix/nixosModules.nix](https://github.com/NousResearch/hermes-agent/blob/v0.21.6/nix/nixosModules.nix)。

@@ -6,9 +6,9 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 
 ## Packageとバージョン
 
-- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`、`flake = false`）のupstream `nix/desktop.nix`を利用ホストのpkgs（electron・nodejs）で構築します。
+- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（`github:NousResearch/hermes-agent/v0.21.6`。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgs（electron・nodejs）で構築します。
 - install stampは`payload = "light"`（runtimeなし）。agent本体（Python venv）はclosureに含めず、`HERMES_DESKTOP_HERMES`は起動時に外します。
-- versionは[Hermes](module-hermes)のimageと同じreleaseに揃えます。更新は`nix flake update hermes-agent`後、inputのtagを書き換えます。
+- versionは[Hermes](module-hermes)と同じinputで揃います。更新は`nix flake update hermes-agent`後、inputのtagを書き換えます。
 
 ## 設定項目
 
@@ -30,7 +30,7 @@ modules.hermes-desktop = {
 
 - 起動wrapperは`$XDG_CONFIG_HOME/Hermes/connection.json`（既定`~/.config/Hermes`）が無い場合だけ、`url`を`mode = "remote"`・`authMode = "oauth"`の初期接続として書きます。appが初回起動でこれを接続registry（`connections.json`）のprimaryへ取り込みます。既存の接続設定は上書きしないため、`url`の変更は既存環境へ反映されません（app内のSettings → Gatewaysで変更するか、両fileを削除して再起動）。
 - 認証は管理しません。basic（username/password）providerのdashboardでは初回にapp内のlogin画面でsign-inします。refresh tokenは30日で、利用中は延長されます。
-- 接続先dashboardは`gateway run`＋`HERMES_DASHBOARD=1`の公式構成で、非loopback bindと認証providerが必要です（[Hermes](module-hermes)）。
+- 接続先dashboardは`hermes-backend`（`hermes dashboard`）で、非loopback bindと認証providerが必要です（[Hermes](module-hermes)）。
 - `HERMES_HOME`（`~/.hermes`）にはapp logだけが書かれます。
 
 ## 実装
