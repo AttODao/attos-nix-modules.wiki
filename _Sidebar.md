@@ -45,6 +45,7 @@
 - [Claude Code](module-claude-code)
 - [Skills](module-skills)
 - [Paseo](module-paseo)
+- [CC Pocket](module-ccpocket)
 
 ## オーディオ
 
