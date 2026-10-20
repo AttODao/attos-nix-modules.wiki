@@ -1,6 +1,6 @@
 # public-services
 
-FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local PaseoはHM）。別のホスト台帳は使いません。
+FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local Paseo・CC PocketはHM）。別のホスト台帳は使いません。
 
 ## Packageとバージョン
 
@@ -25,7 +25,9 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI）とnativeのFo
 | `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
 | `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+`ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
+
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## localhost単独利用
 
@@ -59,6 +61,7 @@ modules.vaultwarden = {
 | `groupware` | loopback nginx HTTP80、local Mailserver連携 |
 | `wireguard-server` | native wg0、client endpoint hostnameはlocalhost |
 | `paseo` | 既存HM user daemon、127.0.0.1:6767 |
+| `ccpocket` | HM user service、127.0.0.1:8765 |
 | `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
 
 - 同種の単独有効化＋同じOSの公開local配置は拒否します。remote recordやdeploy=false登録は単独配置と併用できます。
