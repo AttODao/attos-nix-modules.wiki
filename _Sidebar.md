@@ -25,6 +25,7 @@
 ## アプリ・クライアント
 
 - [Foot](module-foot)
+- [Yazi](module-yazi)
 - [PCManFM](module-pcmanfm)
 - [Floorp](module-floorp)
 - [Discord](module-discord)

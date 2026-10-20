@@ -1,6 +1,6 @@
 # steam
 
-Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有効化します。**Scope:** NixOS + HM。自動依存は[PCManFM](module-pcmanfm)。導入は[Home](Home)。
+Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有効化します。**Scope:** NixOS + HM。自動依存は[Yazi](module-yazi)（Foot経由でFonts）。導入は[Home](Home)。
 
 ## Packageとバージョン
 
@@ -36,7 +36,7 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 
 - GPU driver・32bit graphics/runtime・audio・controller/device権限・storage・実行ユーザー/access・stateVersionはconsumer所有です。
 - Steam library、Proton prefix、ログイン・認証情報は配布/初期化しません。
-- PCManFMの依存先も有効になります。
+- Yaziの依存先（Foot・Fonts）も有効になります。
 - URI handlerは全HMユーザーへ適用されます。
 
 ## 実装

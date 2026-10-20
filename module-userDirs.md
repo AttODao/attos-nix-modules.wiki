@@ -2,7 +2,7 @@
 
 XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存先から導出し、activationでdirectoryを作成します。
 
-**Scope:** Home Manager（HM）。独自moduleの自動依存なし。[Hyprland](module-hyprland)から自動有効化されます。[PCManFM](module-pcmanfm)とは独立した機能です。
+**Scope:** Home Manager（HM）。独自moduleの自動依存なし。[Hyprland](module-hyprland)から自動有効化されます。[Yazi](module-yazi)・[PCManFM](module-pcmanfm)とは独立した機能です。
 
 ## Packageとバージョン
 

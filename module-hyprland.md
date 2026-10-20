@@ -2,7 +2,7 @@
 
 HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・ターミナル・ファイル管理をまとめて設定します。
 
-**Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[PCManFM](module-pcmanfm)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。
+**Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)、[Fcitx5](module-fcitx5)、[Foot](module-foot)、[Yazi](module-yazi)、[userDirs](module-userDirs)。Foot経由で[Fonts](module-fonts)も有効です。[Greeter](module-greeter)は別途選択します。
 
 ## Packageとバージョン
 
@@ -36,7 +36,7 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 
 | キー | 操作 |
 | --- | --- |
-| `SUPER + Return` / `E` | footclient / PCManFM |
+| `SUPER + Return` / `E` | footclient / Footで開くYazi |
 | `SUPER + Space` / `S` / `Comma` | launcher / control-center / Noctalia settings |
 | `SUPER + V` / `Period` | clipboard / emoji launcher |
 | `SUPER + K` / `M` | calendar / system panel |

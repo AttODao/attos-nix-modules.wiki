@@ -2,7 +2,7 @@
 
 PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く既定アプリ、desktop entry、アイコンを設定します。
 
-**Scope:** HM。独自moduleの自動依存なし。[Hyprland](module-hyprland)から有効化されます。[userDirs](module-userDirs)とは独立で、単独ではXDG user directoryを作りません。
+**Scope:** HM。独自moduleの自動依存なし。共有moduleからは自動で有効化されません（[Hyprland](module-hyprland)・[Steam](module-steam)は[Yazi](module-yazi)を有効化します）。[userDirs](module-userDirs)とは独立で、単独ではXDG user directoryを作りません。
 
 ## Packageとバージョン
 
