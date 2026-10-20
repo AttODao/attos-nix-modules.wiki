@@ -6,7 +6,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 
 ## Packageとバージョン
 
-- upstream moduleはrevision `4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2`、取得URL `https://gitlab.com/simple-nixos-mailserver/nixos-mailserver/-/archive/4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2/nixos-mailserver-4a06abf89ea5e38a3e0f9bf12f3036095d4a24a2.tar.gz`、NAR hash `sha256-sj7RiYmHW+d7NjH2TWKozEaYp8nhdGas6/zMKjTCO5k=` で固定し、静的importする。upstream moduleのrevision固定とdaemonのpackage version固定は別。
+- upstream moduleは共有flakeの`flake = false` input `nixos-mailserver`（`gitlab:simple-nixos-mailserver/nixos-mailserver/<rev>`、revとNAR hashは[flake.lock](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/flake.lock)）で固定し、`nixosModules.default`が`./modules`の直後に静的importする。module内で`builtins.fetchTarball`はしない。更新は共有側の`nix flake update nixos-mailserver`で行う。upstream moduleのrevision固定とdaemonのpackage version固定は別。
 
 ## 設定項目
 
@@ -93,7 +93,7 @@ modules.public-services."mail.example.org".mailserver = {
 - 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
 - 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。`stateVersion`はNixOSの`system.stateVersion`とは別物。
-- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。このmoduleはKnot Resolverを有効化しないため、設定例にも既存の`services.kresd`等を保持/用意する。共有`modules.dns`はdnsmasqでありkresdを作らない。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
+- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。このmoduleはKnot Resolverを有効化しないため、設定例にも既存の`services.kresd`等を保持/用意する。共有`modules.dns`はdnsmasqでありkresdを作らず、同じ`127.0.0.1:53`を取り合うため、同一ホストで`modules.dns.enable = true`とmailserverのlocal配備を併用するとassertionで拒否される（別ホストへ分ける）。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
 - optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。
 - upstreamの静的import自体は有効/無効に関係なく存在する。
 
