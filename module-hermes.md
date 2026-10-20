@@ -92,6 +92,8 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 ## 設定の注意
 
 - upstreamはactivation時に`<dataDir>`・`.hermes`・`workspace`等を作成してHermesのaccount/groupへchownし（setgid 2770）、`config.yaml`へNixの`settings`（既定は`terminal.cwd`のみ）をdeep mergeし、`.managed`を置きます。他のkey・`.env`・認証・履歴は変更しません。
+- `.managed`（upstreamの`HERMES_MANAGED`）はconfig.yamlの全keyの変更を拒否します。moduleは両unitで`HERMES_MANAGED=false`にし、Nixが書くkey（`terminal.cwd`と`services.hermes-agent.settings`）だけをHermesのmanaged scope（`HERMES_MANAGED_DIR`、Nix storeの`config.yaml`）で固定します。Hermesは他のkeyを`hermes config set`で変更でき、固定keyの変更は拒否されます。unit外のshell（`sudo -u hermes hermes ...`）は`.managed`を読むため、全keyが変更不可のままです。
+- unit内のHermesは非managedとして動くため、自分で作るfileを0600、directoryを0700にします（managed時はgroup可読）。`hermes update`はNixのinstallとして引き続き拒否されます。
 - provider/model、内蔵password認証（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`）、`dashboard.public_url`・`dashboard.trusted_proxies`は運用者がruntimeでbootstrapします。非loopback bindでは認証が必須です。dashboardはHost headerを検査し、bind addressと`dashboard.public_url`のhostnameだけを受け付けます。`trusted_proxies`はgatewayの送信元IPだけにします。
 - `<dataDir>`全体がmutable stateです。backupでは`state.db`等のSQLiteを停止中または整合性のある方法で保存します。
 
