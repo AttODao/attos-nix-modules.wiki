@@ -89,8 +89,8 @@ modules.public-services."ai.example.org".strata = {
 - power buttonを使うaccountには**`input` group**等のevdev読み取り権限が必要です。moduleはユーザー・group membershipを作りません。logindによる同時poweroffを避けるpolicyもconsumerの責任です。Hyprland moduleでは通常`HandlePowerKey = "ignore"`ですが、**Incus agent有効時は`"poweroff"`**なので一律にignoreとは扱えません。
 - `apiKeyFile`はsymlinkではないroot:root 0400の通常fileを、起動前にprovisionしてください。内容は空白を含まない印字可能ASCIIの非空key（最大8192 bytes、末尾LFは1つだけ可）。長くランダムなkeyを使います。秘密をNix式やstoreへ入れません。
 - keyは起動時に読み、root専用runtime subdirectoryの0600 environment fileへ書きます。sessionにはkeyを渡しません。rotation後は再起動が必要です。秘密provisionerへの依存は必要に応じて標準`systemd.services.<unit>`で追加します。
-- `dataDir`は`RequiresMountsFor`でmountを待ち、`/data`へread-writeで渡します。models・prepared packs・tuning・state等の永続データを置く先です。共有側はroot:指定accountのprimary group、0750のdirectoryを作りますが、既存内容を再帰chownしません。既存mount・データの互換性とpermissionはconsumerで確認してください。
-- containerに`--user`は渡さずimageの既定UIDで動かします。任意UIDでのGPU推論は保証しません。Desktopとの保存先共有・同時起動によるVRAMや可変データの競合もconsumer側で避けます。
+- `dataDir`は`RequiresMountsFor`でmountを待ち、`/data`へread-writeで渡します。models・prepared packs・tuning・state等の永続データを置く先です。共有側は`user`:primary group、0750のdirectoryを作り、各モデルの起動前に`dataDir`内（同一filesystemのみ）で所有者が`user`:primary groupでないfileをchownします（以前のroot実行で作られたfileの引き継ぎ）。containerが`/data/state`に書くAPI keyの控えも`user`から読めます。
+- containerは`--user <user>:<primary group>`と`video`・`render` groupで動かします。[Strata Desktop](module-strata-desktop)の保存先に`<dataDir>/Strata-data`を選ぶと、models・packs・draft layerを共有できます（アプリ側で選ぶ設定で、moduleは自動では共有しません）。両者の同時起動はVRAMと可変データが競合するので、consumer側で避けます。
 - 単独時は127.0.0.1:8080、公開時はbackendUrlのaddress/portへcontainerの8080をpublishします。**Dockerのport publishはNixOS host firewallを迂回します。** gatewayのprivate allowlistはbackendへの直接接続を保護しません。到達性を別途制限し、API keyを必ず使います。
 - console出力はjournalとroot:primary-group 0640の`/run/<unit名から.serviceを除いた名前>/console.log`へ残ります。0750のruntime directoryは停止後も保持し、そのモデルの次回開始でlogを切り詰めます。稼働中のrotationはありません。primary groupの他accountにもlogが読めることを考慮します。
 

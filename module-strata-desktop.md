@@ -34,7 +34,7 @@ flavor・account・保存先・認証・updaterに関する独自optionはあり
 
 - **管理するアプリ本体の更新はNix経由だけで行います。** packageの固定を更新し、利用側inputを採用・適用します。Nix storeのインストールは不変で、アプリ内updaterで置換する運用はしません。
 - このwrapperはupstreamの更新UIやcomponent/engine/model取得を無効化するpatch・設定を追加していません。アプリ内更新を試した際の具体的なUI挙動・download有無・エラーは未検証です。updaterが起動時に動くか、無効化switchがあるかもこの共有実装だけでは保証しません。
-- model・認証・可変stateの保存先を共有moduleで指定・配置・移行しません。これらはアプリと利用者がruntimeで管理し、Nix側で宣言的に上書きしません。API専用moduleの`dataDir`を自動共有しません。
+- model・認証・可変stateの保存先を共有moduleで指定・配置・移行しません。これらはアプリと利用者がruntimeで管理し、Nix側で宣言的に上書きしません。API専用moduleの`dataDir`を自動共有しません。API専用moduleとmodelを共有するには、アプリのmodels folderに`<dataDir>/Strata-data`を選びます（[Strata](module-strata)）。
 - GPU driver・render/KFD deviceへの権限、対応GPUと十分なRAM/VRAM・保存容量はconsumerの責任です。packageがRX 7000向けであることは、対象ホストでのGUI描画・GPU推論の実証ではありません。
 - API専用Strataや他の推論processとの同時起動ではVRAM等を競合させないよう運用してください。
 
