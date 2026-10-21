@@ -8,7 +8,7 @@ StrataのRX 7000向けAppImageをNix packageとして全Home Manager（HM）ユ�
 
 packageの`flavor`引数は既定`amd-rx7900`で、release表も現状この1種類（RX 7000向け）のみです。未対応flavorは評価時にエラーになります。API専用moduleのROCm image選択とは別で、Desktop用の他GPU flavorをmodule optionには公開しません。
 
-AppImage同梱のdesktop entryをNixの`strata-desktop` wrapperへ向け、同梱iconを導入します。WebKitGTK・GTK・Node・Python・HIP engineはbundleを使い、AppImage FHSから除外されたsystem libraryは`appimageTools`に任せます。共有packageで別のWebKitGTKやROCmを追加しません。
+AppImage同梱のdesktop entryをNixの`strata-desktop` wrapperへ向け、同梱iconを導入します。WebKitGTK・GTK・Node・Python・HIP engineはbundleを使い、AppImage FHSから除外されたsystem libraryは`appimageTools`に任せます。共有packageで別のWebKitGTKやROCmを追加しません。同梱PythonのOpenSSLはNixOSにない`/etc/ssl/cert.pem`とhash付き`/etc/ssl/certs`だけを見るため、FHS環境の`profile`で`SSL_CERT_FILE`を設定します（未設定時はhostの`/etc/ssl/certs/ca-certificates.crt`）。無いとmodel・engineの取得が`CERTIFICATE_VERIFY_FAILED`で失敗します。
 
 ## 設定項目
 
