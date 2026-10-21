@@ -10,7 +10,7 @@ HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します
 
 ## Greeterのsession
 
-既定の`programs.hyprland.package`は利用ホストの`pkgs.hyprland`をsymlinkで包装し、`share/wayland-sessions/hyprland.desktop`と`providedSessions`の`hyprland`を除外します。greeterには通常の`Hyprland`を出さず、**`Hyprland (uwsm-managed)`だけ**を提供します。system profile経由でも通常sessionを再表示しません。
+既定の`programs.hyprland.package`は利用ホストの`pkgs.hyprland`をsymlinkで包装し、`share/wayland-sessions/hyprland.desktop`に`NoDisplay=true`を付け、`providedSessions`から`hyprland`を除外します。greeterには通常の`Hyprland`を出さず、**`Hyprland (uwsm-managed)`だけ**を提供します。UWSM sessionは`uwsm start ... hyprland.desktop`でこのentryをIDで参照するため、entry自体は消せません（uwsmは`Hidden`のentryを拒否し、`NoDisplay`は受け付けます。noctalia-greeterは`NoDisplay`のentryを一覧に出しません）。
 
 compositorそのものは再buildせず、binary・portal・documentation等は保持します。HMの`enableXWayland` override後もsession除外を維持し、headless bootstrapもUWSMのままです。標準`programs.hyprland.package`は`mkDefault`なので置換できますが、その場合のsession entry管理はconsumerの責任です。
 
