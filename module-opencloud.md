@@ -67,7 +67,7 @@ modules.public-services."cloud.example.org".opencloud = {
 ## 設定の注意
 
 - `dataDir/environmentFile`は引用符付き絶対runtime文字列です。Nixパスリテラル、store内、colon・改行入りのpathは拒否されます。
-- FQDNは小文字の有効なDNS labelで指定し、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同一backendのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
+- FQDNは小文字の有効なDNS labelで指定し、無効時も検査されます。同じhostnameのHTTP backendは1つにします。同一backendのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
 - OpenCloudのローカル配備は各所有hostで1件まで、remote登録は追加可能です。`deploy = false`は保存先・secret・local unitを要求しません。
 - `stateDir`は`${dataDir}/data`、`OC_CONFIG_DIR`は`${dataDir}/config`（既存`opencloud.yaml`を使い、`/etc/opencloud`は使いません）。tmpfilesはrootを0755/root:root、`config/`を0700/opencloud:opencloudにします。既存データ内部の再帰的ownership修正やmigrationは行わないため、所有者は`services.opencloud.user`（既定`opencloud`）に合わせます。
 - 既定`OC_URL`は登録FQDNのHTTPS URL、`PROXY_TLS = "false"`でgateway側のTLS終端を想定し、`OC_INSECURE = "false"`で証明書検証を維持します。既定`OC_SHARING_PUBLIC_SHARE_MUST_HAVE_PASSWORD = "false"`です。

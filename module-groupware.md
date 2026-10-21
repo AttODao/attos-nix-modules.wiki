@@ -19,7 +19,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 | `enable` | bool | `false` | 登録・有効化 |
 | `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
 | `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。local依存・secret・保存先は不要 |
-| `private` | bool | `false` | 公開CNAMEから除外。gateway HTTP allowlist。backendへの直接アクセス制限は別途必要 |
+| `private` | bool | `false` | gateway HTTP allowlist（Roundcube・Radicaleとも）。同じFQDNのmailserverがpublicならCNAMEとSMTP/IMAPは公開のまま。backendへの直接アクセス制限は別途必要 |
 | `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。Radicaleの`collections`のroot |
 | `productName` | 非空文字列 | `"Mail"` | Roundcubeの表示名。PHP文字列として安全にescapeして生成 |
@@ -95,7 +95,7 @@ native nginxへ元のhostnameのHost headerが届くことも確認する。Trae
 
 ## 設定の注意
 
-- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一FQDNの有効なmailserver等と`private`を一致させる。1 hostnameにHTTP backendは1つ、同じbackendのpublic/private alias混在は不可。
+- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。`private`は同一FQDNのmailserverと別に指定できる。1 hostnameにHTTP backendは1つ、同じbackendのpublic/private alias混在は不可。
 - 同じregistryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`はlocalの保存先・secretを要求しない。
 - 同一hostname mailserverへの自動enableは`groupware.enable && groupware.deploy`時の通常優先度の代入。`host`は`mkDefault`で継承するが、明示overrideして別OSへ分離したlocal Groupwareは拒否する。利用側の`mailserver.enable = false`等と競合する。mailserverの保存先・account・ACME等が不要になるわけではない。
 - DAV認証は都度MailserverのIMAP（Dovecot）ログインに委ねる。mail側のpassword変更は再生成・再起動なしで反映される（login cacheの期限内は前の結果）。Mailserver停止中はDAVへログインできない。公開FQDNはgatewayを指し同一hostから到達できないことがあるため、loopbackを使う（Dovecotはloopbackでの平文loginを許可し、資格情報はhost外へ出ない。Radicaleは起動時に"INSECURE"警告を出す）。hash方式の制約はMailserver側に従う。

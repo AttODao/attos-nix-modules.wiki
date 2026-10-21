@@ -66,7 +66,7 @@ modules.public-services."photos.example.org".immich = {
 ## 設定の注意
 
 - pathは`"/srv/immich"`のような絶対runtime文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否されます。
-- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
+- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameのHTTP backendは1件のみ。同一backendのpublic/private alias混在も不可です。`private`利用時はgatewayのallowlistも設定します。
 - Immichのローカル配備は各所有hostで1件まで。remote登録は追加可能です。`deploy = false`でlocal unit・tmpfiles・必須pathは発生しません。
 - `mediaLocation`は`/data`で、`immich-server`だけに`${dataDir}/library`を`/data`へbindします。DBが公式image由来の絶対path `/data/...`を保持しているため、このlayoutを変えません。tmpfilesは`dataDir`をroot:root 0755、`library`とhostの`/data`（bind先）をimmich:immich 0700にします。
 - 公開時、`backendUrl`のaddressが`127.x`以外なら、firewallはそのaddress宛てのportだけを開けます。`immich-server`は`network-online.target`の後に起動し、`dataDir`のmountを待ちます。

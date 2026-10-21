@@ -22,7 +22,7 @@ Paseoのuser daemonをHome Manager（HM）で構成し、Piをagent providerと�
 | `enable` | boolean | `false` | 登録時`true` |
 | `host` | null または非空文字列 | `null` | 有効時必須。実体が動くOSの`networking.hostName` |
 | `deploy` | boolean | `true` | `false`は管理外endpoint登録のみ。local daemon・Pi依存を作らない |
-| `private` | boolean | `false` | public CNAMEへの掲載可否。hostname内の有効サービスで揃える |
+| `private` | boolean | `false` | trueならこのrecordを公開CNAMEの根拠にしない（hostname内の全有効サービスがprivateならCNAMEから除外） |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | localでは既存envが必要。nullは各ユーザーの`~/paseo/daemon.env` |
 
 hostnameは小文字の有効なFQDNをnamespace keyに指定します。local deploymentは1件までで、**標準`home-manager.users`全体のユーザー数が正確に1名**であることを要求します。Paseoには`backendUrl` optionがなく、HTTP Traefik routeは自動生成しません。

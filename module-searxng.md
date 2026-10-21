@@ -65,7 +65,7 @@ modules.public-services."search.example.org".searxng = {
 
 ## 設定の注意
 
-- local配置は各所有hostで1件まで。hostnameは小文字の有効なFQDNとし、visibility・同一HTTP backend・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は各所有hostで1件まで。hostnameは小文字の有効なFQDNとし、同一HTTP backend・aliasの制約は[公開サービス](module-public-services)に従います。
 - 公開時、`backendUrl`のaddressが`127.`で始まらなければ、firewallを宛先address・portだけ許可します（nftablesは`extraInputRules`、iptablesは`extraCommands`）。送信元は制限しないため、必要ならconsumerのfirewallで絞ります。単独時は開けません。
 - bindするaddressが存在してから起動するよう、`network-online.target`の後に起動し、`environmentFile`のmountを要求します。
 - 設定YAMLはstoreへ生成されます。秘密を含めず、`server.secret_key`のplaceholderはruntimeの`SEARXNG_SECRET`で置換する前提です。env未供給でも評価だけでは内容不足を検出できません。

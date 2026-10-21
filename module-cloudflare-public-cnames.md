@@ -1,6 +1,6 @@
 # cloudflare-public-cnames
 
-有効かつ非privateな [公開サービス](module-public-services)からCloudflare CNAMEを同期します。scope: NixOS。
+有効かつ非privateなサービスを1つ以上持つ [公開サービス](module-public-services)からCloudflare CNAMEを同期します。scope: NixOS。
 
 ## Packageとバージョン
 
@@ -19,7 +19,7 @@
 | `proxied` | bool、false | Cloudflare proxy |
 | `comment` | 非空文字列、`"managed by attos public services"` | stale削除のownership marker |
 
-`records` optionはありません。namespaceから導出し、target自身とprivate hostnameを除外します。
+`records` optionはありません。namespaceから導出し、target自身と、有効なサービスがすべてprivateのhostnameを除外します。
 
 ## 設定例
 

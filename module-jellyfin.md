@@ -73,7 +73,7 @@ modules.public-services."media.example.org".jellyfin = {
 
 ## 設定の注意
 
-- local配置は各所有hostで1件まで。小文字FQDN、visibility統一・HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
+- local配置は各所有hostで1件まで。小文字FQDN、HTTP backend重複・aliasの制約は[公開サービス](module-public-services)に従います。
 - 保存レイアウトは公式imageと同じです。`dataDir`は`${dataDir}/config`、`configDir`は`${dataDir}/config/config`、`logDir`は`${dataDir}/config/log`、`cacheDir`は`${dataDir}/cache`です。tmpfilesは`dataDir`と`cache/config/fonts/music/video`をjellyfin:jellyfin 0755で作成します（中身の再帰的なowner修正はしません）。
 - 既存libraryのpathを保つため、unit内で`music → /music`（read-write）、`video → /video`・`fonts → /usr/local/share/fonts/custom`・`mediaDir → /ytdl-sub`（read-only）をbindします。mediaDirがytdl-subの保存先と一致するよう利用側で指定してください。
 - 公開時、`backendUrl`のaddressが`127.x`以外なら、firewallはそのaddress宛ての8096だけを開けます。単独時はfirewallを開けません。DLNA用のport、GPU passthroughはこのmoduleからは追加しません。

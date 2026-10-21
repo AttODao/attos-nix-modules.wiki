@@ -84,7 +84,7 @@ modules.public-services."keep.example.org".karakeep = {
 ## 設定の注意
 
 - runtime pathは引用符付き絶対文字列です。Nixパスリテラル、store内、colon・改行を含むpathは拒否します。unitの`RequiresMountsFor`は保存rootのみで、secret生成完了を保証しません。
-- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
+- FQDNは小文字の有効なDNS labelで、無効時も検査されます。同じhostnameのHTTP backendは1つにします。同じbackendへのpublic/private alias混在も不可です。private routeにはgatewayのallowlist設定が必要です。
 - Karakeepのローカル配備は各所有hostで1件まで、remote登録は追加できます。`deploy = false`はlocal unit・保存先・secret・Monolith mount・Docker依存を生成しません。
 - 保存先は`${dataDir}/data:/data`と`${dataDir}/meilisearch:/meili_data`。rootは0755/root:root、子directoryは0755/`dataUid:dataGid`です。これらの数値はコンテナーの実行userを自動変更するoptionではありません。imageのuserまたは標準OCI `user`と合わせます。
 - Meilisearchには`MEILI_UPGRADE_DB=true`（`mkDefault`）を渡し、image更新時に旧versionのDBをdumpなしで移行します。移行はatomicではなく、旧versionへ戻せないため、更新前に`meilisearch/`をsnapshotするか、失敗時は削除してKarakeep管理画面から再indexします。

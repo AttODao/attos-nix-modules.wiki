@@ -22,7 +22,7 @@
 | `enable` | boolean | `false` | 登録時`true` |
 | `host` | null または非空文字列 | `null` | 有効時必須。実体が動くOSの`networking.hostName` |
 | `deploy` | boolean | `true` | `false`は管理外endpoint登録のみ。local user serviceを作らない |
-| `private` | boolean | `true` | public CNAMEへの掲載可否。同じhostnameのsshと揃える |
+| `private` | boolean | `true` | trueならこのrecordを公開CNAMEの根拠にしない（同じhostnameのsshもprivateならCNAMEから除外） |
 | `port` | port | `8765` | WebSocket port。firewallは利用側で開ける |
 | `allowClaudeOAuth` | boolean | `false` | `BRIDGE_ALLOW_CLAUDE_OAUTH=1`。API keyの代わりにこのOSのClaude Codeログイン（`~/.claude`）でClaude sessionを動かす。upstreamは利用規約上の不確実性を明記した明示opt-inとしている |
 | `environmentFile` | null または絶対runtime path文字列 | `null` | nullは各ユーザーの`~/.ccpocket/bridge.env` |

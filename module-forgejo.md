@@ -79,7 +79,7 @@ modules.public-services."forge.example.org".forgejo = {
 ## 設定の注意
 
 - `dataDir`は引用符付き絶対runtime文字列です。Nixパスリテラル、Nix store内、colon、改行を含むpathは拒否します。
-- FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameの有効サービスはvisibilityを一致させ、HTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
+- FQDNは小文字の有効なDNS labelで指定します。無効なhostnameは無効サービスでも拒否されます。同じhostnameのHTTP backendは1つにします。同じbackendのpublic/private alias混在も不可です。
 - Forgejoのローカル配備は各所有hostで1件まで。remote登録は追加できます。`deploy = false`はlocal unit・保存先を作りません。
 - WebとSSHは同じFQDNです（`DOMAIN`・`SSH_DOMAIN`ともFQDN、案内portは22）。公開時、所有hostはForgejo内蔵SSH server（`BUILTIN_SSH_SERVER_USER = "git"`）を`<backendUrl address>:2222`でlistenさせ、[Traefik](module-traefik)がTCP 22で受けてそこへ中継します。`private`はHTTPと共通で、trueならSSHもgatewayのallowlist対象です。gateway上の同じ22を使うsshdとは`sshAddresses`でaddressを分けます（指定addressだけで待ち受け、firewallはそのdestination addressだけ許可します）。`deploy = false`の登録も`backendUrl`のaddressの2222へ中継します。Traefikは素のTCP中継なのでForgejoから見た接続元はTraefikです。rate limit等は利用側のfirewallで行います。
 - 公開時、`backendUrl`のaddressが`127.x`以外なら、firewallはそのaddress宛てのHTTP portと2222だけを開けます。unitは`network-online.target`の後に起動します。

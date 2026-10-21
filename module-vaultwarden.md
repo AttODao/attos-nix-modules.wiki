@@ -64,7 +64,7 @@ modules.public-services."vault.example.org".vaultwarden = {
 
 ## 設定の注意
 
-- local配置は各所有host・サービス種別で1件のみ。追加hostnameは`deploy = false`で登録します。FQDNは小文字の有効なDNS labelにします。同じhostnameのvisibility統一、HTTP backendの重複・public/private alias制約は[公開サービス](module-public-services)に従います。
+- local配置は各所有host・サービス種別で1件のみ。追加hostnameは`deploy = false`で登録します。FQDNは小文字の有効なDNS labelにします。同じhostnameのHTTP backendの重複・public/private alias制約は[公開サービス](module-public-services)に従います。
 - データは`${dataDir}/vw-data`（`DATA_FOLDER`）です。tmpfilesはrootを0755/root:root、`vw-data`を0700/vaultwarden:vaultwardenにします（中身の再帰的なowner修正はしません）。unitには`vw-data`を`ReadWritePaths`として渡します。
 - `RequiresMountsFor`は保存rootとenv pathを含みますが、secret producerの完了は保証しません。生成順序とrotation時のrestartを利用側で設定してください。
 - SMTP等の固定host mappingはconsumerが`extraHosts."mail.example.org" = "10.250.0.2";`で選択します。host全体の`/etc/hosts`へ入るため、同じhostの他プロセスにも見えます。

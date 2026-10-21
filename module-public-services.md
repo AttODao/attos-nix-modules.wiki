@@ -15,7 +15,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `enable` | bool、false | サービス登録を有効化 |
 | `host` | null / 非空文字列、null | 実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
-| `private` | bool、通常false | 公開CNAMEから除外し、gatewayのHTTP/TCP allowlist対象。SSH・Hermes・MCSManagerは既定true |
+| `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManagerは既定true |
 
 Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
@@ -143,7 +143,7 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 
 ## 設定の注意
 
-- FQDNは小文字の有効なDNS label、各label最大63文字・全体最大253文字です。同じhostnameの有効なサービスは同じvisibilityである必要があります。
+- FQDNは小文字の有効なDNS label、各label最大63文字・全体最大253文字です。`private`はサービスごとに指定でき、同じhostnameでpublicとprivateを併用できます（例: Mailserverを公開したままGroupwareのWebだけprivate）。公開CNAMEは有効なpublicサービスが1つでもあれば作られます。
 - 1 hostnameにつきHTTP backendは1つ。同じbackendUrlのpublic/private alias混在も拒否します。
 - 既存unit/container名を保持するため、同じownerの同種localサービスは1件まで。remote登録は複数可です。
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。

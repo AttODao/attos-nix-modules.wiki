@@ -103,7 +103,7 @@ modules.public-services."vpn.example.org".wireguard-server = {
 
 ## 設定の注意
 
-- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。同一hostnameの有効な他サービスとvisibilityを一致させる。
+- サービスごとのlocal deploymentは1件まで。FQDNは小文字の有効なDNS label。
 - peerは標準のnative peer unit（`wireguard-wg0-peer-<client>`、networkd backendではnetdev）で設定される。client追加・削除はrebuildで反映する。
 - 生成client設定は`Address = <address>/32`（`ipv6Address`指定時は`, <ipv6Address>/128`を追加）、指定DNS、server public key、（指定時）preshared key、endpoint、`AllowedIPs = 0.0.0.0/0`（`ipv6Address`指定時は`, ::/0`を追加）、`PersistentKeepalive = 25`。split tunnelを設定する独自optionはない。IPv6 DNSが型/runtime検査を通っても、生成IPv4 routeだけで到達できるとは限らない。
 - client configは全入力を検査してからfile単位でatomic交換する（全file一括transactionではない）。既定directoryは0700、configは0600。`clientConfigSync.fileMode` で信頼したgroupの読取/書込を選べます。削除したclientに対応する`*.conf`は削除するため、他用途のconfigを同じdirectoryへ置かない。

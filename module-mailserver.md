@@ -90,7 +90,7 @@ modules.public-services."mail.example.org".mailserver = {
 
 ## 設定の注意
 
-- 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。同一hostnameの他サービスとも`private`を一致させる。
+- 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。`private`は同一hostnameの他サービス（Groupware等）と別に指定できる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
 - 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。`stateVersion`はNixOSの`system.stateVersion`とは別物。
 - RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。このmoduleはKnot Resolverを有効化しないため、設定例にも既存の`services.kresd`等を保持/用意する。共有`modules.dns`はdnsmasqでありkresdを作らず、同じ`127.0.0.1:53`を取り合うため、同一ホストで`modules.dns.enable = true`とmailserverのlocal配備を併用するとassertionで拒否される（別ホストへ分ける）。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
