@@ -64,6 +64,7 @@
 - [WireGuard server](module-wireguard-server)
 - [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)
+- [Host report](module-host-report)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 
 ## 公開サービス

@@ -2,7 +2,7 @@
 
 単独利用は `modules.hermes.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 9119）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、upstreamのNixOS module（`services.hermes-agent`）でnative systemd serviceとして配置するNixOS専用moduleです。Home Manager設定はありません。両unitは既定拒否のsandboxで動き、Hermesが読み書きできるhost pathは`dataDir`だけです。Hermesはsudo・Nixの`trusted-users`を持たず、`nix shell`とdevenvで作業用の環境を自分で組みます。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`.env`・credential・履歴はmoduleが生成・管理しません。
+Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、upstreamのNixOS module（`services.hermes-agent`）でnative systemd serviceとして配置するNixOS専用moduleです。Home Manager設定はありません。両unitは既定拒否のsandboxで動き、Hermesが読み書きできるhost pathは`dataDir`だけです。追加の閲覧専用pathは`readOnlyPaths`へ明示します。Hermesはsudo・Nixの`trusted-users`を持たず、`nix shell`とdevenvで作業用の環境を自分で組みます。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`.env`・credential・履歴はmoduleが生成・管理しません。
 
 ## Packageとバージョン
 
@@ -27,6 +27,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（assertion）。gatewayから届くdashboardのURL |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
+| `readOnlyPaths` | `listOf absolutePath` | `[]` | 明示したhost pathを両unitへread-only bind。不在pathは無視し、Unix permissionは維持。credential・管理socketを公開しない |
 | `user` / `group` | `nonEmptyStr` | `"hermes"` | 利用側が用意する既存account・group |
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。
@@ -76,7 +77,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 両unit（`hermes-agent`、`hermes-backend`）に同じ設定を掛けます。Hermesがterminalで起動するprocess、devenvの`devenv up`もunit内で動くため同じ制限を受けます。
 
 - `/mnt` `/media` `/srv` `/opt` `/var` `/run`をread-onlyのtmpfsで空にし、`ProtectHome = "tmpfs"`で`/home` `/root`を空にしたうえで、`dataDir`だけをbindします。これらの下に他サービスのデータが増えても、Hermesからは見えません。
-- read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`、glibcが`/var/run/nscd`で探すnscdのsocket、systemd-resolvedの`/run/systemd/resolve`（`/etc/resolv.conf`のlink先。Goなどnscdを使わないresolver用）だけです。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
+- read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`、glibcが`/var/run/nscd`で探すnscdのsocket、systemd-resolvedの`/run/systemd/resolve`（`/etc/resolv.conf`のlink先。Goなどnscdを使わないresolver用）に加え、`readOnlyPaths`を`-<path>`でbindします（[host-report](module-host-report)のJSON等）。既定は空で、書き込みを許しません。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
 - `ProtectSystem=strict`、`NoNewPrivileges`、`CapabilityBoundingSet=`（capabilityなし）、`PrivateTmp`、`PrivateDevices`、`ProtectProc=invisible`（他processを見せない）、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`RestrictSUIDSGID`、`RestrictAddressFamilies`（unix・inet・netlink）。
 - `users.users.<user>.linger`は禁止です（assertion）。upstreamはlinger時、cronのworkerをuser managerの`systemd-run --user --scope`で起動し、そのworkerはsandboxの外で動くためです。無効時cronはgatewayのprocess内で動きます（gatewayの再起動で実行中のjobは中断）。
 - 宛先の制限はmoduleでは行いません。host固有のaddressになるため、利用側のfirewallで、Hermesのuidとnixのbuilder（FODはhostのnetworkを使う）から、private network・localhostへの新規接続を拒否してください。
