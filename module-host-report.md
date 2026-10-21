@@ -23,6 +23,8 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 | `alert.staleAfter` | 正整数（秒） | 3600。future timestampもclock skewとして報告 |
 | `alert.authFailures` | 正整数 | 20件/収集interval。journal行数で、ログイン試行数とは限らない |
 | `alert.diskPercent` | 1–100 | 90 |
+| `alert.smartPercentageUsed` | nullOr 1–255 | 80。NVMe percentage_usedが以上なら警告、nullでこの判定だけ無効 |
+| `alert.diskWritesPerDayGB` | nullOr 正整数 | null（無効）。decimal GB（10^9 bytes）/24hの超過。consumerが機器に適した値を指定 |
 | `logChecks.<name>.units` | listOf str | 対象system unit。空listはsudo identifier限定 |
 | `logChecks.<name>.pattern` | Python regex | 必須。named group `user`・`command`・`action`だけを短い例として保存 |
 | `logChecks.<name>.ipPattern` | nullOr regex | null。最初のcaptureをIPとして検証して上位10件を集計 |
@@ -32,9 +34,9 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 ## 保存とJSON
 
-- `/var/lib/host-report/<host>.json`: schema=1、host、generated_at（UTC）、interval_start、system（current/booted/reboot_required・boot artifact差分）、uptime/load/memory、failed_units、containers/instances、disks/btrfs/smart、wireguard、nft_dynamic_sets、security、security_24h、errors、fetch、problems。
+- `/var/lib/host-report/<host>.json`: schema=1、host、generated_at（UTC）、interval_start、system（current/booted/reboot_required・boot artifact差分）、uptime/load/memory、failed_units、containers/instances、disks/btrfs/smart、disk_writes/swap_io、wireguard、nft_dynamic_sets、security、security_24h、errors、fetch、problems。
 - `<peer>.json`: 最後に正常取得したpeerのJSON。4MiBまで、host/schemaとalert対象fieldを検証しatomic置換。失敗時は古いfileを残し、自ホストのfetch.ok=falseとunreachable/stale問題を更新。
-- `private/state.json`: journal cursor、ローリング24時間の件数（最大2048 interval）、最後の送信時刻・問題キー。root専用0700 directory、0600 file。
+- `private/state.json`: journal cursor、ローリング24時間の件数（最大2048 interval）、I/Oカウンタ履歴（boot ID付き、最大2048 sample）、最後の送信時刻・問題キー。root専用0700 directory、0600 file。
 - report directoryは0750。readerGroup指定時はroot:group・JSON 0640、未指定時はroot:root・JSON 0600。
 - publish時だけ`/var/lib/host-report-publish/<host>.json`（0644）へ複製。専用0755 directoryには自ホストfileだけを置き、DynamicUser・ProtectSystem=strict・書込権限なしのHTTP processへ渡します。private stateやpeer fileは配信しません。
 
@@ -42,9 +44,26 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 journalは前回cursor以降、初回は直近15分。cursor消失時は直近15分を再読してcoverage警告を出します。1回50001行を上限に読み、上限到達は異常として報告します。journal vacuumや長時間停止による履歴欠落は復元しません。24時間集計は取得できたintervalの合計です。
 
+## SMARTとI/O
+
+`smartctl --json -H -A -i`の選択fieldだけを保存します（`-i`はmodel取得用）。未提供値はnull、serialは保存しません。schema=1の追加fieldとして扱い、旧peerのレポートも通知処理で読めます。
+
+- 共通: `device`, `model`, `passed`, `exit_status`, `exit_status_meanings`, `temperature`（℃）, `power_on_hours`。
+- `exit_status_meanings`: bit 0はcommand line parse、1はopen/identify失敗または低電力、2はSMART command/checksum、3はdisk failing、4はprefail属性threshold以下、5は過去のthreshold超過、6はerror log、7はself-test log。後半は主にATA用で、非zeroをすべて故障と断定せずFAILED/CHECKと詳細で区別します。
+- `nvme`: `critical_warning`（数値）, `critical_warning_meanings`（0x01 spare below threshold、0x02 temperature、0x04 reliability degraded、0x08 read-only、0x10 volatile backup failed、0x20 PMR read-only）, `available_spare`, `available_spare_threshold`, `percentage_used`, `data_units_written`, `data_units_written_bytes`（1 unit = 512000 bytes）, `media_errors`, `unsafe_shutdowns`。percentage_usedは100%を超える値も保持します。
+- `ata`: ID 5 `reallocated_sectors`, 197 `pending_sectors`, 198 `offline_uncorrectable`, 241 `total_lbas_written` のraw.value。241の単位はvendor依存なのでbytes換算しません。
+- `disk_writes`: `/proc/diskstats`と`/sys/block/<dev>/device`から実ディスクを選択し、partition・dm・loop・zram等を除外。`device`, `write_sectors`（起動後累計、常に512 bytes/sector）, `count`（窓内sector）, `written_bytes_24h`を記録します。
+- `swap_io`: `/proc/vmstat`の`pswpin`/`pswpout`ごとに`pages`（起動後累計）, `count`（窓内page）, `bytes_24h`を記録し、`page_size`はOSから取得します。swap専用の通知しきい値は設けず、書込増加の切り分けに利用します。
+
+I/O各項目に`observed_seconds`, `window_complete`, `discarded_intervals`を併記します。24時間境界より前の直近sampleを1個保持し、窓内の**全体が観測できた区間だけ**を合計します。境界をまたぐ区間は配分せず除外するため、通常でも観測時間は24時間より1収集intervalほど短くなる場合があります（過大評価しない下限値）。長時間停止中も同一bootでカウンタが連続していれば差分は利用できます。boot ID変更・カウンタ減少・デバイス欠落をまたぐ区間は破棄し、窓の履歴不足または破棄区間があれば`window_complete=false`。外挿はせず、その間は書込警告を抑止します。24時間内に2048 sampleを超える手動起動等でも、履歴を切り詰めcoverage不足として扱います。
+
+SMART形式の根拠は上流の[nvmeprint.cpp](https://github.com/smartmontools/smartmontools/blob/master/smartmontools/nvmeprint.cpp)、[ataprint.cpp](https://github.com/smartmontools/smartmontools/blob/master/smartmontools/ataprint.cpp)、[smartctl man](https://github.com/smartmontools/smartmontools/blob/master/smartmontools/smartctl.8.in)のEXIT STATUSです。
+
 ## アラートと制約
 
 新しい問題キーを検出したら即送信し、継続はrepeatIntervalごと、解消はresolvedを送ります。送信失敗では送信状態を進めず、次回再試行します。メールは問題キー・unit名・件数・上位IPなどの短い要約です。対象はstale/unreachable、収集エラー、failed unit、disk、Btrfs error counter、SMART、停止container、Running/Stopped以外のIncus instance（Error等）、認証失敗です。reboot要否・WireGuardの非接続・Stoppedのinstance（Incusは前回の起動状態を復元するため、意図的な停止と区別できない）は状態情報で、単独では警報にしません。
+
+SMART異常は `smart/<device>` とし、例えば `SMART /dev/nvme0 FAILED: critical_warning=0x04 (reliability degraded), percentage_used=225%, spare=100%, ...` のように原因と値を通知します。`smart-wear/<device>` はpercentage_usedが設定値以上、またはavailable_spareが機器のthreshold+10ポイント以下で警告します（spare判定は常時有効）。`disk-writes/<device>` は完全な履歴窓で観測書込量がdiskWritesPerDayGBを超過した場合だけ通知します。これらも既存の新規・継続・解消通知に従います。
 
 root collectorはjournal、管理socket、nft、disk deviceへアクセスしますが、readerへその権限は渡しません。collectorはProtectSystem=strict、StateDirectory、PrivateTmp、NoNewPrivileges、低CPU/IO優先度を使用します。alert有効時はPostfixのqueue（`/var/lib/postfix/queue`または`/var/spool/postfix`）だけを追加の書込先にします。別MTAのqueue/sandbox互換性は利用側で検証が必要です。
 
