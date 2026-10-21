@@ -26,6 +26,12 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
 
 Forgejo SSHはTCP 22で受け、Forgejoの`backendUrl`のaddressの2222へ転送します。`sshAddresses`を指定するとaddressごとにentrypointを作ってそのaddressだけでlistenし、`[]`なら全addressでlistenします。
 
+## サービス別private HTTP追加許可
+
+公開recordの`privateExtraNetworks`（既定`[]`）で、そのサービスのprivate HTTPだけに送信元IP/CIDRを追加できます。非空なら`private = true`必須です。`privateNetworks ++ privateExtraNetworks`を使うhostname/service別middlewareを作り、他routeとglobal baselineは変更しません。MCSManager管理Webと`/daemon/`は同じ追加許可を使います。globalの`privateNetworks`は引き続き非空必須です。
+
+Forgejo SSH・mailのprivate TCP routeはglobalのみ、game TCP/UDPやendpoint-only SSHも変更しません。firewall・routing・proxy headerの信頼・認証の代わりにはなりません。設定例・型は[公開サービスAPI](module-public-services#サービス別private-http追加許可)を参照してください。
+
 ## 設定例
 
 ```nix
@@ -35,6 +41,7 @@ Forgejo SSHはTCP 22で受け、Forgejoの`backendUrl`のaddressの2222へ転送
     host = "development"; # backendを所有するOS
     deploy = false; # この例は管理外endpoint登録のみ
     private = true;
+    privateExtraNetworks = [ "192.168.50.0/24" ]; # このHTTPサービスだけに追加
     backendUrl = "http://10.88.0.10:4444";
   };
   modules.traefik = {

@@ -93,6 +93,8 @@ gateway自身でゲームを動かす場合、server-nixは`tcpPorts`/`udpPorts`
 - unitは`Restart = "on-failure"`、`UMask = "0077"`、`ProtectSystem = "strict"`、`ProtectHome = true`、`CapabilityBoundingSet = []`等。webはdaemonの後に起動し`wants`します。
 - local配置は各所有hostで1件のみで、単独利用と公開local配置の同時有効化は不可です。
 
+公開recordの`privateExtraNetworks`は管理Webと`/daemon/`の両HTTP経路に同じ追加許可を与えます。game TCP/UDPの公開範囲は変えません（[公開サービスAPI](module-public-services)）。
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mcsmanager/default.nix): 公開option。

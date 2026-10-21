@@ -89,6 +89,8 @@ modules.public-services."forge.example.org".forgejo = {
 - SMTPは`smtp+starttls`・587、Actionsは有効で既定URLは`https://data.forgejo.org`、`OFFLINE_MODE = true`、reverse proxyの`X-Forwarded-*`を1段trustします。[Actions runner](module-forgejo-actions-runner)は別moduleであり自動配備されません。
 - HMユーザーなしでも利用できます。
 
+`privateExtraNetworks`は[公開サービスAPI](module-public-services)の共通optionです。Forgejo Webのprivate HTTPだけに追加許可を与え、SSHのprivate TCP allowlistはglobalの`modules.traefik.privateNetworks`だけを使います。
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/forgejo/default.nix): 全公開option、singleton検査、`services.forgejo`設定、mount要件、firewall。

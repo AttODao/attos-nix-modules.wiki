@@ -8,6 +8,7 @@
 - [README](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
+- [Strata API専用session](module-strata) / [Strata Desktop](module-strata-desktop)
 
 ## 新しい環境の作成
 
@@ -16,8 +17,8 @@
 ## バージョンの読み方
 
 - moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#claude-code` 等）専用です。
-- custom packageの固定versionとOCIの既定image tagは各ページに記載します。
-- Home Managerのsourceは `640725978b99076e18e069f6e7d2959124584f8f` 固定。stateVersionとは別です。
+- custom packageの固定version・hashとOCI imageのtag・digestは各ページから実装の`package.nix` / moduleへ案内します。具体値は実装を参照してください。
+- Home Managerのsourceは`flake.nix` / `flake.lock`で固定します。stateVersionとは別です。
 
 ## 共通の注意
 

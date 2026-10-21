@@ -97,6 +97,8 @@ modules.public-services."mail.example.org".mailserver = {
 - optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。
 - upstreamの静的import自体は有効/無効に関係なく存在する。
 
+公開recordの`privateExtraNetworks`はHTTP専用なので、MailserverのTCP allowlistを広げません。private mail TCPはglobalの`modules.traefik.privateNetworks`だけを使います。GroupwareのHTTPに追加許可が必要なら、同じFQDNでも`groupware.privateExtraNetworks`へ指定します（[公開サービスAPI](module-public-services)）。
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/mailserver/default.nix): 公開option・固定upstream import。

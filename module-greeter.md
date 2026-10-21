@@ -15,12 +15,14 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 | --- | --- | --- |
 | `modules.greeter.enable` | bool | `false` |
 | `modules.greeter.cursor` | null または package | 既定は`config.modules.desktop-theme.cursor`。greeter有効時に非null必須（assertion）。`pkgs.fetchurl`などで取得したarchiveを渡す |
+| `modules.greeter.defaultUser` | null / 非空文字列 | `null`。事前選択するaccount。nullならuser欄は空のまま |
 | `modules.greeter.output` | null または string | `null`。nullなら出力選択をNoctaliaに任せる |
 
 関連する標準NixOS option:
 
 - `services.displayManager.noctalia-greeter.enable = true`、`package`、`settings`。
-- `settings.user.default = "attodao"`、`settings.session.default = "Hyprland (uwsm-managed)"`。
+- `defaultUser`指定時だけ`settings.user.default`を追加。`settings.session.default = "Hyprland (uwsm-managed)"`。Hyprlandの共有既定packageは通常の`Hyprland` sessionを除外し、UWSM管理sessionのみを提供します。
+- [Strata](module-strata)を別途有効にすると`Strata (API only)`も選べます。指定accountでログインし、API専用VT sessionを起動します。greeterの既定sessionは変えません。
 - `settings.cursor.theme = config.modules.desktop-theme.cursorName`（既定`Custom-Cursors`）、`size = config.modules.desktop-theme.cursorSize`（既定48）、`path = "<生成package>/share/icons"`。
 - `output`指定時のみ`settings.output.name`を追加。user/session/cursorの各値とoutput.nameは`mkDefault`で、標準NixOS optionへの通常代入で変更できます。
 - 標準Noctalia Greeter moduleがgreetdを構成します。
@@ -46,7 +48,7 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 }
 ```
 
-既定ユーザーを変える場合は`services.displayManager.noctalia-greeter.settings.user.default = "alice";`をNixOS設定へ追加し、対応ユーザーはconsumerが作成します。`attopkgs`の手動供給やHMの別importは不要です。
+ユーザーを事前選択する場合は`modules.greeter.defaultUser = "alice";`をNixOS設定へ追加し、対応ユーザーはconsumerが作成します。`attopkgs`の手動供給やHMの別importは不要です。
 
 ## 設定の注意
 

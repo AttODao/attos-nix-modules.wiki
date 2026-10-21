@@ -16,8 +16,9 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `host` | null / 非空文字列、null | 実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
 | `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManagerは既定true |
+| `privateExtraNetworks` | 非空文字列のlist、`[]` | private HTTP routeだけの追加許可IP/CIDR。非空なら`private = true`必須。TCPは変更しない |
 
-Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -27,11 +28,30 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI）とnativeのFo
 
 `ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+
+## サービス別private HTTP追加許可
+
+`modules.public-services."<FQDN>".<service>.privateExtraNetworks`は非空文字列のlist（既定`[]`）です。非空の指定には`private = true`が必須で、無効recordでもこの組み合わせを検査します。standaloneの`modules.<service>`にはありません。
+
+Traefikは指定recordのprivate HTTP routeだけにhostname/service別の`ipAllowList`を生成し、許可範囲を`modules.traefik.privateNetworks ++ privateExtraNetworks`にします。追加指定のないrouteは従来の共通baselineを使い、他サービスやpublic routeは広げません。baselineの非空要件もなくなりません。MCSManagerの管理Webと`/daemon/`の両HTTP経路には同じ追加許可を使います。
+
+```nix
+modules.public-services."code.example.org".code-server = {
+  enable = true;
+  host = "development";
+  deploy = false; # この例は管理外endpoint登録
+  private = true;
+  privateExtraNetworks = [ "192.168.50.0/24" ];
+  backendUrl = "http://10.88.0.10:4444";
+};
+```
+
+追加は**HTTPのみ**です。Forgejo SSHとmailのprivate TCP routeはglobalの`privateNetworks`だけを使い、UDP/game port・SSH endpointには適用しません。firewall開放・routing・proxy headerの信頼・アプリ認証を変更しません。gatewayから実際に見える送信元IP/CIDRをconsumerで指定します。
 
 ## localhost単独利用
 
-`modules.<service>.enable = true`で同じ実装を起動します。公開recordは作らず、DNS・CNAME・Traefikも有効にしません。service固有の既存typed optionを共用し、`hostname`は既定`localhost`です。endpoint専用の`host/deploy/private/backendUrl/backendAddress`はありません。
+`modules.<service>.enable = true`で同じ実装を起動します。公開recordは作らず、DNS・CNAME・Traefikも有効にしません。service固有の既存typed optionを共用し、`hostname`は既定`localhost`です。endpoint専用の`host/deploy/private/privateExtraNetworks/backendUrl/backendAddress`はありません。
 
 ```nix
 modules.ollama.enable = true;
@@ -53,6 +73,7 @@ modules.vaultwarden = {
 | `hermes` | HTTP9119 |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
+| `strata` | HTTP8080（greeterからon-demand起動） |
 | `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |
 | `code-server` | HTTP4444 |

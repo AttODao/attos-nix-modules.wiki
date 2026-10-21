@@ -33,6 +33,7 @@
 - [Thunderbird](module-thunderbird)
 - [OpenCloud Client](module-opencloud-client)
 - [Open-Deck Desktop](module-open-deck-desktop)
+- [Strata Desktop](module-strata-desktop)
 - [Pandora Launcher](module-pandora-launcher)
 
 ## 開発・シェル・AIクライアント
@@ -90,6 +91,7 @@
 ## AI・検索・実行環境
 
 - [Ollama / Open WebUI](module-ollama)
+- [Strata API専用session](module-strata)
 - [Open Terminal](module-open-terminal)
 - [SearXNG](module-searxng)
 - [Hermes](module-hermes)

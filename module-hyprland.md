@@ -8,6 +8,14 @@ HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・タ
 
 HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
 
+## Greeterのsession
+
+既定の`programs.hyprland.package`は利用ホストの`pkgs.hyprland`をsymlinkで包装し、`share/wayland-sessions/hyprland.desktop`と`providedSessions`の`hyprland`を除外します。greeterには通常の`Hyprland`を出さず、**`Hyprland (uwsm-managed)`だけ**を提供します。system profile経由でも通常sessionを再表示しません。
+
+compositorそのものは再buildせず、binary・portal・documentation等は保持します。HMの`enableXWayland` override後もsession除外を維持し、headless bootstrapもUWSMのままです。標準`programs.hyprland.package`は`mkDefault`なので置換できますが、その場合のsession entry管理はconsumerの責任です。
+
+[Strata](module-strata)を別途有効にすると`Strata (API only)`もsession選択へ加わります。これはHyprlandなしのVT/API sessionです。
+
 ## 設定項目
 
 独自optionはすべてNixOS側です。
