@@ -13,6 +13,9 @@
 | `modules.traefik` のoption | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `enable` | bool、false | gateway |
+| `accessLog.enable` | bool、false | 最小JSON access logを有効化 |
+| `accessLog.rotate` | 正整数、7 | 日次archive保持世代（現行fileを除く） |
+| `fail2ban.enable` | bool、false | Webログイン失敗の`traefik-auth` jail。`accessLog.enable`必須 |
 | `environmentFile` | null / runtime絶対path文字列、null | 有効時必須。`CLOUDFLARE_API_TOKEN` |
 | `privateNetworks` | 非空文字列のlist、`[]` | private HTTP/TCP routeがあれば非空必須、CIDR allowlist |
 | `certificateDomains` | submodule list、`[]` | 明示的なwildcard等のcertificate要求。空ならhostname ruleから要求 |
@@ -54,7 +57,50 @@ Forgejo SSHはTCP 22で受け、Forgejoの`backendUrl`のaddressの2222へ転送
 - privateはIP allowlistであって認証ではありません。
 - Sunshineだけは自己署名Web UI用の内部transportに`insecureSkipVerify = true`を設定します。transport名は登録FQDNです。公開registryに`insecureSkipVerify` optionはありません。他のHTTPS upstream（code-server / Groupware等）は証明書を検証します。
 
+## Access logとfail2ban
+
+両方ともopt-inです。入口のgatewayだけで有効にします。
+
+```nix
+{
+  modules.traefik.accessLog.enable = true;
+  modules.traefik.fail2ban.enable = true;
+  # consumerが実際のproxy接続元・管理端末を必要最小限のIP/CIDRで列挙する。
+  services.fail2ban.ignoreIP = [ "192.0.2.10/32" "10.10.0.0/24" ];
+  # 標準optionで通常代入できる。共有moduleにjail設定の独自APIはない。
+  services.fail2ban.jails.traefik-auth.settings.maxretry = 10;
+}
+```
+
+`/var/log/traefik/access.log`はJSON形式で、`ClientHost`・`DownstreamStatus`・`RequestHost`・`RequestMethod`・`RequestPath`・`RouterName`とlogrusの`time`（付随する`level`・`msg`）だけを残します。headers・query parameters・bodyを保存しません。pathやIPも個人情報になり得るため、directoryは0700、fileは0600（traefik所有）です。systemdの`LogsDirectory`とtmpfilesで初回起動時から書込先を用意します。logrotateは日次、既定7 archive＋現行file、圧縮（直前世代は遅延圧縮）で、USR1によりTraefikがfileを開き直します。低traffic時は空fileをrotationしないため、日数による厳密な削除保証ではありません。
+
+jailは`services.fail2ban`を有効にし、fileをpollingします。公開registryの有効HTTP routeからhostnameごとにfilterを生成し、method=`POST`・path・statusに加えて`RouterName=<hostname>@file`も照合します。未登録/無効なサービスや他hostnameの401/403は数えません。対応routeがなければjailは無効です。既定は10分に10回で1時間、再犯時は延長（最大1日）。全port・protocolを遮断するNixOSのbackend別allports action（`protocol=all`）を使い、HTTP(S)・mail・Forgejo SSH等の入口を一括して拒否します。UDP listenerも対象です。各settingsは`mkDefault`なので標準optionで調整できます。filter変更もfail2banのrestart triggerに含まれます。
+
+### 対応する署名と根拠
+
+採用package/versionは利用ホストの`flake.lock`を参照します。以下の上流実装のroute・失敗分岐・HTTP mappingを確認した署名だけを含めます。
+
+| service | POST path / status | 上流実装 |
+| --- | --- | --- |
+| Forgejo | `/user/login` / 200 | [router](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/routers/web/web.go)、[SignInPost](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/routers/web/auth/auth.go)・[RenderWithErr](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/services/context/context_response.go)：認証失敗はformを再描画、通常成功・2FAへの遷移はredirect。form検証や禁止accountの再描画も含む |
+| Immich | `/api/auth/login` / 401 | [controller](https://github.com/immich-app/immich/blob/main/server/src/controllers/auth.controller.ts)、[AuthService.login](https://github.com/immich-app/immich/blob/main/server/src/services/auth.service.ts)：不一致はUnauthorizedException、[OpenAPI](https://github.com/immich-app/immich/blob/main/open-api/immich-openapi-specs.json)のserver prefixは`/api` |
+| Jellyfin | `/Users/AuthenticateByName`（大小文字非区別） / 401 | [UserController](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Api/Controllers/UserController.cs)、[SessionManager](https://github.com/jellyfin/jellyfin/blob/master/Emby.Server.Implementations/Session/SessionManager.cs)：不一致はAuthenticationException、[ExceptionMiddleware](https://github.com/jellyfin/jellyfin/blob/master/Jellyfin.Api/Middleware/ExceptionMiddleware.cs)が401へ変換 |
+| AttOsHoYoDashboard | `/api/v1/auth/login` / 401 | [HTTP route](https://git.attodao.cc/AttODao/AttOsHoYoDashboard/src/branch/main/src/dashboard/http/auth.rs)、[accounts.login](https://git.attodao.cc/AttODao/AttOsHoYoDashboard/src/branch/main/src/dashboard/auth/accounts.rs)、[HTTP response](https://git.attodao.cc/AttODao/AttOsHoYoDashboard/src/branch/main/src/dashboard/http/response.rs)：不一致はUnauthorized→401 |
+
+Vaultwardenの`POST /identity/connect/token` / 400は**不採用**です。[identity.rs](https://github.com/dani-garcia/vaultwarden/blob/main/src/api/identity.rs)ではpassword失敗だけでなく、正常な2FA challenge（`Two factor required`）やrefresh token失効も同じstatusになるため、access logだけでは区別できません。Roundcube/groupware・OpenCloud・Karakeep・MCSManagerなどは認証失敗を安全に区別できる署名が未確認のため含めません。一般の401/403、通常GET、期限切れsession等を包括するfilterは作りません。path別prefixや上流login仕様を変更した場合は署名の再確認が必要です。
+
+JSONのkey順は[Traefikのlogrus.JSONFormatter](https://github.com/traefik/traefik/blob/master/pkg/middlewares/accesslog/logger.go)→[logrusのencoding/json encoder](https://github.com/sirupsen/logrus/blob/master/json_formatter.go)→[Goのmap key sort](https://pkg.go.dev/encoding/json#Marshal)に依存します。filterは保持fieldの順序と境界を固定し、ban対象は先頭の`ClientHost`にあるIP literalだけです。headerからの偽装を防ぐため、Traefikの`forwardedHeaders.insecure`や広い`trustedIPs`を有効にしないでください。
+
+### 運用上の制約
+
+- NATを共有する利用者もIP単位でまとめてbanされます。proxy/CDNの背後に置く場合はClientHostの信頼境界と実IPを別途確認してください。
+- backendのTCP接続元にはgatewayのIPだけが見えます。backendでgatewayをbanすると全利用者を遮断するため、consumerのignoreIPへ必ず必要なproxy送信元を入れます。共有moduleは機器固有IPを既定にしません。
+- mail（SASL/IMAP等）やForgejo SSHの認証失敗はHTTP access logに出ず、TCP中継で実IPも失われます。PROXY protocol等を双方で設計しない限り、このjailでは検出できません。Web失敗によるIP banはこれらのTCP listenerにも効きます。
+- 保存先・fail2ban設定の評価とサンプルregex検証は、実機のban/unban・rotation・login動作を保証しません。適用後に各動作を確認してください。
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/default.nix)
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix)
+- [access-log.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/access-log.nix)
+- [fail2ban.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/fail2ban.nix)
