@@ -15,8 +15,9 @@ AppImage同梱のdesktop entryをNixの`strata-desktop` wrapperへ向け、同�
 | option | 型・既定値 | 内容 |
 | --- | --- | --- |
 | `modules.strata-desktop.enable` | bool、false | 全HMユーザーの`home.packages`へ導入 |
+| `modules.strata-desktop.sharePort` | null / port、null | アプリのLAN共有（`0.0.0.0`、アプリ内で起動ごとに有効化）が優先して使うport。packageの`sharePort`引数経由でFHS環境の`STRATA_SHARE_PORT`に設定する。nullはupstreamの選択（アプリのhost port + 1）。使用中なら次の空きportになる |
 
-flavor・account・保存先・認証・updaterに関する独自optionはありません。ユーザーごとのpackage調整には標準HM optionを使います。standalone HM exportはありません。
+flavor・account・保存先・認証・updaterに関する独自optionはありません。`sharePort`はfirewallを開けません。到達させる送信元だけを利用側で許可し、共有の前にアプリでAPI keyを設定します。ユーザーごとのpackage調整には標準HM optionを使います。standalone HM exportはありません。
 
 ## 設定例
 
