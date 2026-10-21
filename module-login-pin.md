@@ -19,8 +19,8 @@
 関連する標準optionと実行時入力:
 
 - `security.pam.services.greetd`・`security.pam.services.login`だけを変更。`unixAuth = true`、`rules.auth.login-pin.control = "sufficient"`。
-- PIN ruleは既存`unix`（なければ`login`）auth ruleのorderより10前。両ruleがない構成は評価時にエラー。
-- `pam_userdb.so`へ`db=<DB pathから.dbを除いたpath> crypt=crypt`を指定。pam_userdbが入力をPAM_AUTHTOKに保存し、後続の`pam_unix try_first_pass`が同じ入力を再利用します。PIN成功は十分条件となり、失敗時は後続の通常認証へ進みます。
+- PIN rule群（`pam_faillock preauth`・`pam_faildelay`・`pam_succeed_if`・`pam_userdb`）は、NixOSが挿入する早期pam_unix（gnome-keyring・zfs・`failDelay`などが有効なときの`unix-early` rule）より前に置きます。先頭のpromptがPIN promptになり、PINかpasswordのどちらか1回の入力でログインできます。
+- `pam_userdb.so`へ`db=<DB pathから.dbを除いたpath> crypt=crypt`を指定。pam_userdbが入力をPAM_AUTHTOKに保存し、PIN一致なら十分条件として認証完了、不一致なら`unix-early`（本moduleが`try_first_pass`を付与）と`pam_unix try_first_pass`が同じ入力をpasswordとして再利用します。PINでログインした場合、`pam_gnome_keyring`はkeyringをpasswordで解錠できません（session側の`auto_start`で起動だけ行います）。
 - `sops.secrets."login-pin/pins.db"`が**存在しない**場合: DBは`/etc/security/login-pin/pins.db`。activationがroot所有0700のdirectoryを作り、`set-login-pin`をsystem packageへ追加。
 - 上記SOPS secretが**存在する**場合: DBはsecretの`path`。pathは`.db`で終わる必要があります（assertion）。helperとdirectory作成activationは追加しません。
 - `users.users.attodao`、`services.greetd`、SOPSのimport・秘密・権限はconsumerが設定します。このmodule自体はgreetdやSSH serverを有効化しません。
@@ -76,7 +76,7 @@ sops --encrypt --input-type binary --output-type binary login-pin.db > secrets/l
 - 対象ユーザーは`attodao`に固定です。helperは`attodao`以外を登録せず、PAMはDBに登録されたユーザーだけを照合します。SOPS DBへ他ユーザーを入れるとそのユーザーにもPIN経路が開くため、`attodao`だけを入れてください。SSH、sudo、他のPAMサービスにはPIN ruleを追加しません。Noctaliaの画面ロックまでPIN対応するという意味ではありません。
 - 6桁の制約はhelperでの登録時に検査します。照合時は桁数を検査しません。
 - PIN失敗で通常パスワード認証を禁止しません。6桁PINは低エントロピーです。DBが流出するとoffline総当たりの危険があり、yescryptだけで防ぎ切れません。
-- この実装には独自の試行回数制限・ロックアウトがありません。
+- `pam_faillock`で5回失敗すると300秒lockし、成功でtallyを戻します。`pam_faildelay`で失敗ごとに3秒遅延します。
 - ローカルDBは可変データとして保持し、activationで内容を上書きしません。SOPS管理に切り替えるとhelperは導入されなくなり、既存の`/etc/security/login-pin`のDBは自動削除されません。
 
 ### 旧PBKDF2形式からの移行
