@@ -8,7 +8,7 @@
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `attopkgs.ccpocket-bridge` | **1.90.0**。GitHub tag `bridge/v1.90.0`（`f20a339dd100c5e0f60060340b171eb5315fd9f4`）のarchiveとupstream root lockのnpm依存をhash固定し、sourceからbuild。起動時のnpx/npm fetchなし |
+| `attopkgs.ccpocket-bridge` | GitHub tag `bridge/v<version>`（versionは[package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cc/ccpocket-bridge/package.nix)を参照。週次の`update/packages`が最新の`bridge/v*`へ更新）のsourceとupstream root lockのnpm依存をhash固定し、sourceからbuild。起動時のnpx/npm fetchなし |
 | Claude Code（Claude session用） | Claude Agent SDKに同梱のbinary（package内、interpreterのみpatch） |
 
 ## 設定項目
