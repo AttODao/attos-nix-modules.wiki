@@ -6,7 +6,7 @@ Open-Deck Desktopの固定AppImageを`appimageTools`で包装したpackageとし
 
 | Package | バージョン・供給元 |
 | --- | --- |
-| `attopkgs.open-deck-desktop` | **1.0.6**。`Open-Deck-1.0.6-linux-x86_64.AppImage`を固定URL・SHA-256で取得 |
+| `attopkgs.open-deck-desktop` | versionは[package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/op/open-deck-desktop/package.nix)を参照。x86_64 AppImageを固定URL・SHA-256で取得 |
 
 AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応platformは`x86_64-linux`のみです。OCI imageは使いません。
 
