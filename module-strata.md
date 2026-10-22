@@ -6,7 +6,7 @@ StrataのAMD向けDocker APIを、greeterの`Strata (API only)`から必要な�
 
 ## Packageとバージョン
 
-- AMD用の公式imageをtagとdigestで固定します。flavorごとのimage・version・digestは[modules/strata/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix)を参照してください。runtime latest取得はしません。
+- AMD用の公式imageをtagとdigestで固定します。flavorごとのimage・version・digestは[modules/strata/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix)を参照してください。runtime latest取得はしません。週次の`update/packages`が、[Strata Desktop](module-strata-desktop)と同じ版のtag・digestへ一緒に更新します（全flavorが公開されるまでは両方据え置き）。
 - `attopkgs.strata-headless-session { sessionConfig = ...; }`がPython/evdevのVT session・制御CLI・session entryを供給します。consumer設定を受けるbuilderなのでflakeの`packages`出力には入りません。
 
 ## 設定項目
