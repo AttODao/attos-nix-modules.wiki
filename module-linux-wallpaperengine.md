@@ -4,6 +4,12 @@ Steam Wallpaper Engineのassetsを参照して、monitorごとに壁紙を起動
 
 **Scope:** Home Manager（HM）。独自moduleの自動依存なし。Steamの有効化、Wallpaper Engineの入手とassets配置はconsumerの責任です。
 
+## Noctalia W Engineを使う場合
+
+Noctaliaのpanelで操作する場合は[Noctalia](module-noctalia)の`modules.noctalia.wallpaperEngine`を選び、この旧moduleは無効のままにします。壁紙の割り当て・再生設定はW Engineのpanelがstate（`data.json`）として持ち、Nixでは宣言しません。旧moduleはW Engineを使わない構成向けのopt-inとして残します。
+
+両moduleの同時有効化はassertionで禁止します。W Engineのserviceは起動時に`pkill linux-wallpaper`を実行し、旧HM serviceのprocessも停止するためです。Noctaliaの壁紙描画は外部壁紙使用時に既定で無効になります。
+
 ## Packageとバージョン
 
 標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。

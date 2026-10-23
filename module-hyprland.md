@@ -6,7 +6,7 @@ HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・タ
 
 ## Packageとバージョン
 
-HMへ`pkgs.hyprshot`、`neowall.enable`時のみ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
+スクリーンショットはNoctaliaが提供し、`neowall.enable`時のみHMへ`pkgs.neowall`を追加します。neowallのshaderはそのpackage内の`neonwave_sunrise.glsl`です（shader名は固定、package versionはホスト依存）。
 
 ## Greeterのsession
 
@@ -26,6 +26,8 @@ compositorそのものは再buildせず、binary・portal・documentation等は�
 | `modules.hyprland.settings` | attrset（標準HMと同じ再帰的な値の型） | `{}`。共有Lua設定を再帰的に上書きし、listは置換。全HMユーザーへ`mkDefault`で適用 |
 | `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
 | `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
+
+`settings.window_rule`にはfullscreen時のidle inhibit rule（全windowにmatch）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
 
 `settings`は標準HMのLua形式です。`config.decoration.rounding`等は既定の他のfieldを保持して上書きし、`monitor`・`bind`等のlistは全体を置換します。`lib.generators.mkLuaInline`も使えます。ユーザー別の標準`home-manager.users.<user>.wayland.windowManager.hyprland.settings`による通常代入が優先します。Hyprland無効時には適用しません。
 
@@ -55,7 +57,9 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 | `SUPER + 矢印` / `Shift + 矢印` | focus / window移動 |
 | `SUPER + 1..9` / `Shift + 1..9` | workspace切替 / windowを移動 |
 | `SUPER + Shift + S` | 領域スクリーンショット |
-| 上記に`Alt` / `Ctrl`追加 | window / outputスクリーンショット |
+| `SUPER + Alt + Shift + S` | 画面を固定して注釈（window単位captureの代わり） |
+| `SUPER + Ctrl + Shift + S` | フォーカス中のmonitor全体をcapture |
+| `Alt + Tab` | `noctalia msg window-switcher hold`（MRU順） |
 | `SUPER + Shift + R` / `Shift + E` | 設定reload / Hyprland終了 |
 
 `SUPER + mouse`の左右buttonはdrag/resize、wheelはworkspace切替。3本指の水平gestureもworkspace切替です。音量・輝度・media keyはNoctaliaへ送ります。電源buttonはlock、1秒待ち、monitors off。蓋bindは1秒待ってmonitors off/onを送るだけで、サスペンドではありません。
@@ -131,7 +135,7 @@ Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaのsystemd launcherは共有hookと排他的に動作します。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。
 - Hyprland設定では`XCURSOR_*`・`HYPRCURSOR_*`を設定せず、systemd user sessionの環境を継承します。[desktop-theme](module-desktop-theme)を有効にすると、その`systemd.user.sessionVariables`からcursor theme/sizeが渡ります（desktop-themeは自動有効化しません）。greeter用packageはユーザーへ自動導入されません。
-- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、三つのbindで同じshell-escape済みpathを使います（空白を含むpathも可）。freeze preview付きですがcursorは写りません。Screenshots directoryは保存時にhyprshotが作成し、共有側では事前作成しません。
+- スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`相当へ保存し、Noctaliaの`msg screenshot-region` / `screenshot-annotate` / `screenshot-fullscreen`へ送ります。window単位captureは提供せず、注釈操作に置き換えます。Screenshots directoryは保存時にNoctaliaが作成し、共有側では事前作成しません。
 - logindが電源キーを無視するため、セッション外で期待どおり扱われるかも確認が必要です。
 - 必須のenable・UWSM等は通常優先度のままです。共通のLua設定は公開`settings`、ユーザー固有差分は標準HM設定を使います。
 

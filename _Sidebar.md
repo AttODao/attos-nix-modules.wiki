@@ -19,7 +19,7 @@
 - [Desktop theme](module-desktop-theme)
 - [Fcitx5](module-fcitx5)
 - [User directories](module-userDirs)
-- [Wallpaper Engine](module-linux-wallpaperengine)
+- [Wallpaper Engine（旧service・W Engineとの排他）](module-linux-wallpaperengine)
 - [Solaar](module-solaar)
 
 ## アプリ・クライアント

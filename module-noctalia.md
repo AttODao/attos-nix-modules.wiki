@@ -1,14 +1,14 @@
 # noctalia
 
-Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest paletteと任意の画面録画機能を配布します。
+Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palette、スクリーンショット、idle、任意の録画・Headroom・systemd unit launcher・W Engineを提供します。
 
 **Scope:** Home Manager（HM）のみ。独自moduleの自動依存なし。[Hyprland](module-hyprland)・[Solaar](module-solaar)から有効化されます。
 
 ## Packageとバージョン
 
 - HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（host側の既存versionを更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
-- HM sourceは共有flakeがrevision `640725978b99076e18e069f6e7d2959124584f8f`に固定していますが、Noctalia package versionを固定するものではありません。
-- EverforestはJSONを同梱。出典はcommunity-palettes revision `0132bda247fb305e6d4829917563f4505a64a9a0`。palette専用flake inputは不要です。
+- HM sourceの固定は共有`flake.nix`・`flake.lock`を参照してください。Noctalia package versionを固定するものではありません。
+- Everforestは[community-palettes](https://github.com/noctalia-dev/community-palettes)由来のJSONを同梱します。palette専用flake inputは不要です。W Engine有効時はlinux-wallpaperengine・util-linux・procpsを追加し、pluginがPATHから呼ぶengine・setsid・kill・pkillを供給します。
 
 ## 設定項目
 
@@ -21,6 +21,12 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `modules.noctalia.screenRecorder.enable` | bool | `false`。Noctalia有効時のみ録画設定を追加 |
 | `modules.noctalia.screenRecorder.source` | non-empty string | `"portal"` |
 | `modules.noctalia.screenRecorder.codec` | non-empty string | `"h264"` |
+| `modules.noctalia.idle.lockAfter` | null or positive int | `null`。lockまでのidle秒数 |
+| `modules.noctalia.idle.screenOffAfter` | null or positive int | `null`。screen offまでのidle秒数 |
+| `modules.noctalia.idle.suspendAfter` | null or positive int | `null`。lock-and-suspendまでのidle秒数 |
+| `modules.noctalia.headroom.enable` | bool | `false`。AIプラン残量のbar表示 |
+| `modules.noctalia.systemdUnits.enable` | bool | `false`。launcherの`/svc`からunit操作 |
+| `modules.noctalia.wallpaperEngine.enable` | bool | `false`。W Engineからlinux-wallpaperengineを操作。旧moduleと排他 |
 
 `calendar.accounts.<id>`のfields:
 
@@ -69,11 +75,31 @@ modules.noctalia = {
 
 packageの取得元・pinはconsumerに残し、sourceの再取得やversion更新は行いません。
 
+### Idleとcommunity plugin
+
+非nullのidle入力だけ`idle.behavior.lock` / `screen-off` / `lock-and-suspend`へ`enabled = true`・`timeout`・`action`を各leafの`mkDefault`で生成します。actionはそれぞれ`lock` / `screen_off` / `lock_and_suspend`。全入力nullならidleを生成せず、Noctaliaの無効な既定behaviorを補わせます。サーバーguest等の挙動は変えず、consumerが必要なtimeoutを選びます。[Hyprland](module-hyprland)のfullscreen idle inhibitはcontroller操作中のlockを避けます。
+
+- Headroom（`ayagmar/headroom`）はsysmonの後に`headroom` widget（`ayagmar/headroom:usage`）を置きます。共有で導入するClaude Codeだけを対象にするため、`provider_codex` / `provider_antigravity`は`off`、Claudeはplugin既定の`bar`のままです。認証情報は配置しません。
+- systemd（`srounce/systemd`）はwidget無しで`/svc`を追加します。system unitの操作認証はNoctaliaのpolkit agentを使います。
+- community pluginは初回有効化時にNoctaliaがgitから取得します。`plugins.auto_update = "official"`なのでcommunityは自動更新せず、手動で`noctalia msg plugins update community`を実行します。取得物はNixでrevision固定していないため、更新後の互換性は別途確認します。
+
+### W Engine
+
+`wallpaperEngine.enable`は`"tadomika_ari/w-engine"`、barの`wallpaper_engine` widget（`tadomika_ari/w-engine:w-engine-widget`）をrecorderの後、trayの前に追加します。panelは`w-engine-panel`、serviceは`start`です。Everforestを保持するため`plugin_settings."tadomika_ari/w-engine".sync_colors = false`を既定にします。
+
+壁紙の割り当て・再生設定はW Engineのpanelがstate（`data.json`）として持ち、Nixでは宣言しません。保存先は`<stateDir>/plugins/data/tadomika_ari/w-engine/data.json`です。`stateDir`は`$NOCTALIA_STATE_HOME/noctalia` → `$XDG_STATE_HOME/noctalia` → `~/.local/state/noctalia`の優先順です。`current`はoutput→Workshop ID、`defaults.engine`は`silent`・`no_audio_processing`・`scaling`の再生設定を持ちます。
+
+serviceは起動時に`pkill linux-wallpaper`で既存processを停止し、`current`の各outputへ`setsid linux-wallpaperengine --screen-root <output> --bg <id>`を起動します。そのため旧`modules.linux-wallpaperengine.enable`との同時有効化をassertionで拒否します。旧moduleはopt-inで残します。Steam・Wallpaper Engine・Workshop assetsはconsumerが用意し、特殊なlibrary pathはpluginのstate/panelで管理します。
+
 ### 共有の見た目・挙動
 
-上bar（thickness 34・opacity 0.92・radius 10）にはlauncher、clock、sysmon、active window、workspaces、media、tray、notifications、clipboard、network、bluetooth、volume、brightness、battery、control-center、sessionを配置。録画有効時だけrecorderを追加します。
+上bar（thickness 34・opacity 0.92・radius 10）にはlauncher、clock、sysmon、active window、workspaces、media、tray、notifications、clipboard、network、bluetooth、volume、brightness、battery、control-center、sessionを配置。録画・Headroom・W Engineは各有効時だけwidgetを追加します。
 
 dockは下、running appとdots表示、全monitor対象。darkのEverforest、時刻24時間（`{:%H:%M}`）、日付`%Y-%m-%d`、avatarは各HOMEの`.face`、アプリはsystemd serviceとして起動。weatherは摂氏、calendarは15分更新、nightlightはforce有効で昼6500K/夜4500Kです。
+
+launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window switcherはMRU順です。hot cornerは有効でdelay 150ms・左上launcher、network widgetはVPN名を表示します。スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`へ保存し、Noctaliaが保存時にdirectoryを作るためtmpfiles・`.keep`は不要です。
+
+`wallpaper.enabled`の既定は、neowall・標準HM `services.linux-wallpaperengine.enable`・W Engineのいずれかが有効ならfalse、それ以外はtrueです。外部壁紙とNoctaliaの全画面background surfaceを二重描画させません。この既定値を主張する共有moduleはNoctaliaだけです。
 
 ## 設定例
 
@@ -88,6 +114,9 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
     enable = true;
     systemd.enable = true;
     dock.pinned = [ "footclient" ];
+    idle = { lockAfter = 600; screenOffAfter = 660; };
+    headroom.enable = true;
+    systemdUnits.enable = true;
     location.address = "Tokyo, Japan";
     calendar.accounts.work = {
       name = "Work Calendar";
@@ -113,10 +142,10 @@ dockは下、running appとdots表示、全monitor対象。darkのEverforest、�
 
 - このmoduleだけではNoctaliaを自動起動しません。consumerのcompositor起動設定、標準HM service、または共有Hyprland hookのいずれか一つで起動します。Solaarの依存で有効になっても起動は別途必要です。
 - pinned IDのアプリ、`.face`、secretは導入・生成しません。public account/locationはすべてのHMユーザーへ適用するため、ユーザー限定なら標準HM設定を使います。runtime secretの存在・ユーザーが読める権限はconsumerが用意します（path型は存在を検証しません）。
-- 独自`extraConfig` optionはありません。通常の選択はpublic APIを使い、追加設定・ユーザー別差分は標準`programs.noctalia.settings`やNixOS optionをescape hatchとして使います。他の固定appearance設定を変える場合は`lib.mkForce`等を使います。
+- 独自`extraConfig` optionはありません。通常の選択はpublic APIを使い、追加設定・ユーザー別差分は標準`programs.noctalia.settings`やNixOS optionをescape hatchとして使います。共有のappearance・plugin設定も各leafが`mkDefault`なので通常代入で部分的に変更できます（listは置換）。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/default.nix): public API、型付きaccount、HM接続。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location転送、録画package、保存先のtmpfiles rule。
-- [Everforest.json](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/Everforest.json): 同梱palette。[upstream出典](https://github.com/noctalia-dev/community-palettes/blob/0132bda247fb305e6d4829917563f4505a64a9a0/Everforest/Everforest.json)。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/default.nix): public API、型付きaccount・idle・plugin選択、旧壁紙moduleとの排他、HM接続。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/home.nix): 見た目、account/location・idle転送、pluginとbar、録画先のtmpfiles rule。
+- [Everforest.json](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/noctalia/Everforest.json): 同梱palette。出典は[community-palettes](https://github.com/noctalia-dev/community-palettes)。
