@@ -73,7 +73,7 @@ modules.vaultwarden = {
 | `hermes` | HTTP9119 |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
-| `strata` | HTTP8080（greeterからon-demand起動） |
+| `strata` | HTTP8080（greeterか`strata-headless start`でon-demand起動） |
 | `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |
 | `code-server` | HTTP4444 |

@@ -33,7 +33,6 @@
 - [Thunderbird](module-thunderbird)
 - [OpenCloud Client](module-opencloud-client)
 - [Open-Deck Desktop](module-open-deck-desktop)
-- [Strata Desktop](module-strata-desktop)
 - [Pandora Launcher](module-pandora-launcher)
 
 ## 開発・シェル・AIクライアント

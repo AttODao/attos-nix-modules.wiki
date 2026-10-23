@@ -1,12 +1,12 @@
 # strata
 
-StrataのAMD向けDocker APIを、greeterの`Strata (API only)`から必要な間だけ起動します。GUIアプリではありません。[Strata Desktop](module-strata-desktop)とは独立です。
+StrataのAMD向けAPI専用Docker containerを、greeterの`Strata (API only)`またはHyprlandなどデスクトップのターミナルの`strata-headless start`から必要な間だけ起動します。
 
 **Scope:** NixOS。ローカル配置時の自動依存は[Docker](module-docker)。HMユーザーは不要ですが、session用の既存accountが必要です。[Greeter](module-greeter)・[Hyprland](module-hyprland)・GPU設定は自動で有効にしません。
 
 ## Packageとバージョン
 
-- AMD用の公式imageをtagとdigestで固定します。flavorごとのimage・version・digestは[modules/strata/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix)を参照してください。runtime latest取得はしません。週次の`update/packages`が、[Strata Desktop](module-strata-desktop)と同じ版のtag・digestへ一緒に更新します（全flavorが公開されるまでは両方据え置き）。
+- AMD用の公式imageをtagとdigestで固定します。flavorごとのimage・version・digestは[modules/strata/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix)を参照してください。runtime latest取得はしません。週次の`update/packages`がregistryのtag一覧を取得し、構成された全flavorの`<version>-<flavor>`が揃う最新の数値版（数字とドットのみ、`sort -V`順）を選びます。全flavorのdigestをmanifest HEADで取得してからtag・digestをまとめて更新し、揃う版がない場合や取得失敗時はfileを変更しません。
 - `attopkgs.strata-headless-session { sessionConfig = ...; }`がPython/evdevのVT session・制御CLI・session entryを供給します。consumer設定を受けるbuilderなのでflakeの`packages`出力には入りません。
 
 ## 設定項目
@@ -18,7 +18,7 @@ StrataのAMD向けDocker APIを、greeterの`Strata (API only)`から必要な�
 | `enable` | bool、false | 機能を有効化。boot時のAPI自動起動ではない |
 | `flavor` | null / enum、null | ローカル必須。`rocm-gfx110x` / `rocm-gfx120x` / `rocm-gfx1151`からGPUに合うimageを選ぶ |
 | `dataDir` | null / runtime絶対path文字列、null | ローカル必須。containerの`/data`へmountする永続保存先 |
-| `models` | 非空の文字列list、`[ "IQ3_S" ]` | Strataの`MODEL`識別子。先頭がcountdown時の既定 |
+| `models` | 非空の文字列list、`[ "IQ3_S" ]` | Strataの`MODEL`識別子。先頭がcountdown時・CLI省略時の既定 |
 | `context` | null / 非空文字列、null | `CONTEXT`として渡す。例`"32k"`。nullならStrataに任せる |
 | `apiKeyFile` | null / runtime絶対path文字列、null | ローカル必須。root:root 0400の通常fileにAPI keyだけを格納 |
 | `user` | null / 非空文字列、null | ローカル必須。sessionとモデルunit操作を許可する既存account |
@@ -79,9 +79,11 @@ modules.public-services."ai.example.org".strata = {
 - readinessは認証なしの`/health`を直接pollし、`service = strata`かつ`loaded = true`を確認します。unitのactiveだけではreadyではありません。keyをargvへ渡すupstream Docker healthcheckは無効にします。
 - ready後はLinux consoleにblank 1分・powerdown 2分を設定します。実際の画面消灯はdriver/console環境にも依存します。
 - **Escを2回、またはpower buttonを2回、5秒以内に同じキーで押すと停止します。** Ctrl-C・Ctrl-Z・Ctrl-\では終了しません。SIGHUP/SIGTERM時もunitを停止します。
-- `strata-headless status`はactiveなunit/modelとendpointを表示します。readyの保証ではありません。
+- デスクトップのターミナルから`strata-headless start [モデル名|番号]`を使えます。モデル名は構成済みの識別子（大小文字不問）、番号は1始まり、省略時は先頭です。不明な指定は利用可能な一覧付きでエラーになります。他モデルがactiveなら切り替えを表示し、systemdのConflictsで旧containerを停止します。
+- startは新しいconsole出力を追い、healthのloadedを確認して`Serving <model> at <endpoint>`を表示して戻ります。既にactiveなら過去logは再表示しません。`--no-wait`は待機しません。Ctrl+Cは待機だけを中断し、起動・稼働は続きます（終了コード130）。VT専用の端末モード・signal設定・画面消灯は行いません。
+- `strata-headless status`はactiveなunit/model・状態・`ready=yes|no`とendpointを表示します。readyは照会時点のhealth結果です。
 - SSHからも指定accountで`ssh <host> strata-headless stop`を使えます。container停止完了まで待ちます。session側も停止完了を待ってgreeterへ戻ります。containerの停止猶予は120秒、systemdの既定TimeoutStopSecは150秒です。
-- polkitはこのaccountと構成済みunitだけに、localかつactiveなsessionからのstart、場所を問わないstopを許可します。restart等の権限は追加しません。通常の管理者権限とは別です。
+- polkitはこのaccountと構成済みunitだけに、localかつactiveなsessionからのstart、場所を問わないstopを許可します。greeter sessionだけでなく、デスクトップのターミナルも対象です。polkitはUWSMのapp scopeのようにprocess自身がsession scope外にある場合、uidのdisplay sessionへfallbackしてlocal/activeを判定します。SSHからのstartはこのruleでは許可しません。restart等の権限は追加しません。通常の管理者権限とは別です。
 
 ## 利用側の前提・安全性
 
@@ -90,17 +92,17 @@ modules.public-services."ai.example.org".strata = {
 - `apiKeyFile`はsymlinkではないroot:root 0400の通常fileを、起動前にprovisionしてください。内容は空白を含まない印字可能ASCIIの非空key（最大8192 bytes、末尾LFは1つだけ可）。長くランダムなkeyを使います。秘密をNix式やstoreへ入れません。
 - keyは起動時に読み、root専用runtime subdirectoryの0600 environment fileへ書きます。sessionにはkeyを渡しません。rotation後は再起動が必要です。秘密provisionerへの依存は必要に応じて標準`systemd.services.<unit>`で追加します。
 - `dataDir`は`RequiresMountsFor`でmountを待ち、`/data`へread-writeで渡します。models・prepared packs・tuning・state等の永続データを置く先です。共有側は`user`:primary group、0750のdirectoryを作り、各モデルの起動前に`dataDir`内（同一filesystemのみ）で所有者が`user`:primary groupでないfileをchownします（以前のroot実行で作られたfileの引き継ぎ）。containerが`/data/state`に書くAPI keyの控えも`user`から読めます。
-- containerは`--user <user>:<primary group>`と`video`・`render` groupで動かします。[Strata Desktop](module-strata-desktop)の保存先に`<dataDir>/Strata-data`を選ぶと、models・packs・draft layerを共有できます（アプリ側で選ぶ設定で、moduleは自動では共有しません）。両者の同時起動はVRAMと可変データが競合するので、consumer側で避けます。
+- containerは`--user <user>:<primary group>`と`video`・`render` groupで動かします。デスクトップ起動中はcompositorやアプリとVRAMを共有するため、空き容量に注意します。デスクトップのVRAM使用を避ける場合はログアウトし、greeterのAPI専用sessionを使います。
 - 単独時は127.0.0.1:8080、公開時はbackendUrlのaddress/portへcontainerの8080をpublishします。**Dockerのport publishはNixOS host firewallを迂回します。** gatewayのprivate allowlistはbackendへの直接接続を保護しません。到達性を別途制限し、API keyを必ず使います。
 - console出力はjournalとroot:primary-group 0640の`/run/<unit名から.serviceを除いた名前>/console.log`へ残ります。0750のruntime directoryは停止後も保持し、そのモデルの次回開始でlogを切り詰めます。稼働中のrotationはありません。primary groupの他accountにもlogが読めることを考慮します。
 
 ## 制約・未検証事項
 
-この設定の評価は実機動作の保証ではありません。GPU推論・VRAM解放・初回download、greeterからのVT起動、polkitのlocal/active判定、evdevのpower button、logindとの共存、console blankingは対象ホストで確認してください。upstreamのモデル・CPU/GPU要件や準備時間を、このmoduleの型検査で保証することはできません。
+この設定の評価は実機動作の保証ではありません。GPU推論・VRAM解放・初回download、greeterからのVT起動、デスクトップのターミナルからの起動（UWSM app scopeを含む）、polkitのlocal/active判定、evdevのpower button、logindとの共存、console blankingは対象ホストで確認してください。upstreamのモデル・CPU/GPU要件や準備時間を、このmoduleの型検査で保証することはできません。
 
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/default.nix): schema・Docker依存。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix): モデルunit・image・mount・polkit。
-- [session.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/session.py) / [prepare.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/prepare.py): VT/CLI・secret検査。
+- [session.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/session.py) / [prepare.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/prepare.py): VT session・デスクトップからのstart/health待機・status/stop CLI・secret検査。
 - [package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/st/strata-headless-session/package.nix): session builder。

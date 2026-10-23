@@ -8,7 +8,7 @@
 - [README](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/README.md)
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
-- [Strata API専用session](module-strata) / [Strata Desktop](module-strata-desktop)
+- [Strata API・専用session](module-strata)
 
 ## 新しい環境の作成
 

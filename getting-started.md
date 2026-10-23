@@ -84,8 +84,7 @@
 - Paseoは毎起動 `~/paseo/config.json` を置換し、env fileとlingerは利用側で用意します。
 - SSH clientの生成configはactivationで置換されます。追加設定は標準HMへ書きます。
 
-- [Strata](module-strata)はboot時には起動せず、greeterの`Strata (API only)`から起動します。GPU・VT・既存account、power button用の`input` group、root:root 0400の`apiKeyFile`、`/data`へmountする保存先をconsumerが用意します。Dockerのport publishはhost firewallを迂回するため、backendへの到達性も別途制限します。
-- [Strata Desktop](module-strata-desktop)は現状RX 7000向けx86_64-linux AppImageだけを供給します。GPU driver/権限はconsumer所有で、アプリ本体はNix経由で更新します。
+- [Strata](module-strata)はboot時には起動せず、greeterの`Strata (API only)`か、デスクトップのターミナルの`strata-headless start`から起動します。GPU・VT・既存account、power button用の`input` group、root:root 0400の`apiKeyFile`、`/data`へmountする保存先をconsumerが用意します。Dockerのport publishはhost firewallを迂回するため、backendへの到達性も別途制限します。
 - greeterでのHyprlandは共有既定packageでは`Hyprland (uwsm-managed)`のみです。通常の`Hyprland` entryは出しません。
 - private HTTPをサービス別に広げるときは公開recordの`privateExtraNetworks`を使います（`private = true`必須）。global baselineを維持し、TCP/UDPには適用しません。詳細は[公開サービスAPI](module-public-services)。
 
