@@ -2,7 +2,7 @@
 
 単独利用は `modules.hermes.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（localhost既定: 9119）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、upstreamのNixOS module（`services.hermes-agent`）でnative systemd serviceとして配置するNixOS専用moduleです。Home Manager設定はありません。両unitは既定拒否のsandboxで動き、Hermesが読み書きできるhost pathは`dataDir`だけです。追加の閲覧専用pathは`readOnlyPaths`へ明示します。Hermesはsudo・Nixの`trusted-users`を持たず、`nix shell`とdevenvで作業用の環境を自分で組みます。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`.env`・credential・履歴はmoduleが生成・管理しません。
+Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、upstreamのNixOS module（`services.hermes-agent`）でnative systemd serviceとして配置するNixOS専用moduleです。Home Manager設定はありません。両unitは`sandbox = true`（既定）で既定拒否のsandboxで動き、Hermesが読み書きできるhost pathは`dataDir`だけです。追加の閲覧専用pathは`readOnlyPaths`へ明示します。Hermesはsudo・Nixの`trusted-users`を持たず、`nix shell`とdevenvで作業用の環境を自分で組みます。dashboardは内蔵password認証を前提とし、公開recordは常にprivateです。`.env`・credential・履歴はmoduleが生成・管理しません。
 
 ## Packageとバージョン
 
@@ -27,6 +27,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（assertion）。gatewayから届くdashboardのURL |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
+| `sandbox` | `bool` | `true` | 両unitの既定拒否filesystem sandbox。falseはOS全体をHermes専用の信頼境界とするときだけ指定（下記参照） |
 | `readOnlyPaths` | `listOf absolutePath` | `[]` | 明示したhost pathを両unitへread-only bind。不在pathは無視し、Unix permissionは維持。credential・管理socketを公開しない |
 | `user` / `group` | `nonEmptyStr` | `"hermes"` | 利用側が用意する既存account・group |
 
@@ -74,7 +75,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 
 ## Sandbox
 
-両unit（`hermes-agent`、`hermes-backend`）に同じ設定を掛けます。Hermesがterminalで起動するprocess、devenvの`devenv up`もunit内で動くため同じ制限を受けます。
+`sandbox = true`（既定）の場合、両unit（`hermes-agent`、`hermes-backend`）に同じ設定を掛けます。Hermesがterminalで起動するprocess、devenvの`devenv up`もunit内で動くため同じ制限を受けます。
 
 - `/mnt` `/media` `/srv` `/opt` `/var` `/run`をread-onlyのtmpfsで空にし、`ProtectHome = "tmpfs"`で`/home` `/root`を空にしたうえで、`dataDir`だけをbindします。これらの下に他サービスのデータが増えても、Hermesからは見えません。
 - read-onlyで戻すのは、`bash -l`がPATHを組むための`/run/current-system`、glibcが`/var/run/nscd`で探すnscdのsocket、systemd-resolvedの`/run/systemd/resolve`（`/etc/resolv.conf`のlink先。Goなどnscdを使わないresolver用）に加え、`readOnlyPaths`を`-<path>`でbindします（[host-report](module-host-report)のJSON等）。既定は空で、書き込みを許しません。`/etc`・`/nix`はread-onlyで見えます（秘密を置かない前提）。`/boot`は不可視。
@@ -82,6 +83,20 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 - `users.users.<user>.linger`は禁止です（assertion）。upstreamはlinger時、cronのworkerをuser managerの`systemd-run --user --scope`で起動し、そのworkerはsandboxの外で動くためです。無効時cronはgatewayのprocess内で動きます（gatewayの再起動で実行中のjobは中断）。
 - 宛先の制限はmoduleでは行いません。host固有のaddressになるため、利用側のfirewallで、Hermesのuidとnixのbuilder（FODはhostのnetworkを使う）から、private network・localhostへの新規接続を拒否してください。
 - 外部moduleがunitへ追加のbindをする場合、`/opt`等の空にしたtree内へread-onlyでbindできます（例: [hermes-share-knowledges](https://git.attodao.cc/AttODao/hermes-share-knowledges)の`/opt/hsk`）。
+
+### 専用OSでsandboxを無効にする
+
+`sandbox = false`はOS全体がHermes専用の信頼境界（専用container等）の場合だけ選びます。両unitから全filesystemが見えるため、`readOnlyPaths`は空必須です。linger禁止のassertionは適用しません。upstreamのunit設定は維持します。
+
+```nix
+modules.hermes = {
+  enable = true;
+  dataDir = "/var/lib/hermes";
+  sandbox = false;
+};
+```
+
+Hermes CLIとpython3をsystem-wideに導入します。全PAM sessionに`HERMES_HOME = "<dataDir>/.hermes"`、`HERMES_MANAGED = "false"`、両unitと同じstore pathの`HERMES_MANAGED_DIR`をexportします。upstreamの`environment.variables.HERMES_HOME`とも同じ値です。login shellとHermes DesktopのSSH接続（remoteで`hermes serve`を起動）はgatewayと同じstate・managed scopeを使います。SSH鍵・ログイン権限・shell・OS全体の保護はconsumerが管理します。
 
 ## 作業環境（nix・devenv）
 
@@ -93,7 +108,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 ## 設定の注意
 
 - upstreamはactivation時に`<dataDir>`・`.hermes`・`workspace`等を作成してHermesのaccount/groupへchownし（setgid 2770）、`config.yaml`へNixの`settings`（既定は`terminal.cwd`のみ）をdeep mergeし、`.managed`を置きます。他のkey・`.env`・認証・履歴は変更しません。
-- `.managed`（upstreamの`HERMES_MANAGED`）はconfig.yamlの全keyの変更を拒否します。moduleは両unitで`HERMES_MANAGED=false`にし、Nixが書くkey（`terminal.cwd`と`services.hermes-agent.settings`）だけをHermesのmanaged scope（`HERMES_MANAGED_DIR`、Nix storeの`config.yaml`）で固定します。Hermesは他のkeyを`hermes config set`で変更でき、固定keyの変更は拒否されます。unit外のshell（`sudo -u hermes hermes ...`）は`.managed`を読むため、全keyが変更不可のままです。
+- `.managed`（upstreamの`HERMES_MANAGED`）はconfig.yamlの全keyの変更を拒否します。moduleは両unitで`HERMES_MANAGED=false`にし、Nixが書くkey（`terminal.cwd`と`services.hermes-agent.settings`）だけをHermesのmanaged scope（`HERMES_MANAGED_DIR`、Nix storeの`config.yaml`）で固定します。Hermesは他のkeyを`hermes config set`で変更でき、固定keyの変更は拒否されます。sandbox有効時のunit外のshell（`sudo -u hermes hermes ...`）は`.managed`を読むため、全keyが変更不可のままです。sandbox無効時のPAM sessionは上記のmanaged scopeを共有します。
 - unit内のHermesは非managedとして動くため、自分で作るfileを0600、directoryを0700にします（managed時はgroup可読）。`hermes update`はNixのinstallとして引き続き拒否されます。
 - provider/model、内蔵password認証（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`）、`dashboard.public_url`・`dashboard.trusted_proxies`は運用者がruntimeでbootstrapします。非loopback bindでは認証が必須です。dashboardはHost headerを検査し、bind addressと`dashboard.public_url`のhostnameだけを受け付けます。`trusted_proxies`はgatewayの送信元IPだけにします。
 - `<dataDir>`全体がmutable stateです。backupでは`state.db`等のSQLiteを停止中または整合性のある方法で保存します。

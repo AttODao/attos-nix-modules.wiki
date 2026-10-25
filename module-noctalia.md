@@ -58,7 +58,7 @@ accountsはすべてのHMユーザーへ`programs.noctalia.settings.calendar.acc
 | `modules.noctalia.systemd.requires` | list of non-empty strings | [] |
 | `modules.noctalia.systemd.after` | list of non-empty strings | [] |
 
-package/launcherは全HMユーザーの標準optionへ`mkDefault`で渡します。requires/afterは**実効HM systemd launcherがtrueの場合だけ**Noctalia unitへ追加し、upstreamのgraphical-session依存を保持します。unit名は`.service`等を含む完全名。requiresに`hyprland-headless-output.service`があるlauncherは同unitのWantedByにも登録し、output再作成後に起動を復帰します。Sunshineと同様に単独の手動停止は維持します。依存先の作成はしません。Noctalia無効時はpackage/dependencyを指定してもserviceを作りません。
+package/launcherは全HMユーザーの標準optionへ`mkDefault`で渡します。requires/afterは**実効HM systemd launcherがtrueの場合だけ**Noctalia unitへ追加し、upstreamのgraphical-session依存を保持します。unit名は`.service`等を含む完全名。依存先の作成はしません。Noctalia無効時はpackage/dependencyを指定してもserviceを作りません。
 
 Hyprlandの共有compositor hookは実効launcherを見て直接起動を省略するため、systemdとの二重起動を避けます。別inputの固定packageを使う例:
 
@@ -67,8 +67,6 @@ modules.noctalia = {
   package = inputs.desktop-noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
   systemd = {
     enable = true;
-    requires = [ "hyprland-headless-output.service" ];
-    after = [ "hyprland-headless-output.service" ];
   };
 };
 ```

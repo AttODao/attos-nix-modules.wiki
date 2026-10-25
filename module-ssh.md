@@ -25,8 +25,6 @@ HM標準`programs.ssh`でOpenSSH clientを使用します。**利用ホストの
 | --- | --- | --- | --- |
 | `attofort` | `attofort.attodao.cc` | `attodao` | `~/.ssh/id_ed25519` |
 | `attobox` | `attobox.attodao.cc` | `attodao` | 同上 |
-| `devcon` | `dev.attodao.cc` | `dev` | 同上 |
-| `desktop` | `desk.attodao.cc` | `attodao` | 同上 |
 | `git` / `git.attodao.cc` | `git.attodao.cc` | `git` | 同上、`IdentitiesOnly=true` |
 | `github` / `github.com` | `github.com` | `git` | 同上、`IdentitiesOnly=true` |
 

@@ -63,14 +63,14 @@ NixOS標準`services.pipewire`が選ぶpackageを使用します。PipeWire・se
 ```nix
 modules.pipewire = {
   enable = true;
-  virtualSinks.sunshine = {
-    name = "sink-sunshine-stereo";
-    description = "Sunshine Stereo";
+  virtualSinks.monitor = {
+    name = "sink-monitor-stereo";
+    description = "Monitor Stereo";
   };
 };
 ```
 
-生成値は`factory = "adapter"`、`factory.name = "support.null-audio-sink"`、指定node.name/description、`media.class = "Audio/Sink"`、`object.linger = true`、`audio.position = [ "FL" "FR" ]`です。既存ALSA/WirePlumber/loopback設定と共存し、hardware/device IDs・`/dev/snd` passthroughは変更しません。無効時にはsinkを作りません。Sunshineの`settings.audio_sink`へ同じnameを渡せます。
+生成値は`factory = "adapter"`、`factory.name = "support.null-audio-sink"`、指定node.name/description、`media.class = "Audio/Sink"`、`object.linger = true`、`audio.position = [ "FL" "FR" ]`です。既存ALSA/WirePlumber/loopback設定と共存し、hardware/device IDs・`/dev/snd` passthroughは変更しません。無効時にはsinkを作りません。アプリから同じnode.nameのsinkを選べます。
 
 ### 生成する設定
 

@@ -12,7 +12,7 @@ HyprlandのUWSM管理セッション、Lua設定、Noctalia操作、入力・タ
 
 既定の`programs.hyprland.package`は利用ホストの`pkgs.hyprland`をsymlinkで包装し、`share/wayland-sessions/hyprland.desktop`に`NoDisplay=true`を付け、`providedSessions`から`hyprland`を除外します。greeterには通常の`Hyprland`を出さず、**`Hyprland (uwsm-managed)`だけ**を提供します。UWSM sessionは`uwsm start ... hyprland.desktop`でこのentryをIDで参照するため、entry自体は消せません（uwsmは`Hidden`のentryを拒否し、`NoDisplay`は受け付けます。noctalia-greeterは`NoDisplay`のentryを一覧に出しません）。
 
-compositorそのものは再buildせず、binary・portal・documentation等は保持します。HMの`enableXWayland` override後もsession除外を維持し、headless bootstrapもUWSMのままです。標準`programs.hyprland.package`は`mkDefault`なので置換できますが、その場合のsession entry管理はconsumerの責任です。
+compositorそのものは再buildせず、binary・portal・documentation等は保持します。HMの`enableXWayland` override後もsession除外を維持します。標準`programs.hyprland.package`は`mkDefault`なので置換できますが、その場合のsession entry管理はconsumerの責任です。
 
 [Strata](module-strata)を別途有効にすると`Strata (API only)`もsession選択へ加わります。これはHyprlandなしのVT/API sessionです。
 
@@ -96,38 +96,6 @@ modules.hyprland.settings.window_rule = [ {
 Moonlight v6.1.0がQt/SDLの両方で指定するclassだけを対象に、全画面時もmonitor設定のHDR状態を維持します。Moonlight自体のHDR・codec設定は変えません。他アプリの自動HDR切替は維持します。これは全画面SDRのHDR metadata切替への対策で、モニター側のcontent type/画質モード切替や配信元のtone mappingはこのruleでは扱いません。
 
 greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します。
-
-## Headless container API
-
-`modules.hyprland.headless`:
-
-| option | 型 | 既定値 |
-| --- | --- | --- |
-| `enable` | bool | false |
-| `outputName` | non-empty string | `"moonlight"` |
-| `seatGroup` | non-empty string | `"render"` |
-| `inputGroup` | non-empty string | `"input"` |
-
-`hyprland.enable && headless.enable`時だけ、共有moduleが以下を所有します。
-
-- seatd（指定group、`SEATD_VTBOUND=0`）、portal既定hyprland/gtk。
-- `boot.isContainer`時のみ: tmpfilesの`/dev/input`とevent0..63（major 13 / minor 64..127、root / inputGroup、0660）。非特権containerではmknodが許可されず、systemd-tmpfilesはdevice node作成をskipします。その場合はIncusの`unix-hotplug`等でhostのinput nodeをuevent付きで渡します。
-- `boot.isContainer`時のみ: `container-udevd.service`（notify-reload、tmpfiles後、multi-user.target、FD store 512、on-failure）。
-- user `hyprland-bootstrap.service`（default.target、UWSM `start -F -e -D Hyprland`、seatd/seat0/headless/VTNR=1環境、always restart、2秒）。
-- user `hyprland-headless-output.service`（graphical-session.targetのoneshot/RemainAfterExit）。指定名をsystemdの引数としてescapeし、作成・停止時に削除します。Hyprlandの選択packageを使います。
-
-このAPIはcontainer向けです。ユーザー・linger・group membership/数値ID、GPU/input/uinput/audio device passthrough、monitor mode、firewallをconsumerが保持します。`/dev/snd`には触れません。複数のlingering HMユーザーで同時にbootstrapするとseat/outputを競合させ得るため、consumerが起動ユーザーを限定してください。
-
-```nix
-modules.hyprland.headless = { enable = true; outputName = "moonlight"; };
-modules.noctalia.systemd = {
-  enable = true;
-  requires = [ "hyprland-headless-output.service" ];
-  after = [ "hyprland-headless-output.service" ];
-};
-```
-
-Noctaliaの待機は上の公開API、Sunshineの待機は`waitForHeadlessOutput`を使い、consumerにunit実装やcompositor hookを複製しません。無効時はheadless group/出力設定を渡してもunit・tmpfilesを作りません。
 
 ## 設定の注意
 

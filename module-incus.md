@@ -69,7 +69,7 @@ guest worker push-file developer /private/pi-auth.json .pi/agent/auth.json
 - `passwd`はTTYで初期passwordを設定します。既存passwordは保持し、lock済みの既存hashも上書きしません。passwordを引数やpipeに入れません。標準login UID範囲（1000以上）かつlogin shellを持つaccount向けで、root/system accountは対象外です。
 - `push-file`は0600以下のprivate regular fileだけを読み、guest userのUID/GIDでhome内へ0600でatomic配置します。source symlink、絶対/ドットdestination、home外へのsymlinkは拒否。新規parentは0700、既存directoryのowner/modeは変更しません。
 - 既存fileは上書きせず、serviceも変更しません。新規配送時だけ、明示指定したsystem/user unitを`start`します。認証rotation用のcommandではありません。
-- 初回OAuth、SunshineのUI初期認証、Moonlight pairingなど本人確認はアプリのCLI/UIで行います。復元する既存auth fileはprivate file配送を使えます。host Age identityはguestへ渡しません。
+- 初回OAuthなど本人確認はアプリのCLI/UIで行います。復元する既存auth fileはprivate file配送を使えます。host Age identityはguestへ渡しません。
 
 ## guestの操作（`guest` CLI）
 

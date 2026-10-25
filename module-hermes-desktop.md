@@ -1,6 +1,6 @@
 # hermes-desktop
 
-Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local backendを持たないremote専用clientとして全Home Manager（HM）ユーザーへ導入する機能です。接続先は別ホストの[Hermes](module-hermes) dashboardです。
+Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local backendを持たないremote専用clientとして全Home Manager（HM）ユーザーへ導入する機能です。接続先は別ホストの[Hermes](module-hermes) dashboard URLまたはSSH接続先です。
 
 **Scope:** HM（enableと接続先はNixOS側）。自動依存なし。
 
@@ -15,7 +15,8 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.hermes-desktop.enable` | bool | `false` |
-| `modules.hermes-desktop.url` | null or string（`http(s)://…`） | `null`。有効時は必須 |
+| `modules.hermes-desktop.url` | null or string（`http(s)://…`） | `null`。有効時はurlとsshのちょうど一方を指定 |
+| `modules.hermes-desktop.ssh` | null or string（`user@host[:port]`、空白不可） | `null`。有効時はurlとsshのちょうど一方を指定 |
 
 ## 設定例
 
@@ -26,15 +27,27 @@ modules.hermes-desktop = {
 };
 ```
 
+SSHで接続する場合は`url`の代わりに次を指定します。
+
+```nix
+modules.hermes-desktop = {
+  enable = true;
+  ssh = "hermes@hermes.example.org";
+};
+```
+
+ユーザーのSSH鍵で接続し、appがremoteで専用dashboard（`hermes serve`）を起動します。接続先のHermes CLIとpython3、SSH認証・権限・state環境はconsumerが用意します。Hermes専用OSでは[Hermes](module-hermes)の`sandbox = false`でCLIとPAM環境を共有できます。
+
 ## 設定の注意
 
 - 起動wrapperは`$XDG_CONFIG_HOME/Hermes/connection.json`（既定`~/.config/Hermes`）が無い場合だけ、`url`を`mode = "remote"`・`authMode = "oauth"`の初期接続として書きます。appが初回起動でこれを接続registry（`connections.json`）のprimaryへ取り込みます。既存の接続設定は上書きしないため、`url`の変更は既存環境へ反映されません（app内のSettings → Gatewaysで変更するか、両fileを削除して再起動）。
+- `ssh`指定時の初期接続はトップレベルの`{ mode = "ssh"; host = cfg.ssh; }`です。upstreamの`normalizeSshConfig`がuser/hostを分解します。既存の接続設定を上書きしない条件はURLと共通です。
 - 認証は管理しません。basic（username/password）providerのdashboardでは初回にapp内のlogin画面でsign-inします。refresh tokenは30日で、利用中は延長されます。
-- 接続先dashboardは`hermes-backend`（`hermes dashboard`）で、非loopback bindと認証providerが必要です（[Hermes](module-hermes)）。
+- URL接続時のdashboardは`hermes-backend`（`hermes dashboard`）で、非loopback bindと認証providerが必要です（[Hermes](module-hermes)）。
 - `HERMES_HOME`（`~/.hermes`）にはapp logだけが書かれます。
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes-desktop/default.nix): enable・url・HM接続。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes-desktop/default.nix): enable・url/sshの排他assertion・HM接続。
 - [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes-desktop/home.nix): packageと初期接続を書く起動wrapper。
 - [package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/he/hermes-desktop/package.nix): remote専用build。

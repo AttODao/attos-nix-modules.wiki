@@ -75,7 +75,6 @@
 - [Mailserver](module-mailserver)
 - [Groupware](module-groupware)
 - [code-server](module-code-server)
-- [Sunshine](module-sunshine)
 
 ## メディア・ゲーム・保存
 

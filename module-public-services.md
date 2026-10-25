@@ -4,7 +4,7 @@ FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME�
 
 ## Packageとバージョン
 
-このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のcode-server / Sunshine / remote SSHは、そのbackendホストの管理・versionに従います。
+このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のcode-server / remote SSHは、そのbackendホストの管理・versionに従います。
 
 ## 設定項目
 
@@ -18,7 +18,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManagerは既定true |
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | private HTTP routeだけの追加許可IP/CIDR。非空なら`private = true`必須。TCPは変更しない |
 
-Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Sunshine・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-server / Sunshineは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-serverは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とna
 
 `ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server、Sunshine。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## サービス別private HTTP追加許可
 
@@ -77,7 +77,6 @@ modules.vaultwarden = {
 | `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |
 | `code-server` | HTTP4444 |
-| `sunshine` | HTTPS管理UI47990、streamingは既存設定 |
 | `mailserver` | loopbackの既存SMTP/IMAP/Sieve port |
 | `groupware` | loopback nginx HTTP80、local Mailserver連携 |
 | `wireguard-server` | native wg0、client endpoint hostnameはlocalhost |
@@ -116,13 +115,6 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
       deploy = false;
       private = true;
       backendUrl = "http://10.88.0.10:4444";
-    };
-    "stream.example.org".sunshine = {
-      enable = true;
-      host = "desktop";
-      deploy = false;
-      private = true;
-      backendUrl = "https://10.88.0.11:47990";
     };
     "ssh.example.org".ssh = {
       enable = true;
@@ -170,8 +162,8 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
 - privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
-- code-server / Sunshineの管理外endpoint登録だけなら`deploy = false`を明示します。SunshineのWeb UI登録は、ゲームstreamingの全port公開を意味しません。
-- TLS証明書検証の例外は自己署名Web UIのSunshine upstreamだけに固定しています。`insecureSkipVerify`は公開optionではありません。code-serverなど他のHTTPS upstreamは検証を無効化しません。
+- code-serverの管理外endpoint登録だけなら`deploy = false`を明示します。
+- HTTPS upstreamの証明書を検証します。`insecureSkipVerify`は公開optionではありません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
 ## 実装
