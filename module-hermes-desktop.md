@@ -6,7 +6,7 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 
 ## Packageとバージョン
 
-- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（release tagは`flake.nix`、revisionは`flake.lock`を参照。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgsで構築します。Electronはホストのpkgs、Node/npmはupstreamの`pm/lock.json`に従います。upstreamと同じく`nix/pm-packages.nix`のderivationを`pmPackages`として`nix/lib.nix`へ渡します。
+- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（release tagは`flake.nix`、revisionは`flake.lock`を参照。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgsで構築します。Electronはホストのpkgs、Node/npmはupstreamの`pm/lock.json`に従います。upstreamと同じく`nix/pm-packages.nix`のderivationを`pmPackages`として`nix/lib.nix`へ渡します。NodeのNix向けELF加工では`--no-sort`でheader順を保持し、glibc loaderのsegfaultを避けます。install checkで加工後の`node --version`を実行します。
 - install stampは`payload = "light"`（runtimeなし）。agent本体（Python venv）はclosureに含めず、`HERMES_DESKTOP_HERMES`は起動時に外します。
 - versionは[Hermes](module-hermes)と同じinputで揃います。更新は共有repoの`flake.nix`でinputのtagを書き換えてから、`nix flake update hermes-agent`でlockを更新します。
 
