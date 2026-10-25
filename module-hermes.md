@@ -86,7 +86,7 @@ HTTPS公開には別途[Traefik](module-traefik)の`privateNetworks`等が必要
 
 ### 専用OSでsandboxを無効にする
 
-`sandbox = false`はOS全体がHermes専用の信頼境界（専用container等）の場合だけ選びます。両unitから全filesystemが見えるため、`readOnlyPaths`は空必須です。linger禁止のassertionは適用しません。upstreamのunit設定は維持します。
+`sandbox = false`はOS全体がHermes専用の信頼境界（専用container等）の場合だけ選びます。両unitから全filesystemが見えるため、`readOnlyPaths`は空必須です。linger禁止のassertionは適用しません。両unitでupstreamの`NoNewPrivileges`・`ProtectSystem`・`PrivateTmp`も無効にし、gatewayの子として動くagentのtoolが利用側で許可されたsudo・system全体への書込みを使えるようにします。`/tmp`はSSH sessionと共有します。sudo権限そのものはこのmoduleでは付与せず、consumerが管理します。
 
 ```nix
 modules.hermes = {
