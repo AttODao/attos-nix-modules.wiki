@@ -20,7 +20,7 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 | `boot.loader.efi.canTouchEfiVariables` | 既定true |
 | `boot.plymouth.enable` | 既定true。splashImageがnullならupstream themeを維持 |
 | `boot.plymouth.theme` / `themePackages` | splashImage指定時のみ既定 `centered-logo` / 画像から構築したtheme package |
-| `boot.consoleLogLevel` / `boot.initrd.verbose` | 既定3 / false |
+| `boot.consoleLogLevel` | 既定3 |
 | `boot.kernelParams` | quiet、udev.log_level=3、rd.systemd.show_status=autoを追加 |
 
 ## 設定例
@@ -41,7 +41,7 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 ## 設定の注意
 
 - `boot.kernelPackages`（Zen/XanMod等）、GPU driver、mitigation、watchdog、consumer画像・ブランドは選択しません。安全性を下げるkernelParamsも追加しません。
-- kernelParamsは通常優先度のlistとして追加されます。静音設定を使わない場合は `modules.limine.quietBoot = false;` を選びます。native kernelParamsを強制的に消す必要はありません。
+- kernelParamsは通常優先度のlistとして追加されます。systemd initrdの状態表示は既存の `quiet` と `rd.systemd.show_status=auto` で制御し、udevのログは `udev.log_level=3` で抑制します。`auto` は通常時の表示を抑え、失敗時の診断表示を維持します。静音設定を使わない場合は `modules.limine.quietBoot = false;` を選びます。native kernelParamsを強制的に消す必要はありません。
 - quietBoot=falseでもLimine/EFI設定は維持します。splashImageはこの場合使いません。別moduleがPlymouth等を有効にしている場合は無効化しません。
 
 ## 実装
