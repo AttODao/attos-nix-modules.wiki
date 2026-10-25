@@ -24,6 +24,9 @@ namespaceは`modules.public-services."<FQDN>".searxng`です（単独利用は`m
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。runtimeの`SEARXNG_SECRET`を供給 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
+| `limiter` | `bool` | `true` | rate limiterとbot判定（local Valkey）。単独利用ではloopbackからしか届かないため無効でもよい |
+| `trustedProxies` | `listOf str` | `[]` | `X-Forwarded-For`/`X-Real-IP`を信頼する中継元（gatewayの送信元address等）。loopbackは常に信頼。`limiter`必須 |
+| `passNetworks` | `listOf str` | `[]` | limiter・bot判定から除外するclient（信頼する自動化host等）。無制限のAPI利用を許すので狭く指定。`limiter`必須 |
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
 
@@ -31,7 +34,7 @@ local必須値は`enable && deploy && host == networking.hostName`の設定評�
 
 - `server.base_url = "https://<FQDN>/"`（単独時は`http://<hostname>:8081/`、hostname既定`localhost`）
 - `server.bind_address` / `server.port`: 公開時は`backendUrl`のaddress・port、単独時は`127.0.0.1` / `8081`
-- `server.limiter = false`、`server.image_proxy = true`、`server.secret_key`はplaceholder
+- `server.limiter = limiter`（既定true）、`server.image_proxy = true`、`server.secret_key`はplaceholder
 
 ## 設定例
 
@@ -69,8 +72,8 @@ modules.public-services."search.example.org".searxng = {
 - 公開時、`backendUrl`のaddressが`127.`で始まらなければ、firewallを宛先address・portだけ許可します（nftablesは`extraInputRules`、iptablesは`extraCommands`）。送信元は制限しないため、必要ならconsumerのfirewallで絞ります。単独時は開けません。
 - bindするaddressが存在してから起動するよう、`network-online.target`の後に起動し、`environmentFile`のmountを要求します。
 - 設定YAMLはstoreへ生成されます。秘密を含めず、`server.secret_key`のplaceholderはruntimeの`SEARXNG_SECRET`で置換する前提です。env未供給でも評価だけでは内容不足を検出できません。
-- settingsの既定はinstance名`AttODao Search`、debug無効、safe search 1、autocomplete空、言語`all`、出力`html`・`json`、image proxy有効、limiter無効です。Torを用意しないため`ahmia`・`torch` engineを除外します。JSON検索はOpen WebUI連携にも必要です。
-- limiterが既定無効なので、internetへ公開する場合はproxy側のアクセス制御・rate limitも検討してください。`private`はTraefikの制限であり、backend直通経路を防ぐfirewallではありません。
+- settingsの既定はinstance名`AttODao Search`、debug無効、safe search 1、autocomplete空、言語`all`、出力`html`・`json`、image proxy有効、limiter有効です。Torを用意しないため`ahmia`・`torch` engineを除外します。JSON検索はOpen WebUI連携にも必要です。
+- 同じhostのreverse proxy経由で受けると、limiterは全clientをproxyの送信元addressとして数えます。`trustedProxies`にその送信元を指定して実clientで数えさせます。`trustedProxies`か`passNetworks`が非空のときだけ`services.searx.limiterSettings`（各leafは`mkDefault`）を生成し、SearXNGが同梱の`limiter.toml`の既定値へdeep mergeします。`private`はTraefikの制限であり、backend直通経路を防ぐfirewallではありません。
 - 独自のdataDirや永続データはありません。
 
 ## 実装
