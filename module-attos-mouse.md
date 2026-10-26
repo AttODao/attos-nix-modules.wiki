@@ -66,14 +66,14 @@ itemは `desktop` / `label` / `icon` / `exec` / `wrap` を指定できます。d
 modules.attos-mouse.settings.notification = {
   wave = "SHARP_COLLISION"; # 必須
   count = 2;                # 1..5回（既定2）
-  interval_ms = 250;        # 再生間隔（既定250）
+  interval_ms = 1200;       # 再生間隔（0.3.0以降の既定1200。0.2.0は250）
   cooldown_ms = 1000;       # この間の後続通知は鳴らさない（既定1000）
   ignore_replacements = true; # 既存通知の更新（進捗等）は鳴らさない
   ignore_apps = [ ];        # 鳴らさないapp_name
 };
 ```
 
-通知サーバーのDND状態はbusから見えないため、DND中も振動します。`attos-mouse ctl notify` で同じ振動を試せ、`ctl status` の `notification.connected` で監視の接続を確認できます。
+MX Master 4は前の波形の再生中（約1秒）の再生要求を無視します（0.6秒間隔は1回、1.2秒間隔は2回）。重ねるなら `interval_ms` を1200程度にするか、`HAPPY_ALERT` のような長い波形を `count = 1` で鳴らしてください。通知サーバーのDND状態はbusから見えないため、DND中も振動します。`attos-mouse ctl notify` で同じ振動を試せ、`ctl status` の `notification.connected` で監視の接続を確認できます。
 
 ## Hyprland overlay
 
