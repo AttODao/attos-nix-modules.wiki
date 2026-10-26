@@ -6,7 +6,7 @@ Pure Rust の Logitech MX Master 4 driver と8方向リングメニュー。Sola
 
 ## Package
 
-外部source input（`flake = false`）のroot `package.nix` を `attopkgs.attos-mouse` として利用します。revisionは `flake.lock`、versionはupstream Cargo manifestを参照してください。利用ホストの `pkgs` でbuildし、package build時にtestsを実行します。
+Forgejo releaseのx86_64 Linux向けstatic musl tarballを `attopkgs.attos-mouse` として利用します。version・取得URL・hashは共有repoの `packages/by-name/at/attos-mouse/package.nix` を参照してください。`update-packages` がreleaseを更新し、packageのinstall checkでbinaryの起動を確認します。sourceのbuild・testsはattos-mouse repo自身のCIで実行します。
 
 ## 公開option
 
