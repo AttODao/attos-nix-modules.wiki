@@ -71,9 +71,13 @@ wayland.windowManager.hyprland.settings.layer_rule = [{
 }];
 ```
 
+ruleは `^attos-mouse$` に完全一致させます。メニュー表示中は同じoutput全体に透明な入力用surface（namespace `attos-mouse-input`）を重ねるため、これにblurを掛けないでください。
+
 円盤の背景blurはcompositor側、開閉・選択animationはattos-mouse側です。serviceは `graphical-session.target` に従い、failure時に1秒後にrestartします。`WAYLAND_DISPLAY`・`XDG_RUNTIME_DIR`・`HYPRLAND_INSTANCE_SIGNATURE` をuser managerへ渡すsessionが必要です。
 
 ## 操作・診断
+
+`menu` を割り当てたbuttonを1回押すと、カーソル位置（`anchor = "center"` ならmonitor中央）にリングを開きます。開いている間もカーソルは動き、リング中心から見たカーソルの方向で項目を選びます（中央の円の内側は未選択）。左クリックで選択中の項目を実行して閉じ、中央の左クリック・右クリック・同じbuttonの再押下では何もせず閉じます。表示中はそのoutputのクリックをメニューが受け取り、下のwindowへは届きません。`timeout_s` 秒カーソル操作がなければ閉じます。
 
 ```sh
 systemctl --user status attos-mouse.service
