@@ -3,7 +3,7 @@
 Stream Deck MK.2（USB `0fd9:0080`）を、ホストの負荷・failed unit・Hermes・Forgejo/GitHub・AttOsHoYoDashboard の状態表示と操作に使う常駐サービスです。操作は、許可した systemctl 操作だけを行う root の agent に依頼します。
 
 **Scope:** NixOS のみ。
-- deck は system service（`DynamicUser`）として動き、udev で hidraw を `attos-deck` group に渡します。座席（seat）の無いサーバーで使うため、uaccess は使いません。
+- deck は system service（`DynamicUser`）として動き、udev で hidraw を `attos-deck-hid` group に渡します（`attos-deck` は DynamicUser が自分で確保する名前なので使いません）。座席（seat）の無いサーバーで使うため、uaccess は使いません。
 - agent は socket で起動する system service です。
 - Prometheus・node_exporter・firewall・SSH account は利用側で設定します。
 
@@ -19,7 +19,7 @@ Forgejo release の x86_64 Linux 向け static musl tarball を `attopkgs.attos-
 
 | option | 型 | 既定・意味 |
 | --- | --- | --- |
-| `modules.attos-deck.enable` | bool | `false`。deck の service・udev rule・`attos-deck` group |
+| `modules.attos-deck.enable` | bool | `false`。deck の service・udev rule・`attos-deck-hid` group |
 | `modules.attos-deck.settings` | TOML attrset | `{ }`。`config.toml` の内容。host・agent・取得元・home key は利用側が所有 |
 | `modules.attos-deck.credentials` | attrs of path | `{ }`。名前 → runtime path。`LoadCredential` で渡す |
 | `modules.attos-deck.agent.enable` | bool | `false`。`/run/attos-deck-agent.sock`（`Accept=yes`）と `attos-deck-agent@.service` |
