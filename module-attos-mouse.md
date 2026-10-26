@@ -58,6 +58,23 @@ settingsは共有defaultsへ `lib.recursiveUpdate` で再帰mergeし、listは�
 
 itemは `desktop` / `label` / `icon` / `exec` / `wrap` を指定できます。desktop IDは `.desktop` 省略可。buttonとitemの `wrap = false` はuwsm wrapperを迂回するのでNoctalia IPC等に使います。desktop entryやiconの探索はdaemonのXDG環境で行います。build sandboxで未解決でも警告だけですが、実行環境でentryが無いslotは空になります。static fontを使い、輪郭が無いという `check-config` 警告は確認してください。
 
+## 通知の振動（0.2.0以降）
+
+`settings.notification` を書くと、アプリがデスクトップ通知を出すたびに振動します（書かなければ無効）。daemonがsession D-Busを受信専用で監視して `org.freedesktop.Notifications.Notify` の呼び出しを拾うので、Noctaliaなど通知サーバーの種類に依存しません。
+
+```nix
+modules.attos-mouse.settings.notification = {
+  wave = "SHARP_COLLISION"; # 必須
+  count = 2;                # 1..5回（既定2）
+  interval_ms = 250;        # 再生間隔（既定250）
+  cooldown_ms = 1000;       # この間の後続通知は鳴らさない（既定1000）
+  ignore_replacements = true; # 既存通知の更新（進捗等）は鳴らさない
+  ignore_apps = [ ];        # 鳴らさないapp_name
+};
+```
+
+通知サーバーのDND状態はbusから見えないため、DND中も振動します。`attos-mouse ctl notify` で同じ振動を試せ、`ctl status` の `notification.connected` で監視の接続を確認できます。
+
 ## Hyprland overlay
 
 共有moduleはHyprland 0.56 Lua向けに次の `mkDefault` layer ruleを追加します。
@@ -87,6 +104,7 @@ attos-mouse ctl features
 attos-mouse ctl reload
 attos-mouse ctl demo main
 attos-mouse ctl haptic SHARP_COLLISION
+attos-mouse ctl notify
 attos-mouse probe
 attos-mouse probe --hidraw /dev/hidraw3
 ```
