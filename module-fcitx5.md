@@ -22,6 +22,7 @@ Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`
 - グループは`Default`、レイアウト`us`、既定IMは`skk`。次に`keyboard-us`を登録。`Hotkey/AltTriggerKeys`の`0`は空文字。
 - `xdg.configHome`を保存先の基準に使用。
 - `systemd.user.services.fcitx5-daemon.Service.ExitType = "cgroup"`。
+- `systemd.user.services.fcitx5-daemon.Unit.Requisite = [ "graphical-session.target" ]`。依存するapp（Discord等）がログアウト後に再起動しても、ディスプレイのないFcitx5を起動しない（起動すると再ログイン後もそのまま残り、SKKが使えなくなる）。
 
 ## 設定例
 

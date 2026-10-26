@@ -20,7 +20,7 @@ Discordクライアントを全Home Manager（HM）ユーザーへ導入し、�
 関連する標準HM option（`home-manager.users.<user>`以下）:
 
 - `programs.discord.enable`、`programs.discord.package`。
-- `systemd.user.services.discord`。`Wants = [ "fcitx5-daemon.service" ]`、Fcitx5と`graphical-session.target`の後に起動。
+- `systemd.user.services.discord`。`Wants = [ "fcitx5-daemon.service" ]`、Fcitx5と`graphical-session.target`の後に起動。`Requisite`・`PartOf`も`graphical-session.target`で、ログアウト後の再起動ではセッション外に起動しない（Fcitx5も巻き込まない）。
 - `Service.ExecStart`は`discord --start-minimized`、再起動は`on-failure`、待ち時間3秒。`WantedBy`は`graphical-session.target`。
 
 ## 設定例
