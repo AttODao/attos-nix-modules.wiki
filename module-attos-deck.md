@@ -35,7 +35,7 @@ settings について:
   - `ssh.identity`: `/var/lib/attos-deck/id_ed25519`
   - `style.font`: static Noto Sans CJK Bold
 - build 時に `attos-deck check-config` で検証します。
-- secret は `credentials` で渡し、settings からは `/run/credentials/attos-deck.service/<名前>` で参照します（例: `github.token_file`、`ahd.password_file`）。
+- secret は `credentials` で渡し、settings からは `/run/credentials/attos-deck.service/<名前>` で参照します（例: `github.token_file`、`ahd.token_file`。AHDはユーザーが設定画面で発行したscope `run`のAPI token）。
 
 SSH 鍵: deck は初回起動時に state directory へ ed25519 鍵を作り、公開鍵を `journalctl -u attos-deck` に出します。遠隔の agent に使う SSH account へは、この公開鍵を登録します。
 
