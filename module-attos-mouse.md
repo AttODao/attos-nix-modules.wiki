@@ -1,0 +1,97 @@
+# attos-mouse
+
+Pure Rust の Logitech MX Master 4 driver と8方向リングメニュー。Solaar/Kando の置き換えとして、機器設定・button diversion・haptic・layer-shell overlay を1つのdaemonで扱います。
+
+**Scope:** NixOS + Home Manager。NixOS側で `hardware.logitech.wireless.enable` による hidraw uaccess を設定し、全HMユーザーへpackage・検証済み設定・graphical-session user serviceを配布します。input group・uinputは不要です。Hyprland自体やNoctaliaは自動有効化しません。
+
+## Package
+
+外部source input（`flake = false`）のroot `package.nix` を `attopkgs.attos-mouse` として利用します。revisionは `flake.lock`、versionはupstream Cargo manifestを参照してください。利用ホストの `pkgs` でbuildし、package build時にtestsを実行します。
+
+## 公開option
+
+| option | 型 | 既定・意味 |
+| --- | --- | --- |
+| `modules.attos-mouse.enable` | bool | `false` |
+| `modules.attos-mouse.settings` | TOML attrset | `{ }`。config.tomlの内容。device・menu定義は利用側が所有 |
+
+settingsは共有defaultsへ `lib.recursiveUpdate` で再帰mergeし、listは置換します。共有defaultsはuwsm app wrapper、static Noto Sans CJK Medium TTC、GTK icon theme（non-null時のみ）、Everforestのbackground/slot/accent/foregroundです。非uwsm sessionでは `exec.wrapper = [ ];` 等で変更してください。
+
+`pkgs.formats.toml` で生成した設定をbuild時に `attos-mouse check-config` で検証し、失敗時はbuildを止めます。`xdg.configFile."attos-mouse/config.toml".source` は `mkDefault`。daemon自身がinotifyでsymlink置換・編集を検知するため、config変更のrestart triggerはありません。不正なreloadは旧設定を保持します。
+
+## 設定例
+
+```nix
+{
+  modules.hyprland.enable = true;
+  modules.attos-mouse = {
+    enable = true;
+    settings = {
+      device = [{
+        name = "MX Master 4";
+        dpi = 1000;
+        haptic_level = 45;
+        force_sensing = 4274;
+        thumb_wheel.invert = true;
+        smart_shift = { mode = "ratchet"; threshold = 41; torque = 80; };
+        button = [{ cid = 416; action.menu = "main"; }];
+      }];
+      menu.main = {
+        anchor = "cursor";
+        haptic = { select = "SUBTLE_COLLISION"; confirm = "SHARP_COLLISION"; };
+        # 上がslot 0、時計回り。空slotも含めて必ず8個。
+        item = [
+          { desktop = "thunderbird"; }
+          { desktop = "floorp"; }
+          { desktop = "open-deck-desktop"; label = "OpenDeck"; }
+          { desktop = "com.nousresearch.hermes"; label = "Hermes"; }
+          { desktop = "dev.zed.Zed"; }
+          { desktop = "footclient"; label = "foot"; }
+          { }
+          { }
+        ];
+      };
+    };
+  };
+}
+```
+
+itemは `desktop` / `label` / `icon` / `exec` / `wrap` を指定できます。desktop IDは `.desktop` 省略可。buttonとitemの `wrap = false` はuwsm wrapperを迂回するのでNoctalia IPC等に使います。desktop entryやiconの探索はdaemonのXDG環境で行います。build sandboxで未解決でも警告だけですが、実行環境でentryが無いslotは空になります。static fontを使い、輪郭が無いという `check-config` 警告は確認してください。
+
+## Hyprland overlay
+
+共有moduleはHyprland 0.56 Lua向けに次の `mkDefault` layer ruleを追加します。
+
+```nix
+wayland.windowManager.hyprland.settings.layer_rule = [{
+  match.namespace = "^attos-mouse$";
+  blur = true;
+  ignore_alpha = 0.3;
+  no_anim = true;
+}];
+```
+
+円盤の背景blurはcompositor側、開閉・選択animationはattos-mouse側です。serviceは `graphical-session.target` に従い、failure時に1秒後にrestartします。`WAYLAND_DISPLAY`・`XDG_RUNTIME_DIR`・`HYPRLAND_INSTANCE_SIGNATURE` をuser managerへ渡すsessionが必要です。
+
+## 操作・診断
+
+```sh
+systemctl --user status attos-mouse.service
+attos-mouse check-config ~/.config/attos-mouse/config.toml
+attos-mouse ctl status
+attos-mouse ctl features
+attos-mouse ctl reload
+attos-mouse ctl demo main
+attos-mouse ctl haptic SHARP_COLLISION
+attos-mouse probe
+attos-mouse probe --hidraw /dev/hidraw3
+```
+
+`ctl demo` は機器なしでもoverlayを2秒間表示し、コマンド実行・hapticは行いません。`ctl status` で解決後のdesktop/icon/execとwarningsを確認できます。`probe` は通常read-onlyで、`--haptic SHARP_COLLISION` を付けた場合だけ振動を再生します。probe前はdaemon・Solaar/logiopsを停止してください。
+
+## 制約
+
+- 対象は **MX Master 4のみ、Wayland/Hyprlandのみ**。他機器・compositorの動作保証はありません。
+- [Solaar](module-solaar)とは同じbuttonをdivertするため排他で、同時enableはassertionで失敗します。logiops等も同時起動しないでください。
+- 有効な全HMユーザーにdevice設定が配布されます。同一機器を複数sessionから操作しないでください。
+- Bolt/Bluetoothのbutton・SmartShift・hapticは実機で確認が必要です。設定buildの成功は実機動作の確認ではありません。

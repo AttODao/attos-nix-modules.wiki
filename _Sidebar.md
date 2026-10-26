@@ -20,6 +20,7 @@
 - [Fcitx5](module-fcitx5)
 - [User directories](module-userDirs)
 - [Wallpaper Engine（旧service・W Engineとの排他）](module-linux-wallpaperengine)
+- [attos-mouse（MX Master 4・リングメニュー）](module-attos-mouse)
 - [Solaar](module-solaar)
 
 ## アプリ・クライアント

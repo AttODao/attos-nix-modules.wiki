@@ -2,6 +2,8 @@
 
 Logitech device管理のSolaar、Kando pie menu、MX Master 4向けbutton ruleを設定します。
 
+MX Master 4 の置き換えには [attos-mouse](module-attos-mouse) を使用できます。同じbuttonをdivertするため `modules.attos-mouse.enable` との同時有効化はassertionで拒否します。
+
 **Scope:** NixOS + Home Manager（HM）。自動依存は[Noctalia](module-noctalia)。KandoをHM側へ同梱します。Hyprland向けKando window ruleも追加し、共有fullscreen idle inhibit・consumer ruleと結合しますが、[Hyprland](module-hyprland)そのものは自動有効化しません。導入基盤は[共通設定](Home)を参照してください。
 
 ## Packageとバージョン
