@@ -66,6 +66,7 @@
 - [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)
 - [Host report](module-host-report)
+- [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 
 ## 公開サービス
