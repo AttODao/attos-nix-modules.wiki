@@ -6,7 +6,9 @@ OpenCloud serverを標準NixOS `services.opencloud`（native systemd）で動か
 
 ## Packageとバージョン
 
-既定packageは利用ホストのnixpkgsの`pkgs.opencloud`（rolling release）で、`services.opencloud.package`で変更できます。既存dataを作ったrolling版より古いversion（production版を含む）へ戻さないよう、nixpkgsの更新・固定時にversionを確認します。
+既定packageは`attopkgs.opencloud`（rolling release）で、`services.opencloud.package`で変更できます。利用ホストのnixpkgsの`opencloud`が9.0.0未満の間は、そのnixpkgsの`generic.nix`で9.0.0（web assetsはupstreamが同梱する版）を組み、9.0.0以上になったらnixpkgsの`pkgs.opencloud`をそのまま使います。versionとhashは共有repoの`packages/by-name/op/opencloud/package.nix`を参照してください。既存dataを作ったrolling版より古いversion（production版を含む）へ戻さないよう、nixpkgsの更新・固定時にversionを確認します。
+
+8.x から 9.x への更新では、8.x の`opencloud.yaml`のまま起動し、guest linkは無効のままです。thumbnailのcacheは`<dataDir>/data/thumbnails/cache`へ移り、旧`thumbnails/files`は使われなくなります（起動確認後に削除できます）。`opencloud.yaml`にthumbnail設定を書いている場合は`webdav: thumbnails:`へ移し、`GRAPH_SPACES_DEFAULT_QUOTA`は`OC_SPACES_DEFAULT_QUOTA`へ改名します。guest linkを使う場合は、upstreamの[9.x upgrade手順](https://docs.opencloud.eu/docs/next/admin/maintenance/upgrade/upgrade-9.x.x)どおり`opencloud init --diff`のpatchを`config/opencloud.yaml`へ当て、`OC_ENABLE_GUEST_LINKS=true`とSMTPを設定します。
 
 ## 設定項目
 
