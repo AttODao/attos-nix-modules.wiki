@@ -27,7 +27,7 @@ compositorそのものは再buildせず、binary・portal・documentation等は�
 | `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
 | `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
 
-`settings.window_rule`にはfullscreen時のidle inhibit rule（全windowにmatch）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
+`settings.window_rule`には共有既定rule（全windowのfullscreen時のidle inhibit、フォーカス中の`border_size = 4`、pavucontrol・blueman-manager・nm-connection-editor・xdg-desktop-portal-gtkのfloat、Picture-in-Picture/ピクチャーインピクチャーのfloat + pin）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
 
 `settings`は標準HMのLua形式です。`config.decoration.rounding`等は既定の他のfieldを保持して上書きし、`monitor`・`bind`等のlistは全体を置換します。`lib.generators.mkLuaInline`も使えます。ユーザー別の標準`home-manager.users.<user>.wayland.windowManager.hyprland.settings`による通常代入が優先します。Hyprland無効時には適用しません。
 
@@ -53,8 +53,12 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 | `SUPER + Escape` / `L` | session panel / lock |
 | `SUPER + Shift + D` | 録画切替（Noctaliaの録画を別途有効化） |
 | `SUPER + Q` / `F` / `Shift + F` | 閉じる / 最大化 / fullscreen |
-| `SUPER + C` / `R` | 中央配置 / float切替 |
-| `SUPER + 矢印` / `Shift + 矢印` | focus / window移動 |
+| `SUPER + C` / `R` | 中央配置（scrollingでは列を中央へ） / float切替 |
+| `SUPER + 矢印` / `Shift + 矢印` | focus（scrollingのLeft/Rightはテープ内focus、端で巡回） / window移動 |
+| `SUPER + grave` / `Shift + grave` | scratchpad（special:scratch）表示切替 / windowを送る |
+| `SUPER + minus` / `equal` | scrollingのみ: 列幅を既定幅一覧で縮小 / 拡大 |
+| `SUPER + Ctrl + Left/Right` | scrollingのみ: 列の入替 |
+| `SUPER + bracketleft` / `bracketright` | scrollingのみ: 前 / 次の列へ入れる・列から出す |
 | `SUPER + 1..9` / `Shift + 1..9` | workspace切替 / windowを移動 |
 | `SUPER + Shift + S` | 領域スクリーンショット |
 | `SUPER + Alt + Shift + S` | 画面を固定して注釈（window単位captureの代わり） |
@@ -62,7 +66,9 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 | `Alt + Tab` | `noctalia msg window-switcher hold`（MRU順） |
 | `SUPER + Shift + R` / `Shift + E` | 設定reload / Hyprland終了 |
 
-`SUPER + mouse`の左右buttonはdrag/resize、wheelはworkspace切替。3本指の水平gestureもworkspace切替です。音量・輝度・media keyはNoctaliaへ送ります。電源buttonはlock、1秒待ち、monitors off。蓋bindは1秒待ってmonitors off/onを送るだけで、サスペンドではありません。
+`SUPER + mouse`の左右buttonはdrag/resize、wheelはworkspace切替。scrollingなら3本指の水平gestureでテープ移動、4本指でworkspace切替、それ以外は3本指でworkspace切替です。音量・輝度・media keyはNoctaliaへ送ります。電源buttonはlock、1秒待ち、monitors off。蓋bindは1秒待ってmonitors off/onを送るだけで、サスペンドではありません。
+
+カーソルはキー入力時と3秒の無操作後に非表示になります。`binds.workspace_back_and_forth = true`で同じworkspaceキーを押すと直前へ戻ります。非アクティブwindowも不透明で、フォーカス中windowの枠線は`window_rule`で4pxにします。layersはfade、special workspaceはslidevertでアニメーションします。Noctaliaはext-background-effectで自身のblurを処理するため、`layer_rule`のblurは設定しません。
 
 ## 設定例
 
