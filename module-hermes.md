@@ -11,7 +11,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（release tagは`flake.nix`を参照） | revisionは`flake.lock`を参照。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
 | nix・devenv・nodejs・ripgrep・ffmpeg-headless（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
 | cua-driver（`botDesktop`時） | `attopkgs.cua-driver`（upstreamのprebuilt Linux binary） | version・hashは共有repoの`packages/by-name/cu/cua-driver/package.nix`を参照。HermesのPM lockのpinと揃える |
-| TigerVNC・Xfce core・X11 tool・at-spi（`botDesktop`時） | 利用ホストのnixpkgs | 利用側のlockに従う |
+| TigerVNC・Xfce core・X11 tool・at-spi・DejaVu／Noto CJK font（`botDesktop`時） | 利用ホストのnixpkgs | 利用側のlockに従う |
 
 更新は共有repoの`flake.nix`でinputのtagを書き換えてから、`nix flake update hermes-agent`でlockを更新します。[Hermes Desktop](module-hermes-desktop)も同じinputを使います。
 
@@ -106,10 +106,10 @@ Hermes CLIとpython3をsystem-wideに導入します。全PAM sessionに`HERMES_
 
 `botDesktop = true`は、Hermes公式のBot Screen（TigerVNCのXvnc + Xfce core。Hermes Desktopの「Open Screen」へ配信）と、computer_use toolのdriver（cua-driver）を使える環境を入れます。`sandbox = false`が必須です（既定拒否のsandboxは`/tmp/.X11-unix`などdesktopの資源を隠し、X11 socketをsession間で共有できないため）。
 
-- TigerVNC、xfwm4・xfce4-panel・xfdesktop・xfce4-settings・xfce4-terminal、dbus、xauth・xdpyinfo・setxkbmap・xprop・xsetroot・xset、at-spi2-core、cua-driverを、両unitのPATH（`services.hermes-agent.extraPackages`）とsystemPackagesへ入れます。Bot Screenのlauncherはgatewayからも、Hermes DesktopのSSH sessionからも起動するためです。DejaVu fontも入れます。
+- TigerVNC、xfwm4・xfce4-panel・xfdesktop・xfce4-settings・xfce4-terminal、dbus、xauth・xdpyinfo・setxkbmap・xprop・xsetroot・xset、at-spi2-core、cua-driverを、両unitのPATH（`services.hermes-agent.extraPackages`）とsystemPackagesへ入れます。Bot Screenのlauncherはgatewayからも、Hermes DesktopのSSH sessionからも起動するためです。DejaVuと、日本語localeのXfce・appが豆腐にならないようNoto CJK（Sans）のfontも入れます。
 - 両unitと全PAM sessionに`HERMES_CUA_DRIVER_CMD`（cua-driverのNix store上の絶対path）を渡し、Hermesのpackage managerが`~/.cua-driver`へ独自にinstall・repairするのを避けます。
 - computer_use toolsetの有効化と`bot_desktop.*`の設定はmoduleでは行いません。運用者が`hermes config set`でNixの外で管理します。
-- GPUでの描画（VirtualGL等）・device権限はhost固有なので、利用側が用意します。
+- GPUでの描画のdevice・権限はhost固有なので、利用側が用意します。VirtualGLは共有repoの`attopkgs.virtualgl`を使えます（nixpkgsより新しいreleaseで、EGL back endでのMinecraft: Java Editionの描画不具合を直したもの。versionは`packages/by-name/vi/virtualgl/package.nix`を参照）。
 
 ```nix
 modules.hermes = {
