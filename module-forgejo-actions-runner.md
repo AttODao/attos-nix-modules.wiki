@@ -17,11 +17,16 @@ nixpkgs標準 `services.forgejo-runner.instances.default` で、Forgejoに作成
 | `enable` | bool、false | runner |
 | `uuid` | null / 文字列、null | 有効時必須。Forgejoの「新しいランナーを作成」で表示されるUUID、または既存 `.runner` の `uuid`。秘密ではない |
 | `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`uuid` と対になるrunner tokenだけを含むfile |
-| `docker` | bool、true | trueでDockerを有効化し、既定label・`container.docker_host = "automount"` を設定。falseはhost実行専用runner用 |
+| `docker` | bool、true | trueでDockerを有効化し、既定labelを設定。falseはhost実行専用runner用 |
+| `dockerHost` | null / 文字列、null | `container.docker_host`。nullは`"-"`（job containerへhostのDocker socketを渡さない）。`"automount"`は全jobへsocketを渡し、workflowがrunner hostのroot相当になる |
+| `url` | null / 文字列、null | 接続先ForgejoのURL。nullならForgejo registryから導出（下記） |
+| `fetchInterval` | null / `<数>ms`・`s`・`m`、null | `runner.fetch_interval`。nullはrunnerの既定（2s）。同じlabelのrunnerが複数あるとき、間隔の長いほうは相手の停止中・busy時に主にjobを拾う |
+| `jobLimits.cpus` | null / 正の整数、null | job containerの`--cpus`。nullは無制限 |
+| `jobLimits.memory` | null / `<数>k`・`m`・`g`、null | job containerの`--memory`と同値の`--memory-swap`（jobはswapしない）。nullは無制限 |
 
-標準 `services.forgejo-runner.instances.default.settings` の `server.connections.default.url` と `runner.name` は`mkDefault`。`runner.name`は`networking.hostName`、`url`は同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら`url`を明示してください。
+標準 `services.forgejo-runner.instances.default.settings` の `server.connections.default.url` と `runner.name` は`mkDefault`。`runner.name`は`networking.hostName`です。`url`は、`url` optionを指定すればその値、なければ同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら`url` optionを指定してください。
 
-`docker = true` の既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`automount`で、VMのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。`docker = false` ではDocker・label・`docker_host`を設定しないため、`settings.runner.labels`（例: `[ "nix:host" ]`）を利用側で指定します。
+`docker = true` の既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`"-"`です。`dockerHost = "automount"`にするとrunner hostのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。`jobLimits`を指定すると`container.options`にDockerの`--cpus`・`--memory`・`--memory-swap`を`mkDefault`で入れます。`docker = false` ではDocker・label・`docker_host`を設定しないため、`settings.runner.labels`（例: `[ "nix:host" ]`）を利用側で指定します。
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
@@ -30,7 +35,6 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
 ```nix
 {
   networking.hostName = "builder-01";
-  virtualisation.incus.agent.enable = true; # Incus VM guestであること
   # 公開登録だけ。Forgejoのlocal secretや保存先は不要。
   modules.public-services."git.example.org".forgejo = {
     enable = true;
@@ -42,25 +46,29 @@ runtime pathには引用符付きの絶対文字列を使い、Nix path・store�
     enable = true;
     uuid = "00000000-0000-0000-0000-000000000000"; # 「新しいランナーを作成」のUUID
     tokenFile = "/run/secrets/forgejo-runner-token"; # 対になるtokenだけを含むfile
+    fetchInterval = "30s"; # 先に取る別runnerが止まっている・busyのときに拾う
+    jobLimits = {
+      cpus = 4;
+      memory = "6g";
+    };
   };
 }
 ```
 
-host実行専用runner、外部Forgejo、導出値の変更には標準optionを使います。
+host実行専用runnerのlabelには標準optionを使います。外部Forgejoは`url` optionで指定します。
 
 ```nix
 {
   modules.forgejo-actions-runner.docker = false;
   services.forgejo-runner.instances.default.settings = {
     runner.labels = [ "nix:host" ];
-    server.connections.default.url = "https://external-forge.example.org";
   };
 }
 ```
 
 ## 設定の注意
 
-- Incus VM guest専用です。`boot.isContainer = false` かつ `virtualisation.incus.agent.enable = true` でなければassertionで拒否します（物理ホスト・containerでは不可）。
+- runnerは有効化したOS（物理ホスト・VM guestのどちらでも可）でjobを動かします。信頼の境界はForgejo側のrunner登録範囲です。そのhostを任せられるworkflowのowner（例: 特定ユーザーのrunner）だけに登録してください。
 - `services.forgejo-runner` を持つnixpkgsが必要です。持たない古いnixpkgsでもimportはできますが、有効化するとassertionで拒否します。
 - 廃止された「登録トークン」による登録（`TOKEN=...` env・`--token-file`）には対応しません。Forgejoの「新しいランナーを作成」で得たUUIDとtokenを使います。既存登録を保つ場合は `.runner` の `uuid` とそのrunner自身のtokenを指定します。
 - `tokenFile` はtokenだけを含むfileです（`TOKEN=` 接頭辞なし）。
@@ -68,7 +76,7 @@ host実行専用runner、外部Forgejo、導出値の変更には標準optionを
 - `tokenFile` がなければunitの `ConditionPathExists` で起動をskipします。
 - local Forgejo登録（単独入口を含む）がある場合は`forgejo.service`へのwants/afterを導出します。外部Forgejoではそのlocal依存を作りません。
 - `docker = true` ではDockerを通常優先度で必須依存として有効にします。
-- job containerはDocker socket経由でVMのDockerを操作でき、VM内のroot相当の権限を持ちます。socketを渡さない場合は`services.forgejo-runner.instances.default.settings.container.docker_host = "-";`を指定します。
+- `dockerHost = "automount"`では、job containerがDocker socket経由でrunner hostのDockerを操作でき、host上のroot相当の権限を持ちます。必要なworkflowがあるときだけ指定します。
 
 ## 実装
 
