@@ -10,6 +10,8 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | --- | --- | --- |
 | Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（release tagは`flake.nix`を参照） | revisionは`flake.lock`を参照。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
 | nix・devenv・nodejs・ripgrep・ffmpeg-headless（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
+| cua-driver（`botDesktop`時） | `attopkgs.cua-driver`（upstreamのprebuilt Linux binary） | version・hashは共有repoの`packages/by-name/cu/cua-driver/package.nix`を参照。HermesのPM lockのpinと揃える |
+| TigerVNC・Xfce core・X11 tool・at-spi（`botDesktop`時） | 利用ホストのnixpkgs | 利用側のlockに従う |
 
 更新は共有repoの`flake.nix`でinputのtagを書き換えてから、`nix flake update hermes-agent`でlockを更新します。[Hermes Desktop](module-hermes-desktop)も同じinputを使います。
 
@@ -30,6 +32,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
 | `sandbox` | `bool` | `true` | 両unitの既定拒否filesystem sandbox。falseはOS全体をHermes専用の信頼境界とするときだけ指定（下記参照） |
 | `readOnlyPaths` | `listOf absolutePath` | `[]` | 明示したhost pathを両unitへread-only bind。不在pathは無視し、Unix permissionは維持。credential・管理socketを公開しない |
+| `botDesktop` | `bool` | `false` | Bot Screenとcomputer_useの実行環境を入れる。`sandbox = false`必須（assertion）。下記参照 |
 | `user` / `group` | `nonEmptyStr` | `"hermes"` | 利用側が用意する既存account・group |
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。
@@ -99,6 +102,24 @@ modules.hermes = {
 
 Hermes CLIとpython3をsystem-wideに導入します。全PAM sessionに`HERMES_HOME = "<dataDir>/.hermes"`、`HERMES_MANAGED = "false"`、両unitと同じstore pathの`HERMES_MANAGED_DIR`をexportします。upstreamの`environment.variables.HERMES_HOME`とも同じ値です。login shellとHermes DesktopのSSH接続（remoteで`hermes serve`を起動）はgatewayと同じstate・managed scopeを使います。SSH鍵・ログイン権限・shell・OS全体の保護はconsumerが管理します。
 
+## Bot Screenとcomputer_use（botDesktop）
+
+`botDesktop = true`は、Hermes公式のBot Screen（TigerVNCのXvnc + Xfce core。Hermes Desktopの「Open Screen」へ配信）と、computer_use toolのdriver（cua-driver）を使える環境を入れます。`sandbox = false`が必須です（既定拒否のsandboxは`/tmp/.X11-unix`などdesktopの資源を隠し、X11 socketをsession間で共有できないため）。
+
+- TigerVNC、xfwm4・xfce4-panel・xfdesktop・xfce4-settings・xfce4-terminal、dbus、xauth・xdpyinfo・setxkbmap・xprop・xsetroot・xset、at-spi2-core、cua-driverを、両unitのPATH（`services.hermes-agent.extraPackages`）とsystemPackagesへ入れます。Bot Screenのlauncherはgatewayからも、Hermes DesktopのSSH sessionからも起動するためです。DejaVu fontも入れます。
+- 両unitと全PAM sessionに`HERMES_CUA_DRIVER_CMD`（cua-driverのNix store上の絶対path）を渡し、Hermesのpackage managerが`~/.cua-driver`へ独自にinstall・repairするのを避けます。
+- computer_use toolsetの有効化と`bot_desktop.*`の設定はmoduleでは行いません。運用者が`hermes config set`でNixの外で管理します。
+- GPUでの描画（VirtualGL等）・device権限はhost固有なので、利用側が用意します。
+
+```nix
+modules.hermes = {
+  enable = true;
+  dataDir = "/var/lib/hermes";
+  sandbox = false;
+  botDesktop = true;
+};
+```
+
 ## 作業環境（nix・devenv）
 
 - Hermesはuntrusted userとしてnix daemonを使います。`nix shell nixpkgs#<pkg>`で一時的にtoolを使い、繰り返す作業は`<dataDir>/workspace/<project>`に`devenv init`で`devenv.nix`・`devenv.yaml`・`devenv.lock`を作り、`devenv shell -- <cmd>`・`devenv tasks run`・`devenv up`で使います。
@@ -118,7 +139,8 @@ Hermes CLIとpython3をsystem-wideに導入します。全PAM sessionに`HERMES_
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・backendUrl・lingerのassertion。
-- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定と両unitのsandbox。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定、両unitのsandbox、`botDesktop`のpackage・環境変数・assertion。
+- [cua-driver/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/cua-driver/package.nix): cua-driverのprebuilt binaryの取得・autoPatchelf・install check。
 - [traefik/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): `/api-server/`のrouter・service・`api-server-strip` middleware。
 - [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
 - upstream: `hermes-agent` inputの`nix/nixosModules.nix`（採用tag・revisionは共有repoの`flake.nix`・`flake.lock`を参照）。
