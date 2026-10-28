@@ -26,6 +26,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
 | `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（assertion）。gatewayから届くdashboardのURL |
+| `apiServerBackendUrl` | `nullOr nonEmptyStr` | `null` | 任意。gatewayから届くAPI server（OpenAI互換、既定8642）のURL。指定すると同じhostnameの`/api-server/`を中継する（下記） |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
 | `sandbox` | `bool` | `true` | 両unitの既定拒否filesystem sandbox。falseはOS全体をHermes専用の信頼境界とするときだけ指定（下記参照） |
 | `readOnlyPaths` | `listOf absolutePath` | `[]` | 明示したhost pathを両unitへread-only bind。不在pathは無視し、Unix permissionは維持。credential・管理socketを公開しない |
@@ -111,11 +112,13 @@ Hermes CLIとpython3をsystem-wideに導入します。全PAM sessionに`HERMES_
 - `.managed`（upstreamの`HERMES_MANAGED`）はconfig.yamlの全keyの変更を拒否します。moduleは両unitで`HERMES_MANAGED=false`にし、Nixが書くkey（`terminal.cwd`と`services.hermes-agent.settings`）だけをHermesのmanaged scope（`HERMES_MANAGED_DIR`、Nix storeの`config.yaml`）で固定します。Hermesは他のkeyを`hermes config set`で変更でき、固定keyの変更は拒否されます。sandbox有効時のunit外のshell（`sudo -u hermes hermes ...`）は`.managed`を読むため、全keyが変更不可のままです。sandbox無効時のPAM sessionは上記のmanaged scopeを共有します。
 - unit内のHermesは非managedとして動くため、自分で作るfileを0600、directoryを0700にします（managed時はgroup可読）。`hermes update`はNixのinstallとして引き続き拒否されます。
 - provider/model、内蔵password認証（`.env`の`HERMES_DASHBOARD_BASIC_AUTH_*`）、`dashboard.public_url`・`dashboard.trusted_proxies`は運用者がruntimeでbootstrapします。非loopback bindでは認証が必須です。dashboardはHost headerを検査し、bind addressと`dashboard.public_url`のhostnameだけを受け付けます。`trusted_proxies`はgatewayの送信元IPだけにします。
+- `apiServerBackendUrl`を指定すると、[Traefik](module-traefik)が同じhostnameの`/api-server/`をprefixを外してAPI serverへ転送し、dashboardと同じprivate allowlist（`privateExtraNetworks`を含む）を付けます。dashboardとAPI serverを1つのoriginで使うmobile client向けです。API serverの有効化・bind・key（`.env`の`API_SERVER_*`、`platforms.api_server`）はruntimeの設定で、このoptionは行いません。gatewayから8642番への到達はfirewallで許可します。
 - `<dataDir>`全体がmutable stateです。backupでは`state.db`等のSQLiteを停止中または整合性のある方法で保存します。
 
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・backendUrl・lingerのassertion。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定と両unitのsandbox。
+- [traefik/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): `/api-server/`のrouter・service・`api-server-strip` middleware。
 - [公開サービス共通lib](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/lib.nix): runtime path、local/単独選択。
 - upstream: `hermes-agent` inputの`nix/nixosModules.nix`（採用tag・revisionは共有repoの`flake.nix`・`flake.lock`を参照）。

@@ -70,7 +70,7 @@ modules.vaultwarden = {
 | `vaultwarden` | HTTP8000 |
 | `opencloud` | HTTP9200 |
 | `mcsmanager` | loopback web23333、daemon24444（`tcpPorts`/`udpPorts`はgateway転送用） |
-| `hermes` | HTTP9119 |
+| `hermes` | HTTP9119（`apiServerBackendUrl`指定時は`/api-server/`→8642） |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
 | `strata` | HTTP8080（greeterか`strata-headless start`でon-demand起動） |
