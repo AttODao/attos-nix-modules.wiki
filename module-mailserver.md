@@ -21,6 +21,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 | `domains` | null または 非空文字列のlist | `null` | local必須。list自体も空不可。先頭がsystem domain |
 | `backendAddress` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必要。gatewayから到達するnative backend、portを含めない |
 | `tcpPorts` | portのlist | `[ 25 143 465 587 993 4190 ]` | gatewayの転送listener。native protocol設定とは別 |
+| `smtpProxyProtocol` | bool | `false` | `true`でgatewayのTraefikがport 25のbackendへPROXY protocol v2を送り、Postfixの`smtp`（inet）が`smtpd_upstream_proxy_protocol=haproxy`でそれを要求する。SPF・rspamdが元の送信元IPで判定できる。backendのport 25への接続がすべてTraefik経由のときだけ有効にする（直接の接続は拒否される）。他のportは変わらない |
 | `accounts` | null または upstream `mailserver.accounts`の型（account submoduleのattrset） | `null` | local必須。各accountはruntime credential fileを必須とし、inline hashは禁止 |
 | `stateVersion` | null または int | `null` | local必須。upstreamの正のstate versionと移行条件も満たすこと |
 | `systemName` | 非空文字列 | `"Mail system"` | メールシステムの表示名 |

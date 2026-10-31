@@ -103,6 +103,7 @@ JSONのkey順は[Traefikのlogrus.JSONFormatter](https://github.com/traefik/trae
 - NATを共有する利用者もIP単位でまとめてbanされます。proxy/CDNの背後に置く場合はClientHostの信頼境界と実IPを別途確認してください。
 - backendのTCP接続元にはgatewayのIPだけが見えます。backendでgatewayをbanすると全利用者を遮断するため、consumerのignoreIPへ必ず必要なproxy送信元を入れます。共有moduleは機器固有IPを既定にしません。
 - mail（SASL/IMAP等）やForgejo SSHの認証失敗はHTTP access logに出ず、TCP中継で実IPも失われます。PROXY protocol等を双方で設計しない限り、このjailでは検出できません。Web失敗によるIP banはこれらのTCP listenerにも効きます。
+- mail登録の`smtpProxyProtocol = true`では、port 25のTCP serviceだけがserversTransport `proxy-protocol-v2`（PROXY protocol v2）を使い、backendのPostfixへ元の送信元IPを渡します（[mailserver](module-mailserver)）。
 - 保存先・fail2ban設定の評価とサンプルregex検証は、実機のban/unban・rotation・login動作を保証しません。適用後に各動作を確認してください。
 
 ## 実装
