@@ -21,7 +21,7 @@ upstreamの`services.ytdl-sub.instances`を使うnative版ytdl-subです。scope
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。subscriptionはstoreへ生成されるため秘密を含めません。
 
-各instanceは`ytdl-sub-<name>.service`として`*-*-* 00/3:15:00`のtimerで実行し、working directoryは`<dataDir>/.ytdl-sub-working-directory/<instance>`（`mkForce`）です。`dataDir`と`cookieFile`を`readWritePaths`・`RequiresMountsFor`へ追加します。その他のinstance設定（`config`・`schedule`等）は標準`services.ytdl-sub.instances.<name>`で調整します。
+各instanceは`ytdl-sub-<name>.service`として`*-*-* 00/3:15:00`のtimerで実行し、working directoryは`<dataDir>/.ytdl-sub-working-directory/<instance>`（`mkForce`）です。`configuration.file_name_max_bytes`は235にします。ytdl-subは切り詰めたファイル名に`-ytdl-sub-incomplete`（20バイト）を付けた一時ファイルを経由するため、既定の255では日本語などの長いタイトルがENAMETOOLONGで失敗します。`dataDir`と`cookieFile`を`readWritePaths`・`RequiresMountsFor`へ追加します。その他のinstance設定（`config`・`schedule`等）は標準`services.ytdl-sub.instances.<name>`で調整します。
 
 ## 設定例
 
