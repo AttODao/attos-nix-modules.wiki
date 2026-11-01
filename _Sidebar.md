@@ -33,6 +33,7 @@
 - [Hermes Desktop](module-hermes-desktop)
 - [Thunderbird](module-thunderbird)
 - [OpenCloud Client](module-opencloud-client)
+- [Amazon Music](module-amazon-music)
 - [Open-Deck Desktop](module-open-deck-desktop)
 - [Pandora Launcher](module-pandora-launcher)
 
