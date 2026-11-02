@@ -67,6 +67,7 @@
 - [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)
 - [Host report](module-host-report)
+- [heavy（重い処理の直列化・振り分け）](module-heavy)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 

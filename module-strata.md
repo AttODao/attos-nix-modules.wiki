@@ -27,6 +27,7 @@ StrataのAMD向けAPI専用Docker containerを、greeterの`Strata (API only)`�
 | `backendUrl` | null / 非空文字列、null | 公開enable時必須。`http://<address>:<port>`。所有OSがpublishする先でもある |
 | `private` | bool、false | 公開のみ。通常は明示的にtrueを選び、gatewayを制限する |
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | 公開のみ。private HTTPの追加許可範囲。非空ならprivate=true必須 |
+| `wake.*` | 下記[オンデマンド起動](#オンデマンド起動wake) | 公開のみ。POSTでの起動・WoL・idle停止 |
 
 pathは引用符付き文字列で渡し、Nix path・store内・colon・改行は使いません。`models`の各識別子は`[A-Za-z0-9][A-Za-z0-9_.-]*`に一致し、小文字化と`_`・`.`→`-`の置換後のunit名が一意である必要があります。
 
@@ -85,6 +86,40 @@ modules.public-services."ai.example.org".strata = {
 - SSHからも指定accountで`ssh <host> strata-headless stop`を使えます。container停止完了まで待ちます。session側も停止完了を待ってgreeterへ戻ります。containerの停止猶予は120秒、systemdの既定TimeoutStopSecは150秒です。
 - polkitはこのaccountと構成済みunitだけに、localかつactiveなsessionからのstart、場所を問わないstopを許可します。greeter sessionだけでなく、デスクトップのターミナルも対象です。polkitはUWSMのapp scopeのようにprocess自身がsession scope外にある場合、uidのdisplay sessionへfallbackしてlocal/activeを判定します。SSHからのstartはこのruleでは許可しません。restart等の権限は追加しません。通常の管理者権限とは別です。
 
+## オンデマンド起動（wake）
+
+`modules.public-services.<FQDN>.strata.wake.enable = true` で、API へ POST が来たときに Strata を起動し、自動で起動した分を無通信が続いたら止める。registry は gateway（Traefik の host）と owner の両方が読むので、両方の構成に同じ値を書く。
+
+| option | 型 | 既定 | 説明 |
+| --- | --- | --- | --- |
+| `wake.enable` | bool | false | 有効にすると gateway に `strata-wake-gate`、owner に `strata-wake-control` を置き、Traefik の upstream を gate に替える |
+| `wake.controlUrl` | `http://<address>:<port>` | null（有効時必須） | owner が bind し gate が呼ぶ操作 API。port は利用側の firewall で gateway だけに絞る |
+| `wake.gatewayListen` | `address:port` | `127.0.0.1:8090` | gate の待受。Traefik はここへ転送する |
+| `wake.macAddress` | MAC（小文字） | null | owner の NIC。null なら WoL しない |
+| `wake.broadcast` | `address:port` | `255.255.255.255:9` | magic packet の宛先 |
+| `wake.idleMinutes` | 正の整数 | 30 | gate が起動した unit を止めるまでの無通信時間 |
+| `wake.powerOff` | bool | false | gate が WoL で起こした owner だけ、idle 停止の後に電源オフする。local ログイン中は切らず（そのまま起動しておく）、SSH セッション・Docker コンテナ（CI job）・heavy の実行中は次の確認まで延期 |
+
+### 動作
+
+- backend の health が通れば、そのまま転送する（SSE も逐次）。
+- 止まっているとき、POST なら control の `/v1/status` を見る。届かなければ WoL を送って最大5分待つ。desktop 使用中（Strata 以外の local・active な wayland/x11 session）なら起動せず 503（`Retry-After: 600`）。止まっていれば先頭モデルを起動し、health が通るまで最大15分リクエストを待たせる。
+- GET・HEAD 等では起動せず 503 を返す（`/v1/models` の取得や監視で起こさないため）。
+- gate が起動した unit だけを `/var/lib/strata-wake/state.json` に記録し、無通信が `idleMinutes` を超えたとき、または desktop が使われ始めて処理中のリクエストが無いときに停止する。greeter・デスクトップ・Stream Deck で手動起動したものは止めない。
+- gate の状態: gateway で `curl -s http://127.0.0.1:8090/_strata-wake/status`。control の状態: `strata-wake status --control-url http://<owner>:<port>`。
+
+### 利用側の例（attodesk の firewall）
+
+```nix
+networking.firewall.extraCommands = ''
+  iptables -A nixos-fw -p tcp -s 192.168.0.100 --dport 8091 -j nixos-fw-accept
+'';
+```
+
+### WoL の試験
+
+owner を電源オフにして、gateway から `strata-wake wol --mac <MAC> --broadcast <broadcast>:9` を送る。起動しなければ BIOS の ErP（Deep Sleep）をオフ、Wake on LAN／PCIe PME をオンにする。
+
 ## 利用側の前提・安全性
 
 - ローカル配置は`x86_64-linux`のみです。選んだAMD imageに合うGPU、`/dev/kfd`・`/dev/dri`、hostの`video`・`render` group、必要なRAM/VRAM/保存容量・download経路をconsumerが用意します。moduleはCPU命令やGPUの適合を検査しません。
@@ -106,3 +141,5 @@ modules.public-services."ai.example.org".strata = {
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix): モデルunit・image・mount・polkit。
 - [session.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/session.py) / [prepare.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/prepare.py): VT session・デスクトップからのstart/health待機・status/stop CLI・secret検査。
 - [package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/st/strata-headless-session/package.nix): session builder。
+- [gateway.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/gateway.nix): gatewayの`strata-wake-gate`。ownerの`strata-wake-control`とpolkitは`nixos.nix`。
+- [strata-wake](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/st/strata-wake/main.go): gate・control・WoLのGo program。
