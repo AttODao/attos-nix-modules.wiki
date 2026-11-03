@@ -54,6 +54,7 @@
 
 - [PipeWire](module-pipewire)
 - [PipeASIO](module-pipeasio)
+- [scarlett-driver（Scarlett Solo 4th Gen）](module-scarlett-driver)
 
 ## サーバー基盤・ネットワーク
 
