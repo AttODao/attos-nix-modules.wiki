@@ -106,7 +106,8 @@ modules.public-services."ai.example.org".strata = {
 - 止まっているとき、POST なら control の `/v1/status` を見る。届かなければ WoL を送って最大5分待つ。desktop 使用中（Strata 以外の local・active な wayland/x11 session）なら起動せず 503（`Retry-After: 600`）。止まっていれば先頭モデルを起動し、health が通るまで最大15分リクエストを待たせる。
 - GET・HEAD 等では起動せず 503 を返す（`/v1/models` の取得や監視で起こさないため）。
 - gate が起動した unit だけを `/var/lib/strata-wake/state.json` に記録し、無通信が `idleMinutes` を超えたとき、または desktop が使われ始めて処理中のリクエストが無いときに停止する。greeter・デスクトップ・Stream Deck で手動起動したものは止めない。
-- gate の状態: gateway で `curl -s http://127.0.0.1:8090/_strata-wake/status`。control の状態: `strata-wake status --control-url http://<owner>:<port>`。
+- `POST /_strata-wake/wake`（公開名の同じ route。Strata は起動しない）: owner が止まっていれば WoL で起こし、control に届くまで待って 200 `{"awake":true,"holdUntil":…}` を返す（client が切れても起こす処理は続く）。呼ぶたびに hold を「今から `idleMinutes`」に延ばし、hold 中は gate が起こした owner でも電源オフしない。hold が切れ、gate が起動した unit も無ければ、`powerOff` の規則で電源オフを頼む（SSH セッションが残っていれば延期、local ログインがあれば諦めて起動したまま）。Hermes の Bot Screen（ssh terminal backend）のように、Strata 以外の用途で owner を使う client 向け。GET 等は 405。
+- gate の状態: gateway で `curl -s http://127.0.0.1:8090/_strata-wake/status`（`holdUntil` を含む）。control の状態: `strata-wake status --control-url http://<owner>:<port>`。
 
 ### 利用側の例（attodesk の firewall）
 

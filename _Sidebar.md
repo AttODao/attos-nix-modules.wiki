@@ -68,6 +68,7 @@
 - [Incus](module-incus)
 - [Host report](module-host-report)
 - [heavy（重い処理の直列化・振り分け）](module-heavy)
+- [shutdown-hold（外部sessionの終了までshutdownを待つ）](module-shutdown-hold)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 
@@ -97,3 +98,4 @@
 - [Open Terminal](module-open-terminal)
 - [SearXNG](module-searxng)
 - [Hermes](module-hermes)
+- [bot-screen-host（Bot Screenを受けるhost）](module-bot-screen-host)
