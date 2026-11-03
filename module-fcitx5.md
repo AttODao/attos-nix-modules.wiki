@@ -23,6 +23,7 @@ Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`
 - `xdg.configHome`を保存先の基準に使用。
 - `systemd.user.services.fcitx5-daemon.Service.ExitType = "cgroup"`。
 - `systemd.user.services.fcitx5-daemon.Unit.Requisite = [ "graphical-session.target" ]`。依存するapp（Discord等）がログアウト後に再起動しても、ディスプレイのないFcitx5を起動しない（起動すると再ログイン後もそのまま残り、SKKが使えなくなる）。
+- HMの`i18n/input-method/default.nix`を`disabledModules`で外し、`gtk2-immodule.cache`を作らない写し（共有repoの`modules/fcitx5/input-method.nix`）を使います。nixpkgsがgtk2をbrokenにした（[NixOS/nixpkgs#410814](https://github.com/NixOS/nixpkgs/issues/410814)）一方、HMはこのcacheを無条件に作り、評価が止まるためです。optionとGTK 3の`immodules.cache`はupstreamと同じです。HMがgtk2を参照しなくなったら写しを外し、それまではHMの更新時に同fileと突き合わせます。
 
 ## 設定例
 
