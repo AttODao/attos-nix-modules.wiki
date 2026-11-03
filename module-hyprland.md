@@ -27,7 +27,7 @@ compositorそのものは再buildせず、binary・portal・documentation等は�
 | `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
 | `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
 
-`settings.window_rule`には共有既定rule（全windowのfullscreen時のidle inhibit、フォーカス中の`border_size = 4`、pavucontrol・blueman-manager・nm-connection-editor・xdg-desktop-portal-gtkのfloat、Picture-in-Picture/ピクチャーインピクチャーのfloat + pin）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
+`settings.window_rule`には共有既定rule（全windowのfullscreen時のidle inhibit、pavucontrol・blueman-manager・nm-connection-editor・xdg-desktop-portal-gtkのfloat、Picture-in-Picture/ピクチャーインピクチャーのfloat + pin）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
 
 `settings`は標準HMのLua形式です。`config.decoration.rounding`等は既定の他のfieldを保持して上書きし、`monitor`・`bind`等のlistは全体を置換します。`lib.generators.mkLuaInline`も使えます。ユーザー別の標準`home-manager.users.<user>.wayland.windowManager.hyprland.settings`による通常代入が優先します。Hyprland無効時には適用しません。
 
@@ -68,7 +68,7 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 
 `SUPER + mouse`の左右buttonはdrag/resize、wheelはworkspace切替。scrollingなら3本指の水平gestureでテープ移動、4本指でworkspace切替、それ以外は3本指でworkspace切替です。音量・輝度・media keyはNoctaliaへ送ります。電源buttonはlock、1秒待ち、monitors off。蓋bindは1秒待ってmonitors off/onを送るだけで、サスペンドではありません。
 
-カーソルはキー入力時と3秒の無操作後に非表示になります。`binds.workspace_back_and_forth = true`で同じworkspaceキーを押すと直前へ戻ります。非アクティブwindowも不透明で、フォーカス中windowの枠線は`window_rule`で4pxにします。layersはfade、special workspaceはslidevertでアニメーションします。Noctaliaはext-background-effectで自身のblurを処理するため、`layer_rule`のblurは設定しません。
+カーソルはキー入力時と3秒の無操作後に非表示になります。`binds.workspace_back_and_forth = true`で同じworkspaceキーを押すと直前へ戻ります。非アクティブwindowも不透明で、枠線は全windowで`general.border_size = 4`にし、フォーカス中のwindowは色（グラデーション）で区別します。フォーカスで太さを変えるとwindowの中身が縮み、要素が動くためです。layersはfade、special workspaceはslidevertでアニメーションします。Noctaliaはext-background-effectで自身のblurを処理するため、`layer_rule`のblurは設定しません。
 
 ## 設定例
 
