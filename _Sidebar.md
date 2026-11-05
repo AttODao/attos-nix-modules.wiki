@@ -70,6 +70,7 @@
 - [Host report](module-host-report)
 - [heavy（重い処理の直列化・振り分け）](module-heavy)
 - [shutdown-hold（外部sessionの終了までshutdownを待つ）](module-shutdown-hold)
+- [attos-jobs（他hostが動かす作業の一覧・停止）](module-attos-jobs)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 

@@ -75,7 +75,7 @@ modules.public-services."ai.example.org".strata = {
 
 - greeterで`user`のaccountとして`Strata (API only)`を選びます。Wayland session entryとして登録しますが、実行するのはcompositorでなくVT programです。実際のgreeter/VT接続はconsumerで用意します。
 - モデル番号＋Enterで開始し、操作がなければ10秒後に先頭モデルを開始します。unit状態と直近のconsole出力を表示します。
-- unit名は`strata-headless-<正規化したmodel>.service`（例`strata-headless-iq3-s.service`）。boot時のWantedByはなく、異常終了時の自動restartもありません。
+- unit名は`strata-headless-<正規化したmodel>.service`（例`strata-headless-iq3-s.service`）。boot時のWantedByはなく、異常終了時の自動restartもありません。同じhostで[attos-jobs](module-attos-jobs)を有効にすると、これらのunitを`modules.attos-jobs.units`へ足し、稼働中のmodelを一覧・停止できます。
 - 全モデルunitは互いにConflictsを持ち、旧containerの停止後に次を開始する順序を設定します。container名は共通の`strata-headless`です。
 - readinessは認証なしの`/health`を直接pollし、`service = strata`かつ`loaded = true`を確認します。unitのactiveだけではreadyではありません。keyをargvへ渡すupstream Docker healthcheckは無効にします。
 - ready後はLinux consoleにblank 1分・powerdown 2分を設定します。実際の画面消灯はdriver/console環境にも依存します。

@@ -79,6 +79,7 @@ packageの取得元・pinはconsumerに残し、sourceの再取得やversion更�
 
 - Headroom（`ayagmar/headroom`）はsysmonの後に`headroom` widget（`ayagmar/headroom:usage`）を置きます。共有で導入するClaude Codeだけを対象にするため、`provider_codex` / `provider_antigravity`は`off`、Claudeはplugin既定の`bar`のままです。認証情報は配置しません。
 - systemd（`srounce/systemd`）はwidget無しで`/svc`を追加します。system unitの操作認証はNoctaliaのpolkit agentを使います。
+- [attos-jobs](module-attos-jobs)の`noctalia.enable`が有効なhostでは、path source `attos`（Nix store）にplugin `attos/jobs`を置き、barの`end`の先頭に`attos_jobs` widgetを足します。`plugins.source`を明示すると既定のsource一覧が置き換わるため、`official`・`community`も同じ値で並べます。
 - community pluginは初回有効化時にNoctaliaがgitから取得します。`plugins.auto_update = "official"`なのでcommunityは自動更新せず、手動で`noctalia msg plugins update community`を実行します。取得物はNixでrevision固定していないため、更新後の互換性は別途確認します。
 
 ### W Engine
