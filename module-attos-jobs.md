@@ -33,9 +33,9 @@ attos-jobs leave                # shutdown待ちの間に、local sessionを今�
 
 `noctalia.enable`は、Noctaliaのpath source `attos`（Nix storeのplugin directory）にplugin `attos/jobs`を置き、barの右端（`end`の先頭）に`attos_jobs` widgetを足す。Noctaliaは`plugins.source`を明示すると既定のsource一覧を置き換えるので、`official`・`community`も同じ値で並べる。
 
-- widget: 作業が無く受付停止もしていなければ非表示。あれば件数とglyph（受付停止中は一時停止のglyph、shutdown待ちは赤）。tooltipに各項目。clickでpanel。
+- widget: 常に表示する。作業が無ければ薄いserver glyph、あれば件数とglyph（受付停止中は一時停止のglyph、shutdown待ちは赤）、agentの状態が読めなければ赤い`server-off`。tooltipに各項目。clickでpanel。
 - panel: 項目ごとの「停止」（2回押しで実行）、「全部止める」、「受付を停止／再開」。
-- shutdown: 電源オフ・再起動がremote作業を待ち始めると、pluginのserviceがpanelを開き、「全部止めて電源オフ」（`stop --all`）と「終わるまで待つ（今すぐログアウト）」（`leave`）を出す。local sessionが終わるまでの猶予は`modules.shutdown-hold.localSessionGrace`で決める。
+- shutdown: 電源オフ・再起動がremote作業を待ち始めると、pluginのserviceがpanelを開き、「全部止めて電源オフ」（`stop --all`）と「終わるまで待つ（今すぐログアウト）」（`leave`）を出す。local sessionが終わるまでの猶予は`modules.shutdown-hold.localSessionGrace`で決める。ログイン直後の20秒はpanelを自動では開かない（再ログインでshutdown-holdが待ちを取り消す間に出さないため）。
 - pluginはstatus file（`/run/attos-jobs/status.json`）を数秒ごとに読むだけで、操作のときだけ`attos-jobs`を実行する。path sourceのpluginはNoctaliaの起動時に読み込まれるので、初回の適用後はNoctaliaの再起動（再ログイン）が要る。
 
 ## 動作
