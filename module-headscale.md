@@ -17,6 +17,7 @@ Tailscale clientの制御サーバー（Headscale）を、公開service `modules
 | `backendUrl` | null / `http://<address>:<port>` | `null` | 有効時必須。Headscaleはこのaddress:portでlistenし、`127.x`以外ならfirewallをこの宛先だけ開ける |
 | `baseDomain` | null / FQDN | `null` | local必須。MagicDNSのnode名（`<node>.<baseDomain>`）の親domain。制御hostname自身を含んではいけない |
 | `nameservers` | 非空文字列のlist | `[]` | 公開registryの他の全hostnameを、tailnetのclientがsplit DNSで問い合わせるresolver。空ならsplit DNSを作らない |
+| `ingressAddress` | null / 非空文字列 | `null` | 公開registryの他の全hostnameを、MagicDNSのextra record（client自身が解決）でこのaddressにする。SSH endpointは`ssh.address`。nullならrecordを作らない |
 | `policy` | null / JSON値 | `null` | Headscaleのpolicy（ACL・`autoApprovers`等）。nullはpolicyなし（全通信許可、routeとexit nodeは手動承認） |
 
 共有側が固定する値:
@@ -29,7 +30,7 @@ Tailscale clientの制御サーバー（Headscale）を、公開service `modules
 ## 名前解決の設計
 
 - clientは制御サーバーへ**tunnelの外から**接続する。そのため制御hostnameはsplit DNSから外し、[DNS](module-dns)の `modules.dns.headscaleAddress`（登録時必須）の1つだけを内部DNSで返す。LANの端末はこのaddressで、外の端末は公開DNSのglobal addressで制御サーバーへ届く。ルーターがNATループバックに対応していなくても、LAN内外で同じURLのまま使える。
-- `nameservers` のresolverをtailnetへ届ける（subnet routeとして広告する等）のはconsumer。resolverはtailnetから届くaddress（Traefik等）を返す必要がある。dnsmasqの `localise-queries` を使う場合、そのresolver addressを `ingressAddresses` に含めると、問い合わせ先と同じsubnetのaddressが返る。
+- `nameservers` のresolverをtailnetへ届ける（subnet routeとして広告する等）のはconsumer。dnsmasqの `localise-queries` は**受信interface**でaddressを選ぶため、tailnetから転送された問い合わせ（tailscale0から届く）には一致するaddressが無く、全ingress addressを返してしまう。公開registryの名前は `ingressAddress` のextra recordでclient自身に解決させ、split DNSはroutingと他の名前に使う。
 - exit nodeを使う端末では、split DNS以外の名前をexit nodeのresolverで引くことがある。exit nodeのresolverが制御hostnameを内部addressで返すと、外にいる端末は制御サーバーへ届かない（data planeは動き続ける）。
 
 ## consumerが行うこと
@@ -46,6 +47,7 @@ modules.public-services."headscale.example.org".headscale = {
   backendUrl = "http://127.0.0.1:8085";
   baseDomain = "tail.example.org";
   nameservers = [ "10.0.0.1" ];
+  ingressAddress = "10.0.0.1";
   policy = {
     acls = [ { action = "accept"; src = [ "*" ]; dst = [ "*:*" ]; } ];
     autoApprovers = {
