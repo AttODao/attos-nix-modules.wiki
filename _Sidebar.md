@@ -64,6 +64,7 @@
 - [Cloudflare DDNS](module-cloudflare-ddns)
 - [Cloudflare public CNAMEs](module-cloudflare-public-cnames)
 - [OpenSSH server](module-openssh)
+- [Headscale（Tailscale制御サーバー）](module-headscale)
 - [WireGuard server](module-wireguard-server)
 - [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)

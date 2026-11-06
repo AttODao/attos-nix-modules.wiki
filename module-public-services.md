@@ -28,7 +28,7 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とna
 
 `ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## サービス別private HTTP追加許可
 
@@ -80,6 +80,7 @@ modules.vaultwarden = {
 | `mailserver` | loopbackの既存SMTP/IMAP/Sieve port |
 | `groupware` | loopback nginx HTTP80、local Mailserver連携 |
 | `wireguard-server` | native wg0、client endpoint hostnameはlocalhost |
+| `headscale` | native `services.headscale`、HTTP8080 |
 | `paseo` | 既存HM user daemon、127.0.0.1:6767 |
 | `ccpocket` | HM user service、127.0.0.1:8765 |
 | `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
