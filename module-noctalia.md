@@ -26,6 +26,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `modules.noctalia.idle.suspendAfter` | null or positive int | `null`。lock-and-suspendまでのidle秒数 |
 | `modules.noctalia.headroom.enable` | bool | `false`。AIプラン残量のbar表示 |
 | `modules.noctalia.systemdUnits.enable` | bool | `false`。launcherの`/svc`からunit操作 |
+| `modules.noctalia.tailscale.enable` | bool | `false`。barにTailscale plugin（`davemhammer/tailscale`）を置き、状態・peer確認、exit node・route受け取り・接続の切替。`services.tailscale`必須。切替にはuserをtailscaledのoperatorにする（`services.tailscale.extraSetFlags = [ "--operator=<user>" ]`） |
 | `modules.noctalia.wallpaperEngine.enable` | bool | `false`。W Engineからlinux-wallpaperengineを操作。旧moduleと排他 |
 
 `calendar.accounts.<id>`のfields:
@@ -96,7 +97,7 @@ serviceは起動時に`pkill linux-wallpaper`で既存processを停止し、`cur
 
 dockは下、running appとdots表示、全monitor対象。darkのEverforest、時刻24時間（`{:%H:%M}`）、日付`%Y-%m-%d`、avatarは各HOMEの`.face`、アプリはsystemd serviceとして起動。weatherは摂氏、calendarは15分更新、nightlightはforce有効で昼6500K/夜4500Kです。
 
-launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window switcherはMRU順です。hot cornerは有効でdelay 150ms・左上launcher、network widgetはVPN名を表示します。スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`へ保存し、Noctaliaが保存時にdirectoryを作るためtmpfiles・`.keep`は不要です。
+launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window switcherはMRU順です。hot cornerは有効でdelay 150ms・左上launcherです。network widgetは既定の表示です（VPN名はTailscaleのinterfaceがNetworkManagerのVPNではないため出ません。Tailscaleは`tailscale.enable`のplugin）。スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`へ保存し、Noctaliaが保存時にdirectoryを作るためtmpfiles・`.keep`は不要です。
 
 `wallpaper.enabled`の既定は、neowall・標準HM `services.linux-wallpaperengine.enable`・W Engineのいずれかが有効ならfalse、それ以外はtrueです。外部壁紙とNoctaliaの全画面background surfaceを二重描画させません。この既定値を主張する共有moduleはNoctaliaだけです。
 
