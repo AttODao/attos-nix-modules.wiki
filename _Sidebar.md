@@ -65,8 +65,6 @@
 - [Cloudflare public CNAMEs](module-cloudflare-public-cnames)
 - [OpenSSH server](module-openssh)
 - [Headscale（Tailscale制御サーバー）](module-headscale)
-- [WireGuard server](module-wireguard-server)
-- [WireGuard client](module-wireguard-client)
 - [Incus](module-incus)
 - [Host report](module-host-report)
 - [heavy（重い処理の直列化・振り分け）](module-heavy)

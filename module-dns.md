@@ -15,10 +15,9 @@
 | `modules.dns.enable` | bool、false | dnsmasqとhosts生成 |
 | `modules.dns.listenAddresses` | 非空文字列のlist、`[ "127.0.0.1" ]` | dnsmasqのbind address。firewallは別途consumerが管理 |
 | `modules.dns.ingressAddresses` | 非空文字列のlist、`[]` | 通常serviceのaddress。service登録がある場合は非空必須 |
-| `modules.dns.wireguardAddress` | null / 非空文字列、null | WireGuard登録がある場合必須 |
 | `modules.dns.headscaleAddress` | null / 非空文字列、null | Headscale登録がある場合必須。tailnetを通らず届くaddress（LAN等） |
 
-SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、Headscaleは `headscaleAddress`（Tailscale clientは制御サーバーへtunnelの外から接続するため1つだけ返す）、その他は `ingressAddresses` を使います。Forgejoの`sshAddresses`があるhostnameは、`ingressAddresses`のうちそのlistに含まれるaddressだけを返します（1つ以上の一致が必須）。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
+SSH登録は `ssh.address`、Headscaleは `headscaleAddress`（Tailscale clientは制御サーバーへtunnelの外から接続するため1つだけ返す）、その他は `ingressAddresses` を使います。Forgejoの`sshAddresses`があるhostnameは、`ingressAddresses`のうちそのlistに含まれるaddressだけを返します（1つ以上の一致が必須）。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
 
 ## 設定例
 
@@ -46,7 +45,7 @@ SSH登録は `ssh.address`、WireGuardは `wireguardAddress`、Headscaleは `hea
 ## 設定の注意
 
 - `/etc/dnsmasq-public-services` に生成します。serviceの登録変更でdnsmasqを再起動します。
-- 通常serviceの登録には `ingressAddresses` が必要です。SSH/WireGuard/Headscaleだけの登録ならそれぞれ専用addressを使います。
+- 通常serviceの登録には `ingressAddresses` が必要です。SSH/Headscaleだけの登録ならそれぞれ専用addressを使います。
 - `private` はlocal DNSから除外する指定ではありません。アクセス制御はgateway/backendで行います。
 
 ## 実装

@@ -28,7 +28,7 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とna
 
 `ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、WireGuard、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## サービス別private HTTP追加許可
 
@@ -79,7 +79,6 @@ modules.vaultwarden = {
 | `code-server` | HTTP4444 |
 | `mailserver` | loopbackの既存SMTP/IMAP/Sieve port |
 | `groupware` | loopback nginx HTTP80、local Mailserver連携 |
-| `wireguard-server` | native wg0、client endpoint hostnameはlocalhost |
 | `headscale` | native `services.headscale`、HTTP8080 |
 | `paseo` | 既存HM user daemon、127.0.0.1:6767 |
 | `ccpocket` | HM user service、127.0.0.1:8765 |
@@ -90,7 +89,6 @@ modules.vaultwarden = {
 - dataDir/environmentFile/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
 - WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
 - Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。
-- WireGuardのinterface/address/keyとfirewall policyはcaller所有です。kernel UDP listenerをHTTPサービスのbind optionで置き換えず、routing/NAT/IPv4 forwardingも暗黙追加しません。
 - port/package/listenやURLは既存の標準NixOS/OCI optionで調整でき、広告URLのportも合わせます。任意config/network passthroughは追加しません。
 
 ## 複数OSでの共通registry
