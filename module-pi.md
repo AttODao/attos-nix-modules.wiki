@@ -8,8 +8,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 | --- | --- |
 | `attopkgs.pi-mermaid-studio` | **0.2.1**、`42ce06fac0572e7e8672d5ef6c86c1d7a2a23fe1`。source・production npm dependenciesをhash固定。Mermaid **11.16.1** / linkedom **0.18.12**を同梱 |
 | `attopkgs.pi` | **1.3.0**、upstream `earendil-works/pi`の`v1.3.0`。source・npm dependencies・model dataをhash固定 |
-| `attopkgs.context-mode` | **1.0.169**、npm tarballをhash固定。Pi adapterを含むoverride |
-| context-modeのHTML依存 | `turndown` **7.2.4**、`turndown-plugin-gfm` **1.0.2**、`@mixmark-io/domino` **2.2.0**（hash固定） |
+| `attopkgs.context-mode` | **2.1.5**、npm tarballをhash固定。依存同梱のbundleを`nodejs_24`で動かすoverride。Pi adapterは`pi/index.js` |
 | `thurstonsand/pi-sessions` | `0c47c01978f1f8aaa21a9499d724c886f1c34d42`、`sha256-RWYLI11xW2IVtGpbFLo5EPwxUO6h9sy74tML34LXJb4=` |
 | `DietrichGebert/ponytail` | **v5.3.2**（`modules/skills/sources.nix`の固定を共有） |
 | `@bacnh85/pi-review`（`bacnh85/pi-extensions`の`pi-review/`） | **0.2.19**、`85233b0ea14aa62104593140f9788bcb083e10e4`、`sha256-ZWBavlbjWEounxhCs3YVuhWHvDFYwB2ZZ0wbvzN70RE=` |
@@ -65,7 +64,7 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 ## 設定の注意
 
 - **context-modeのunfree許可は利用側で必要**です。共有flakeは勝手に許可しません。ホストのnixpkgsに`pi-coding-agent`・`context-mode`と、固定HM revisionの`programs.pi-coding-agent`に対応するpackage構造が必要です。
-- Pi 1.3.0 / context-mode 1.0.169のoverrideはホスト側base derivationに依存します。
+- Pi 1.3.0 / context-mode 2.1.5のoverrideはホスト側base derivationに依存します。
 - extensionのsourceはHM管理です。settingsは既定のdeclarativeではHM symlink、`settingsMode = "merge"`ではactivationが既定設定に既存設定を再帰mergeし、**既存値を優先**します。provider/model・独自のnested設定を保持し、未指定の共有設定を追加します。
 - mergeは標準HMの`lib.hm.generators.mkImpureConfigMerger`で行い、結果を同じdirectory内でatomicに置換します。新規作成時は0600、既存fileはそのmodeを保ちます。declarativeから切り替えた場合、前generationのstore symlinkはHMの`linkGeneration`が先に削除し、その後に共有既定値から実ファイルを作ります（symlinkの内容は共有既定値そのものなので失われる設定はありません）。`packages`は既存の順序を保ち、未登録の共有packageを末尾へ追加します。不正JSON・merge不能な値・複数JSON documentはactivationを失敗させ、元ファイルを変更しません。空ファイルは`{}`として扱います。dry-runでは書きません。
 - mergeの手編集値は後の共有既定値更新より優先します。共有設定を再採用する場合は該当keyを手編集設定から削除します。`auth.json`、session履歴、その他可変データは管理しません。

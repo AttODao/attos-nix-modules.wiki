@@ -7,7 +7,7 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP s
 | Package・取得物 | 固定version / revision |
 | --- | --- |
 | `attopkgs.claude-code` | **2.1.302**。共有flakeのinput `claude-code-nix`（[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)、`flake = false`）の`package.nix`を利用ホストのpkgsでbuild。revisionは共有`flake.lock`で`69ea6acabd545898cd2764a12c293ead05fd7e84`（`sha256-h0ocvti7xZNzf6bhS1bvwr7L0fLTicWfvO11Xn1zR3s=`）に固定。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
-| `attopkgs.context-mode` | **1.0.169**（[pi](module-pi)と同じoverride） |
+| `attopkgs.context-mode` | **2.1.5**（[pi](module-pi)と同じoverride） |
 | skills | [skills](module-skills)（`modules/skills/sources.nix`でPiと共有） |
 
 ## 設定項目
@@ -22,7 +22,7 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP s
 
 - `programs.claude-code.enable=true`、`package=attopkgs.claude-code`（auto updater無効のwrapper）。更新は共有repoで`nix flake update claude-code-nix`を実行します。Cachixは使わず各ホストでbuildします。
 - `programs.claude-code.skills.<name>`: [skills](module-skills)が設定し、`<configDir>/skills/<name>`へ配置されます。共有値は`lib.mkDefault`です。
-- `programs.claude-code.mcpServers.context-mode.command`: `attopkgs.context-mode`のCLI（引数なしでMCP serverを起動）。HMの生成personal plugin `~/.claude/skills/claude-code-home-manager`（manifest名`hm`）から読み込まれ、toolは`mcp__plugin_hm_context-mode__ctx_*`になります。
+- `programs.claude-code.mcpServers.context-mode`: `attopkgs.context-mode`のCLIを`server --agent claude-code`で起動（2.xは引数なしではusageを表示するだけ）。HMの生成personal plugin `~/.claude/skills/claude-code-home-manager`（manifest名`hm`）から読み込まれ、toolは`mcp__plugin_hm_context-mode__ctx_*`になります。
 - context-mode有効時は`home.packages`にもCLIを追加します（skillのCLI fallback用）。
 
 ## 設定例
@@ -34,7 +34,7 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP s
   nixpkgs.config.allowUnfreePredicate =
     pkg: builtins.elem (lib.getName pkg) [ "claude-code" "context-mode" ];
   modules.claude-code.enable = true;
-  modules.skills.ctx-insight.enable = false; # Piからも外れる
+  modules.skills.ctx-stats.enable = false; # Piからも外れる
 
   home-manager.users.alice.programs.claude-code.settings.model = "opus";
 }

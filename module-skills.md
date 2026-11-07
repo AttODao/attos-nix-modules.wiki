@@ -11,7 +11,7 @@
 | `mattpocock/skills` | `49dd158d1076134a641b33efb035946536778336`（grilling / improve-codebase-architecture） |
 | `vercel-labs/skills` | `13e4063a1cf913f5606d57d42ab83a86f5001e04`（find-skills） |
 | `DietrichGebert/ponytail` | **v5.3.2**（ponytail系。Piのponytail extensionも同じ固定を使用） |
-| `attopkgs.context-mode` | **1.0.169**（context-mode / ctx系） |
+| `attopkgs.context-mode` | **2.1.5**（ctx系。PiへはPi tool用の`pi/skills`、Claude CodeへはMCP tool用の`skills`の写し） |
 | `attopkgs.pi-mermaid-studio` | **0.2.1**（pi-mermaid-studio） |
 
 repoの固定は`modules/skills/sources.nix`にあり、週次の`update/packages`が`update-nix-fetchgit`で更新します。
@@ -25,7 +25,7 @@ repoの固定は`modules/skills/sources.nix`にあり、週次の`update/package
 
 | 対応agent | skill名 |
 | --- | --- |
-| Pi・Claude Code | `grilling`, `improve-codebase-architecture`, `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `context-mode`, `ctx-doctor`, `ctx-index`, `ctx-insight`, `ctx-purge`, `ctx-search`, `ctx-stats` |
+| Pi・Claude Code | `grilling`, `improve-codebase-architecture`, `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `ctx-doctor`, `ctx-stats` |
 | Piのみ | `pi-mermaid-studio`, `find-skills`, `ctx-upgrade` |
 
 Piのみの理由:
@@ -34,7 +34,7 @@ Piのみの理由:
 - `find-skills`: `npx skills add`でNix管理外へskillを追加します。
 - `ctx-upgrade`: installを書き換えるため、read-onlyのNix管理installと両立しません。context-modeの更新は`packages/by-name/co/context-mode/package.nix`で行います。
 
-配置先（共有値は`lib.mkDefault`）:
+配置先（共有値は`lib.mkDefault`）。catalogの`source`はpath、またはagentごとのpathのattrset（`{ pi = …; claude-code = …; }`）です:
 
 - Pi: `home.file`で`~/.agents/skills/<name>`（Piの共通探索先）。
 - Claude Code: 標準HMの`programs.claude-code.skills.<name>`（`<configDir>/skills/<name>`）。
@@ -47,7 +47,7 @@ Piのみの理由:
   modules.pi.enable = true;
   modules.claude-code.enable = true;
   modules.skills = {
-    ctx-insight.enable = false; # 両agentから外す
+    ctx-stats.enable = false; # 両agentから外す
     find-skills.enable = false;
   };
 }
