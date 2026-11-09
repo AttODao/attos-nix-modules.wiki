@@ -25,7 +25,7 @@ attos-jobs resume
 attos-jobs leave                # shutdown待ちの間に、local sessionを今すぐ終える
 ```
 
-- 停止の仕方: heavyはjobのscope（`systemd-run --scope`）とheavy processへSIGTERMを送り、10秒で終わらなければ`cgroup.kill`する。送った側の`heavy run`は143（SIGTERM）か137で終わる。CIは`docker stop -t 10`で、runnerはjobを失敗として報告する。sessionは`loginctl terminate-session`、unitは`systemctl stop`。
+- 停止の仕方: heavyはjobのscope（`systemd-run --scope`）とheavy processへSIGTERMを送り、10秒で終わらなければ`cgroup.kill`する。送った側の`heavy run`は143（SIGTERM）か137で終わる。CIは`docker stop -t 10`で、runnerはjobを失敗として報告する。sessionは`loginctl terminate-session`。ただしSSH切断後に残ったprocessだけのsession（`State=closing`）はlogindが切断時に停止処理を済ませているため`terminate-session`が成功を返しても何も止めないので、そのsessionのscope（`session-<ID>.scope`）を`systemctl stop`する。unitは`systemctl stop`。
 - 一覧から外すもの: heavyを含むsession（heavyの項目に含める）、15秒未満の短いremote session（`ssh host heavy status`等の確認）、local session。
 - `pause`は`/run/attos-jobs/paused`と`/run/heavy/paused`を置き、`pauseUnits`を止める。heavyは新しいjobを75で断り、`heavy status --json`も75で終わるので、送る側の`heavy run --auto`は次のremoteかlocalへ回る。Forgejo runnerを止めると実行中のCI jobは中断され、新しいjobは他のrunnerが拾う。実行中のheavy jobは止めない（要るなら`stop`）。どちらも`/run`にあるので、rebootで解除される。agentの再起動（switch）では残る。
 
