@@ -26,7 +26,7 @@ Bitwarden互換のパスワード管理サーバーを標準NixOS `services.vaul
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`vw-data`を含むroot |
 | `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
-| `signupsAllowed` | `bool` | `false` | password自己登録の許可。falseではsignup domain whitelistも空にする |
+| `signupsAllowed` | `bool` | `false` | password自己登録の許可。falseではsignup domain whitelistも空にする（environmentFileは生成した設定の後に読まれるため、そこで指定した値が優先） |
 | `extraHosts` | hostname→非空address文字列のattrset | `{}` | hostの`networking.hosts`（`/etc/hosts`）へ追加するmapping。SMTPの専用リンク等 |
 | `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
 
