@@ -6,7 +6,7 @@ AtCoder向けGo・direnv・CLIとproject scaffoldを全Home Manager（HM）ユ�
 
 | package / source | バージョン・固定方法 |
 | --- | --- |
-| Go、gopls、devenv、direnv、nix-direnv | ホストのnixpkgs依存。global Goは`goPackage`、project wrapperは`projectGoPackage` |
+| Go、gopls、devenv、direnv、nix-direnv | ホストのnixpkgs依存。global Goは標準HMの`programs.go.package`、scaffold使用時の`atcoder-go`は`projectGoPackage` |
 | `attopkgs.atcoder-cli` / Tatamo/atcoder-cli | 2.2.0、GitHub `v2.2.0`。source hashとnpmDepsHash固定 |
 | `attopkgs.atcoder-oj` | ホストのonline-judge-tools/API clientへAtCoderのMiB表記対応patch |
 | `attopkgs.atcoder-aclogin` / key-moon/aclogin | 0.2.1、revision `e461311c0326578b16d1488be84261f4b24f6134` とhash固定 |
@@ -20,12 +20,11 @@ toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの
 | `modules.atcoder-go`のoption | 型 | 既定値・条件 |
 | --- | --- | --- |
 | `enable` | bool | `false`。追加必須optionなし |
-| `goPackage` | package | `pkgs.go`。全HMユーザーのglobal Go |
-| `nixDirenv.enable` | bool | `true`。direnv自体は有効のままnix-direnvを選択 |
+| `devenv.enable` | bool | `true`。全HMユーザーへdevenvを導入（scaffoldが使う。独自に用意するホストではfalse） |
 | `projectAssets` | null or path | moduleの`./assets`。独自のcomplete scaffoldへ上書き可能。nullならscaffoldせず、init/syncはgo.modを記録どおりに使う |
-| `projectGoPackage` | package | `goPackage`。scaffold有効時に`atcoder-go`が使うtoolchain（nullのassetsでは標準`programs.go.package`） |
+| `projectGoPackage` | package | `pkgs.go`。scaffold有効時に`atcoder-go`が使うtoolchain（nullのassetsでは標準`programs.go.package`） |
 
-標準HMの`programs.go.enable`・`programs.direnv.enable`・Zsh integrationは既定true。`GOTOOLCHAIN=local`で暗黙のtoolchain downloadを使いません。
+標準HMの`programs.go.enable`・`programs.direnv.enable`・`programs.direnv.nix-direnv.enable`を既定true（`mkDefault`）にします。Goのpackageやnix-direnvの有無は標準HMで上書きします。`GOTOOLCHAIN=local`で暗黙のtoolchain downloadを使いません。
 
 ```nix
 { pkgs, ... }:

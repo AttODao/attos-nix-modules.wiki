@@ -4,10 +4,10 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP s
 
 ## Packageとバージョン
 
-| Package・取得物 | 固定version / revision |
+| Package・取得物 | 固定場所 |
 | --- | --- |
-| `attopkgs.claude-code` | **2.1.302**。共有flakeのinput `claude-code-nix`（[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)、`flake = false`）の`package.nix`を利用ホストのpkgsでbuild。revisionは共有`flake.lock`で`69ea6acabd545898cd2764a12c293ead05fd7e84`（`sha256-h0ocvti7xZNzf6bhS1bvwr7L0fLTicWfvO11Xn1zR3s=`）に固定。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
-| `attopkgs.context-mode` | **2.1.5**（[pi](module-pi)と同じoverride） |
+| `attopkgs.claude-code` | 共有flakeのinput `claude-code-nix`（[sadjow/claude-code-nix](https://github.com/sadjow/claude-code-nix)、`flake = false`）の`package.nix`を利用ホストのpkgsでbuild。revisionは共有`flake.lock`を参照。native binaryもupstream側でhash固定。管理MCP・personal pluginに2.1.157以上が必要 |
+| `attopkgs.context-mode` | `packages/by-name/co/context-mode/package.nix`（[pi](module-pi)と同じoverride） |
 | skills | [skills](module-skills)（`modules/skills/sources.nix`でPiと共有） |
 
 ## 設定項目

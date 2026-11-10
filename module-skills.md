@@ -6,15 +6,15 @@
 
 ## Packageとバージョン
 
-| 取得物 | 固定version / revision |
+| 取得物 | 使うskill |
 | --- | --- |
-| `mattpocock/skills` | `49dd158d1076134a641b33efb035946536778336`（grilling / improve-codebase-architecture） |
-| `vercel-labs/skills` | `13e4063a1cf913f5606d57d42ab83a86f5001e04`（find-skills） |
-| `DietrichGebert/ponytail` | **v5.3.2**（ponytail系。Piのponytail extensionも同じ固定を使用） |
-| `attopkgs.context-mode` | **2.1.5**（ctx系。PiへはPi tool用の`pi/skills`、Claude CodeへはMCP tool用の`skills`の写し） |
-| `attopkgs.pi-mermaid-studio` | **0.2.1**（pi-mermaid-studio） |
+| `mattpocock/skills` | grilling / improve-codebase-architecture |
+| `vercel-labs/skills` | find-skills |
+| `DietrichGebert/ponytail` | ponytail系（Piのponytail extensionも同じ固定を使用） |
+| `attopkgs.context-mode` | ctx系（PiへはPi tool用の`pi/skills`、Claude CodeへはMCP tool用の`skills`の写し） |
+| `attopkgs.pi-mermaid-studio` | pi-mermaid-studio |
 
-repoの固定は`modules/skills/sources.nix`にあり、週次の`update/packages`が`update-nix-fetchgit`で更新します。
+repoのrevision・hashは`modules/skills/sources.nix`、packageの版は各`package.nix`にあり、週次の`update/packages`が`update-nix-fetchgit`で更新します。
 
 ## 設定項目
 

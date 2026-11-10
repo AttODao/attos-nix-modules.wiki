@@ -11,31 +11,27 @@ OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユ
 | 独自option | 型 | 既定値 | 必須条件 |
 | --- | --- | --- | --- |
 | `modules.opencloud-client.enable` | boolean | `false` | 使用時に`true` |
+| `modules.opencloud-client.serverUrl` | null or 非空文字列 | `null` | 有効時必須。clientのaccount wizardに事前入力するserver URL |
 
 関連する標準option:
 
-- NixOS `environment.etc."OpenCloud/OpenCloud.conf".text`: 初回wizard用`ServerUrl=https://cloud.attodao.cc`。
+- NixOS `environment.etc."OpenCloud/OpenCloud.conf".text`: 初回wizard用`ServerUrl=<serverUrl>`（OpenCloudはユーザー設定ができる前にこのsystem fileを読む）。
 - HM `home.packages`、`systemd.user.services.opencloud`: `graphical-session.target`の後に起動し、`Restart=on-failure`。
 - HM `xdg.configFile."autostart/OpenCloud.desktop"`・`"autostart/OpenCloud.desktop.backup"`: `Hidden=true`でupstream自動起動を抑止。backup側は`force=true`。
 - HM `xdg.dataFile."applications/opencloudcmd.desktop"`: メニュー項目を非表示にするentry。
 
-共有設定は通常優先度です。同じscalarの変更には`lib.mkForce`を使用します。
-
 ## 設定例
 
-初回接続先を変更する例:
 
 ```nix
-{ lib, ... }:
 {
   users.users.alice.isNormalUser = true;
   modules.home-manager.users = [ "alice" ];
   home-manager.users.alice.home.stateVersion = "25.11";
-  modules.opencloud-client.enable = true;
-  environment.etc."OpenCloud/OpenCloud.conf".text = lib.mkForce ''
-    [Wizard]
-    ServerUrl=https://cloud.example.org
-  '';
+  modules.opencloud-client = {
+    enable = true;
+    serverUrl = "https://cloud.example.org";
+  };
 }
 ```
 
@@ -43,7 +39,7 @@ OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユ
 
 ## 設定の注意
 
-- 固定された既定サーバーは`cloud.attodao.cc`です。wizardの既定値であり、既存ユーザー設定・認証情報を宣言的には管理しません。
+- `serverUrl`はwizardの既定値であり、既存ユーザー設定・認証情報を宣言的には管理しません。
 - セッションが`graphical-session.target`を起動する必要があります。GUIのないサーバー向けdaemonではありません。
 - upstream autostartとの二重起動を避ける構成です。backup entryは強制置換されます。
 - サーバー側enable、保存先、secretの供給はこのmoduleでは行いません。
