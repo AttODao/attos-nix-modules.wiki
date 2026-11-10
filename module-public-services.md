@@ -15,10 +15,10 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `enable` | bool、false | サービス登録を有効化 |
 | `host` | null / 非空文字列、null | 実装の配置先`networking.hostName`。登録有効時に必須。同じregistryを配置先とgatewayへ読み込む |
 | `deploy` | bool、通常true | `host`に一致するホストでlocal実装を有効化。falseならendpoint登録だけ |
-| `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManagerは既定true |
+| `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManager・[Attic](module-attic)は既定true |
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | private HTTP routeだけの追加許可IP/CIDR。非空なら`private = true`必須。TCPは変更しない |
 
-Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。これらも、`backendUrl`を持つ全サービスと同じく有効時に到達可能なURLが必須です（共通のassertion）。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG・Atticは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。これらも、`backendUrl`を持つ全サービスと同じく有効時に到達可能なURLが必須です（共通のassertion）。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とna
 
 `ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
 
-対応: Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: [Attic](module-attic)、Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## サービス別private HTTP追加許可
 
@@ -73,6 +73,7 @@ modules.vaultwarden = {
 | `hermes` | HTTP9119（`apiServerBackendUrl`指定時は`/api-server/`→8642） |
 | `jellyfin` | HTTP8096 |
 | `searxng` | HTTP8081 |
+| `attic` | HTTP8080 |
 | `strata` | HTTP8080（greeterか`strata-headless start`でon-demand起動） |
 | `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |

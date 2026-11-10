@@ -73,6 +73,7 @@
 - [attos-jobs（他hostが動かす作業の一覧・停止）](module-attos-jobs)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
+- [Attic（Nix binary cache）](module-attic)
 
 ## 公開サービス
 
