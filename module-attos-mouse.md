@@ -113,6 +113,7 @@ attos-mouse probe --hidraw /dev/hidraw3
 
 ## 制約
 
+- standalone Home Managerでは使えません。HM設定がNixOSの`programs.uwsm.package`を読むためです（[導入手順の7](getting-started#7-standalone-home-manager)）。
 - 対象は **MX Master 4のみ、Wayland/Hyprlandのみ**。他機器・compositorの動作保証はありません。
 - [Solaar](module-solaar)とは同じbuttonをdivertするため排他で、同時enableはassertionで失敗します。logiops等も同時起動しないでください。
 - 有効な全HMユーザーにdevice設定が配布されます。同一機器を複数sessionから操作しないでください。

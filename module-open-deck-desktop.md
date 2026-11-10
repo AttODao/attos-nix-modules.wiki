@@ -38,7 +38,7 @@ AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応
 ## 設定の注意
 
 - CLI wrapperもdesktop entryも`--no-sandbox`で起動します。Electron sandboxは無効で、setuid helperも導入しません。
-- HMユーザーが空ならユーザー向けpackageは入りません。standalone HM用exportはありません。
+- HMユーザーが空ならユーザー向けpackageは入りません。standalone HMでは `homeManager.open-deck-desktop` で同じ設定を使えます（`binfmt` はNixOS側だけ）。
 - 実行時ダウンロードによる自己更新ではなくNix packageで管理します。新しいreleaseは週次の`update/packages`が`nix-update`で取り込みます。
 - `binfmt = true`の場合、`programs.appimage.enable = false`を通常代入すると競合します。
 

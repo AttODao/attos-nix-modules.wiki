@@ -6,7 +6,7 @@
 
 | 対象 | バージョン・供給元 |
 | --- | --- |
-| Home Manager | source revision `640725978b99076e18e069f6e7d2959124584f8f` 固定、raw source input |
+| Home Manager | raw source input（revisionは `flake.nix` の `home-manager` input） |
 | custom package set | `flake.nix` の `nixosModules.default` が `packages/default.nix`（by-name自動登録）を利用ホストの `pkgs` で構築し、`attopkgs` として渡す。詳細は各機能ページ |
 
 `home.stateVersion = "26.05"` は互換性の既定値で、HMのpackage versionではありません。
@@ -42,12 +42,13 @@
 ## 設定の注意
 
 - 一般ユーザーは利用側で作成します。ホームとユーザー名はNixOS定義から導出します。
-- HM機能にはNixOS側のenableを使い、HM側に別enableやstandalone exportはありません。
+- HM機能にはNixOS側の `modules.<name>.enable` を使い、HM側に別のenableはありません。NixOSを使わない環境はstandalone HM用の `homeManager.<name>` で同じ `modules.*` を書きます（[導入手順の7](getting-started#7-standalone-home-manager)）。standaloneでは `modules/home-manager/standalone.nix` がNixOS側のmoduleを単独で評価して `osConfig` を作り、全機能の `home.nix` と共通helper（`home.nix`）を読みます。このmoduleのNixOS側の設定（ユーザー一覧・`home.stateVersion` の既定値・`useGlobalPkgs`）はstandaloneでは使いません。
 - 全ユーザーへ同じ設定が配布されるため、Thunderbirdの固定account、Solaarのdevice、Paseoの固定portなどを確認してください。credentialは配布しません。
 - HM revision変更とstateVersion変更は別作業です。
 
 ## 実装
 
 - [modules/home-manager/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/home-manager/default.nix)
+- [modules/home-manager/standalone.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/home-manager/standalone.nix)（standalone HMの入口）
 - [flake.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/flake.nix)
 - [packages/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/default.nix)

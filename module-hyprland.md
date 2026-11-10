@@ -105,6 +105,7 @@ greeterが必要なら[Greeter](module-greeter)のcursor入力も指定します
 
 ## 設定の注意
 
+- standalone Home Managerでは使えません。HM設定がNixOSの`programs.hyprland.{package,portalPackage}`を読むためです（[導入手順の7](getting-started#7-standalone-home-manager)）。
 - 依存先へ通常代入で`false`を書くと競合します。機能選択はNixOS側に集約し、HMを別にimportしません。
 - UWSMで管理するためHMのHyprland systemd起動は無効です。Noctaliaのsystemd launcherは共有hookと排他的に動作します。
 - Lua対応のHyprland/HMを前提とします。共有flakeが固定するのはHM revisionで、古いホストnixpkgsとの互換性を保証しません。

@@ -29,10 +29,10 @@
 }
 ```
 
-- 入口は各NixOS構成で一度だけimportします（`nixos.default` は別名）。個別module import・HM module import・standalone HM出力は不要です。
+- 入口は各NixOS構成で一度だけimportします（`nixos.default` は別名）。個別module import・HM module importは不要です。NixOSを使わない環境は[7. standalone Home Manager](#7-standalone-home-manager)を使います。
 - URLの `?ref=main` は省略しません。初回に `nix flake lock` し、共有側の更新は `nix flake update shared` だけで行います。共有側のinput・package・imageは週次の自動PR（手動merge）で更新されるため、利用側はmerge後に自身の更新（任意で週次の自動PR）でpinを上げます。CIはbuildしないため、各ホストは `sudo nixos-rebuild switch --refresh --flake git+https://<forge>/<owner>/<repo>` のように自身でbuild・適用します。利用側のホストを共有側のCI（PRごとの `pr-check.yml` と週次の更新PR）で評価させるには、attos-nix-modulesの `.forgejo/consumers` に `owner/repo:host,host` の行を足します。利用側repoにも同じ形の `pr-check.yml`（全ホストの `toplevel.drvPath` 評価と `nix flake check --no-build`）を置くと、利用側のPRも評価されます。週次の更新jobでは `nix run --inputs-from . attos-nix-modules#attos-ci` で、lockが固定するrevisionの `attos-ci` を使います。
 - 共有flakeのnixpkgsは `packages` / `legacyPackages` 出力専用です。moduleの通常package・`attopkgs`・HMは各ホストの `pkgs` で構築されます（`useGlobalPkgs` / `useUserPackages`）。`follows` はlockのnixpkgs重複を避けるためです。
-- HMは共有flakeが固定したraw source（`640725978b99076e18e069f6e7d2959124584f8f`）を使います。別のHM inputは追加しません。
+- HMは共有flakeが固定したraw source（revisionは共有repoの `flake.nix` の `home-manager` input）を使います。別のHM inputは追加しません。
 
 ## 2. ホスト・ユーザー
 
@@ -96,4 +96,53 @@ nix eval --no-write-lock-file --raw '.#nixosConfigurations.HOST.config.system.bu
 nix eval --no-write-lock-file --raw '.#nixosConfigurations.HOST.config.home-manager.users.USER.home.activationPackage.drvPath'
 ```
 
-未commitの共有repoを使う場合は `--override-input shared "path:$(realpath ../attos-nix-modules)"` を付けます。共有repoにテストはありません。
+未commitの共有repoを使う場合は `--override-input shared "path:$(realpath ../attos-nix-modules)"` を付けます。共有repoは評価だけのmodule testをflake checkとして持ちます（`modules-disabled`・`module-<name>`・`home-manager-<name>`。READMEの「検証」）。新しいmoduleを足すときは、有効時に必須のoptionがあれば `tests/fixtures.nix` に値を足します。
+
+## 7. standalone Home Manager
+
+NixOSを使わない環境（Arch Linux上のHM等）では `homeManager.<name>`（`attos-nix-modules.modules.homeManager.<name>`、別名 `homeModules.<name>`）を読み、NixOSと同じ `modules.*` をHM側に書きます。
+
+```nix
+# flake.nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    shared = {
+      url = "git+https://git.attodao.cc/AttODao/attos-nix-modules.git?ref=main";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    home-manager = {
+      url = "github:nix-community/home-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+  };
+
+  outputs = { nixpkgs, shared, home-manager, ... }: {
+    homeConfigurations.alice = home-manager.lib.homeManagerConfiguration {
+      pkgs = import nixpkgs { system = "aarch64-linux"; };
+      modules = [
+        shared.modules.homeManager.foot # modules.foot.enable = mkDefault true
+        shared.modules.homeManager.yazi
+        shared.modules.homeManager.floorp
+        ({ lib, ... }: {
+          home = {
+            username = "alice";
+            homeDirectory = "/home/alice";
+            stateVersion = "26.05";
+          };
+          modules.floorp.vaultwardenUrl = "https://vault.example.org";
+          # 依存で有効になる機能を外すときは葉にmkForceを書く
+          modules.fcitx5.enable = lib.mkForce false;
+        })
+      ];
+    };
+  };
+}
+```
+
+- `homeManager.default` は全機能のHM設定を読むだけで何も有効にしません。`homeManager.<name>` は `modules.<name>.enable = mkDefault true` を足したもので、複数読んでも共通部分は一度だけ入ります。
+- 共有側はNixOS側のmoduleをNixOSなしで評価し、その結果を各機能のHM設定へ `osConfig` として渡します。依存の自動有効化・既定値・assertionはNixOSと同じです。NixOS側の設定（system package・service・font・user等）は捨てられるので、必要なものはOSのpackage manager等で用意します。
+- `attopkgs` はHMの `pkgs` から共有側が作ります。`osConfig`・`attopkgs` を `extraSpecialArgs` で渡しません。`home.stateVersion` とunfreeの許可（`pkgs` の `config`）は利用側が書きます。
+- 優先度（`mkForce` 等）は `modules.<name>.<option>` の葉に書きます。共有moduleにない `modules.*`（typo）はassertionで止まります。
+- [Hyprland](module-hyprland)と[attos-mouse](module-attos-mouse)はHM設定がNixOSのoption（`programs.hyprland`・`programs.uwsm`）を読むため、standaloneでは使えません。
+
