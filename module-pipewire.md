@@ -8,11 +8,27 @@ NixOS標準`services.pipewire`が選ぶpackageを使用します。PipeWire・se
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.pipewire.enable` | bool | `false` | 使用時に`true` |
-| `modules.pipewire.alsaDevices` | attrs of typed submodule | `{}` | keyはWirePlumber設定名（`20-<key>`） |
-| `modules.pipewire.loopbacks` | list of typed submodule | `[]` | 指定順に生成 |
+| `modules.pipewire.alsaDevices.<name>.deviceName` | non-empty string | — | Exact WirePlumber device.name to match. |
+| `modules.pipewire.alsaDevices.<name>.disableBatch` | null or boolean | `null` | Whether to disable ALSA batch mode. |
+| `modules.pipewire.alsaDevices.<name>.disableMmap` | null or boolean | `null` | Whether to disable ALSA memory-mapped access. |
+| `modules.pipewire.alsaDevices.<name>.headroom` | null or (unsigned integer, meaning &gt;=0) | `null` | ALSA headroom in frames. |
+| `modules.pipewire.alsaDevices.<name>.periodNum` | null or (positive integer, meaning &gt;0) | `null` | ALSA period count. |
+| `modules.pipewire.alsaDevices.<name>.periodSize` | null or (positive integer, meaning &gt;0) | `null` | ALSA period size in frames. |
+| `modules.pipewire.enable` | boolean | `false` | Whether to enable shared PipeWire audio support. |
+| `modules.pipewire.loopbacks.*.capturePassive` | boolean | `false` | Set capture node.passive to true; false leaves the property unset. |
+| `modules.pipewire.loopbacks.*.description` | non-empty string | — | Loopback node.description. |
+| `modules.pipewire.loopbacks.*.name` | null or non-empty string | `null` | Optional top-level loopback node.name. |
+| `modules.pipewire.loopbacks.*.source` | non-empty string | — | Capture target.object (source node identity). |
+| `modules.pipewire.loopbacks.*.target` | null or non-empty string | `null` | Playback target.object; mutually exclusive with virtualSource. |
+| `modules.pipewire.loopbacks.*.virtualSource.channels` | list of non-empty string | `[ "FL" "FR" ]` | Virtual source audio.position channel names. |
+| `modules.pipewire.loopbacks.*.virtualSource.name` | non-empty string | — | Playback node.name for the virtual Audio/Source. |
+
+<!-- attos-options:end -->
 
 `alsaDevices.<key>`のfields（nullのpropertyは生成しません）:
 

@@ -13,10 +13,15 @@ MX Master 4 の置き換えには [attos-mouse](module-attos-mouse) を使用で
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.solaar.enable` | bool | `false`。追加必須独自値なし。対応deviceと実行環境は別途必要 |
-| `modules.solaar.deviceConfig` | null or path | `null`。Solaarの`config.yaml`（device serial・unit ID・設定値）。nullならSolaarが初回起動時に作る |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.solaar.deviceConfig` | null or absolute path | `null` | Solaar config.yaml (device serials and per-device settings) seeded once into each HM user's ~/.config/solaar; null leaves Solaar to create it. Device identifiers belong to the consumer. |
+| `modules.solaar.enable` | boolean | `false` | Whether to enable shared Solaar configuration with Kando. |
+
+<!-- attos-options:end -->
 
 関連する標準option:
 

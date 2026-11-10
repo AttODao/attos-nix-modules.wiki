@@ -8,20 +8,27 @@ Incus hostを用意し、宣言済みguest（KVM VM・system container）の作�
 
 ## 設定項目
 
-| `modules.incus` | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | Incus有効化 |
-| `package` | native package型・native既定 | daemon/clientの供給元 |
-| `preseed` | native preseed型、null | storage/network/profileのcreate-only bootstrap |
-| `initrdKernelModules` | kernel module名list、`[]` | initrd preload |
-| `preseedKernelModules` | 非空文字列list、`[]` | preseed直前のmodprobe |
-| `rebuild.flake` | null / attributeなしのflake参照、null | guest宣言時に必須（宣言なしでは指定不可）。`guest` CLIがimageとguest systemをbuildするflake（例: registry別名 `server-nix`、`git+https://...`、`path:/...`）。cloneは不要で、build毎に `--refresh` で最新を取得する |
-| `guests` | instance名をキーにしたattrs、`{}` | `guest` CLIで管理するguest定義。非空なら`guest`をinstall |
-| `guests.<name>.type` | `"virtual-machine"` / `"container"`、必須 | Incus instance type |
-| `guests.<name>.launchConfig` | JSON値のattrs、必須 | native launch設定。profiles/config/devices等。秘密を含めない |
-| `guests.<name>.managedDeviceNames` | 非空文字列list、`[]` | `guest boot`・適用する`guest rebuild`のたびにlaunchConfig.devicesからupsertするdevice名 |
-| `guests.<name>.credentialFiles` | guest絶対path → host runtime絶対path文字列のattrs、`{}` | root-owned credential配送 |
-| `guests.<name>.credentialRestartUnits` | `.service`名list、`[]` | credential配送後に再起動。credentialFilesが必要 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.incus.enable` | boolean | `false` | Whether to enable shared Incus host and guest CLI. |
+| `modules.incus.guests.<name>.credentialFiles.<name>.group` | string matching the pattern [a-z_][a-z0-9_-]*[$]? | `"root"` | Guest group of the delivered file and its dedicated parent directory. |
+| `modules.incus.guests.<name>.credentialFiles.<name>.mode` | string matching the pattern 0[0-7]{3} | `"0600"` | Delivered file mode. |
+| `modules.incus.guests.<name>.credentialFiles.<name>.owner` | string matching the pattern [a-z_][a-z0-9_-]*[$]? | `"root"` | Guest user owning the delivered file and its dedicated parent directory. |
+| `modules.incus.guests.<name>.credentialFiles.<name>.source` | string | — | Host runtime path of the credential. |
+| `modules.incus.guests.<name>.credentialRestartUnits` | list of string matching the pattern [^[:space:]/]+\.service | `[ ]` | Guest service units restarted after all credentialFiles are delivered. Rotation must restart incus-guest-credentials-&lt;name&gt;.service on the host. |
+| `modules.incus.guests.<name>.launchConfig` | attribute set of (JSON value) | `{ }` | Native Incus launch stdin configuration, including any profiles, config and devices. No privilege, disk or network defaults are added. This is used only when guest boot creates a missing instance.  |
+| `modules.incus.guests.<name>.managedDeviceNames` | list of non-empty string | `[ ]` | Opt-in devices from launchConfig.devices to upsert on every guest boot and applying guest rebuild. Existing devices receive only the supplied non-type properties: their type and omitted properties are not reconciled. Devices outside this list, including removed entries, are left alone.  |
+| `modules.incus.guests.<name>.type` | one of "virtual-machine", "container" | — | Incus instance type. The flake configuration must match: containers set boot.isContainer, VMs enable the Incus agent. |
+| `modules.incus.initrdKernelModules` | (attribute set of boolean) or (list of string) convertible to it | `[ ]` | Kernel modules loaded in initrd when Incus is enabled. |
+| `modules.incus.package` | package | `<derivation incus-lts-7.0.2>` | Incus daemon package, using the native default (incus-lts). Select pkgs.incus for newer features such as native-context GPUs. The native client default follows this package. |
+| `modules.incus.preseed` | null or (open submodule of (YAML 1.1 value)) | `null` | Native Incus bootstrap configuration. Exactly one named storage pool is required; the existing target pool skips all bootstrap, without reconciliation. Other pools without the target fail closed until explicitly migrated. |
+| `modules.incus.preseedKernelModules` | list of non-empty string | `[ ]` | Kernel modules loaded with modprobe before a non-skipped Incus preseed run. |
+| `modules.incus.rebuild.flake` | null or string matching the pattern [^#[:space:]]+ | `null` | Flake reference without an attribute (a registry alias, git+https URL or path:) whose nixosConfigurations of the same names the guest CLI builds creation images and guest systems from; required when guests are declared. The latest revision is fetched on every build; `guest NAME rebuild ACTION FLAKE` or `--flake` overrides it. |
+
+<!-- attos-options:end -->
 
 ```nix
 modules.incus = {

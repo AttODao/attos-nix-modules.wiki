@@ -14,10 +14,22 @@ Pi coding agentにcontext-mode、session連携、review・usage・継続支援�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.pi.enable` | boolean | `false` | 使用時に`true` |
-| `modules.pi.plugins.<name>.enable` | boolean | `true` | Pi有効時の各extensionを選択 |
+| `modules.pi.enable` | boolean | `false` | Whether to enable shared Pi configuration. |
+| `modules.pi.plugins.context-mode.enable` | boolean | `true` | Install the bundled Pi plugin context-mode (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-keep-going.enable` | boolean | `true` | Install the bundled Pi plugin pi-keep-going (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-mcp-adapter.enable` | boolean | `true` | Install the bundled Pi plugin pi-mcp-adapter (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-mermaid-studio.enable` | boolean | `true` | Install the bundled Pi plugin pi-mermaid-studio (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-review.enable` | boolean | `true` | Install the bundled Pi plugin pi-review (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-sessions.enable` | boolean | `true` | Install the bundled Pi plugin pi-sessions (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.pi-usage.enable` | boolean | `true` | Install the bundled Pi plugin pi-usage (catalog in `modules/pi/resources.nix`). |
+| `modules.pi.plugins.ponytail.enable` | boolean | `true` | Install the bundled Pi plugin ponytail (catalog in `modules/pi/resources.nix`). |
+
+<!-- attos-options:end -->
 
 関連するHM標準optionと共有設定:
 

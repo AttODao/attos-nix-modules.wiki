@@ -10,12 +10,18 @@ Open WebUIから使う隔離workspaceのOCI serviceです。scope: NixOS。依�
 
 ## 設定項目
 
-| `modules.open-terminal` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | container |
-| `dataDir` | null / runtime絶対path文字列、null | 有効時必須、workspaceを含むroot |
-| `environmentFile` | null / runtime絶対path文字列、null | 有効時必須、runtime認証等 |
-| `uid` / `gid` | null / 非負整数、null | 有効時必須、workspace所有者とcontainer user対応 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.open-terminal.dataDir` | null or string | `null` | Runtime absolute path to the service root containing the workspace directory; required when enabled. |
+| `modules.open-terminal.enable` | boolean | `false` | Whether to enable shared Open Terminal container configuration. |
+| `modules.open-terminal.environmentFile` | null or string | `null` | Runtime absolute path to the Open Terminal environment file; required when enabled. Secrets and file permissions are consumer-owned. |
+| `modules.open-terminal.gid` | null or (unsigned integer, meaning &gt;=0) | `null` | Numeric host GID owning the workspace, matching the container group or consumer's user-namespace mapping; required when enabled. |
+| `modules.open-terminal.uid` | null or (unsigned integer, meaning &gt;=0) | `null` | Numeric host UID owning the workspace, matching the container user or consumer's user-namespace mapping; required when enabled. |
+
+<!-- attos-options:end -->
 
 標準`virtualisation.oci-containers.containers.open-terminal`のimage/environment・environmentFiles・volumes・networks・extraOptions・autoRemoveOnStopはフィールドごとの`mkDefault`です。必要な依存enable・unit順序/mount要件は保持します。共有既定: execute timeout30秒、max sessions4、memory4GiB、CPU2、pids256。
 

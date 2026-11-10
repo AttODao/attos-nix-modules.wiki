@@ -12,11 +12,27 @@ Karakeep・Meilisearch・Chromiumをnixpkgsのnative NixOS serviceで動かし�
 
 `modules.public-services."<FQDN>".karakeep`以下に指定します。共通optionは[公開サービスAPI](module-public-services)を参照してください。`enable`は既定false、`deploy`はtrue、`private`はfalse、`host`・`backendUrl`はnullで、有効な公開recordでは所有OS名と明示port付きHTTP backendUrlが必須です。`privateExtraNetworks`は既定`[]`で、非空ならprivateが必要です。
 
-| 固有option | 型・既定値 | 用途 |
-| --- | --- | --- |
-| `dataDir` | null / runtime絶対path文字列、null | local必須。`data/`を含む永続root |
-| `environmentFile` | null / runtime絶対path文字列、null | local必須。`NEXTAUTH_SECRET`と`MEILI_MASTER_KEY`を含むenv |
-| `environment` | string値のattrset、`{}` | 非秘密の推論/embedding endpoint・model等。共有既定より優先。credentialはenvironmentFileへ |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.karakeep.dataDir` | null or string | `null` | Persistent root whose data/ directory is bind-mounted as the Karakeep state directory (/var/lib/karakeep). Meilisearch keeps its rebuildable index in its own state directory. |
+| `modules.karakeep.enable` | boolean | `false` | Whether to enable shared Karakeep service. |
+| `modules.karakeep.environment` | attribute set of string | `{ }` | Nonsecret Karakeep application settings, including inference/embedding endpoints and models. Credentials belong in environmentFile, never here. |
+| `modules.karakeep.environmentFile` | null or string | `null` | Runtime environment file for Karakeep; must define NEXTAUTH_SECRET and MEILI_MASTER_KEY (the latter also becomes the Meilisearch master key). |
+| `modules.karakeep.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.public-services.<name>.karakeep.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.karakeep.dataDir` | null or string | `null` | Persistent root whose data/ directory is bind-mounted as the Karakeep state directory (/var/lib/karakeep). Meilisearch keeps its rebuildable index in its own state directory. |
+| `modules.public-services.<name>.karakeep.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.karakeep.enable` | boolean | `false` | Whether to enable shared Karakeep service. |
+| `modules.public-services.<name>.karakeep.environment` | attribute set of string | `{ }` | Nonsecret Karakeep application settings, including inference/embedding endpoints and models. Credentials belong in environmentFile, never here. |
+| `modules.public-services.<name>.karakeep.environmentFile` | null or string | `null` | Runtime environment file for Karakeep; must define NEXTAUTH_SECRET and MEILI_MASTER_KEY (the latter also becomes the Meilisearch master key). |
+| `modules.public-services.<name>.karakeep.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.karakeep.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.karakeep.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 所有OSで`enable && deploy && host一致`のときだけ配備します。無効・別owner・deploy=falseではlocal保存先・secret・unitを要求しません。単独利用にはhostname（既定localhost）があり、公開用host/deploy/private/backendUrlは不要です。
 

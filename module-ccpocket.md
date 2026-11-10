@@ -17,15 +17,26 @@
 
 以下のprefixは`modules.public-services."<FQDN>".ccpocket`です。
 
-| option | 型 | 既定値 | 必須条件・意味 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | boolean | `false` | 登録時`true` |
-| `host` | null または非空文字列 | `null` | 有効時必須。実体が動くOSの`networking.hostName` |
-| `deploy` | boolean | `true` | `false`は管理外endpoint登録のみ。local user serviceを作らない |
-| `private` | boolean | `true` | trueならこのrecordを公開CNAMEの根拠にしない（同じhostnameのsshもprivateならCNAMEから除外） |
-| `port` | port | `8765` | WebSocket port。firewallは利用側で開ける |
-| `allowClaudeOAuth` | boolean | `false` | `BRIDGE_ALLOW_CLAUDE_OAUTH=1`。API keyの代わりにこのOSのClaude Codeログイン（`~/.claude`）でClaude sessionを動かす。upstreamは利用規約上の不確実性を明記した明示opt-inとしている |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | nullは各ユーザーの`~/.ccpocket/bridge.env` |
+| `modules.ccpocket.allowClaudeOAuth` | boolean | `false` | Whether to enable Claude sessions using this OS's Claude Code login (BRIDGE_ALLOW_CLAUDE_OAUTH=1) instead of ANTHROPIC_API_KEY; upstream marks this as an explicit opt-in. |
+| `modules.ccpocket.enable` | boolean | `false` | Whether to enable the shared CC Pocket Bridge user service. |
+| `modules.ccpocket.environmentFile` | null or string | `null` | Runtime environment file with BRIDGE_API_KEY and Claude/Codex credentials; null uses each user’s ~/.ccpocket/bridge.env. |
+| `modules.ccpocket.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.ccpocket.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `8765` | WebSocket port; the consumer opens its firewall. The bridge speaks plain ws:// without TLS, so the listen address and the registered hostname must only be reachable over the private DNS/VPN network. |
+| `modules.public-services.<name>.ccpocket.allowClaudeOAuth` | boolean | `false` | Whether to enable Claude sessions using this OS's Claude Code login (BRIDGE_ALLOW_CLAUDE_OAUTH=1) instead of ANTHROPIC_API_KEY; upstream marks this as an explicit opt-in. |
+| `modules.public-services.<name>.ccpocket.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.ccpocket.enable` | boolean | `false` | Whether to enable the shared CC Pocket Bridge user service. |
+| `modules.public-services.<name>.ccpocket.environmentFile` | null or string | `null` | Runtime environment file with BRIDGE_API_KEY and Claude/Codex credentials; null uses each user’s ~/.ccpocket/bridge.env. |
+| `modules.public-services.<name>.ccpocket.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.ccpocket.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `8765` | WebSocket port; the consumer opens its firewall. The bridge speaks plain ws:// without TLS, so the listen address and the registered hostname must only be reachable over the private DNS/VPN network. |
+| `modules.public-services.<name>.ccpocket.private` | boolean | `true` | Keep this hostname out of public CNAME records; the bridge is reached over the private network. |
+| `modules.public-services.<name>.ccpocket.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 公開recordは、**同じhostnameに`ssh` recordが必須**です（assertion）。local DNSはそのhostnameに`ssh.address`を返し、所有OSのbridgeはその`ssh.address`でlistenします。起動時のURL・QRは`ws://<FQDN>:<port>`（`BRIDGE_PUBLIC_WS_URL`）になります。
 

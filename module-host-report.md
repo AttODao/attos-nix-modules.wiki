@@ -6,29 +6,34 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 すべて`modules.host-report`の下です。
 
-| option | 型 | 既定値・条件 |
-| --- | --- | --- |
-| `enable` | bool | false |
-| `onCalendar` | nonEmptyStr | `*:0/15`。timerはPersistent、random delay最大30秒 |
-| `readerGroup` | nullOr nonEmptyStr | null。既存groupをconsumerが供給 |
-| `publish.enable` | bool | false。firewallは開けない |
-| `publish.address` | nullOr nonEmptyStr | null。publish有効時必須の明示bind address |
-| `publish.port` | port | 9180 |
-| `fetch.<host>.url` | HTTP(S) URL | fetch全体は{}。keyは自ホストと異なる安全なhostname |
-| `alert.enable` | bool | false。MTAをconsumerが供給 |
-| `alert.to` | nullOr str | null。有効時必須、CR/LF不可 |
-| `alert.from` | nullOr str | nullならroot@host、指定時はFromとenvelope sender（`-f`）へ反映、CR/LF不可 |
-| `alert.sendmail` | 絶対path文字列 | `/run/wrappers/bin/sendmail`。`-t -oi`対応 |
-| `alert.repeatInterval` | 正整数（秒） | 86400 |
-| `alert.staleAfter` | 正整数（秒） | 3600。future timestampもclock skewとして報告 |
-| `alert.authFailures` | 正整数 | 20件/収集interval。journal行数で、ログイン試行数とは限らない |
-| `alert.diskPercent` | 1–100 | 90 |
-| `alert.smartPercentageUsed` | nullOr 1–255 | 80。NVMe percentage_usedが以上なら警告、nullでこの判定だけ無効 |
-| `alert.diskWritesPerDayGB` | nullOr 正整数 | null（無効）。decimal GB（10^9 bytes）/24hの超過。consumerが機器に適した値を指定 |
-| `logChecks.<name>.units` | listOf str | 対象system unit。空listはsudo identifier限定 |
-| `logChecks.<name>.pattern` | Python regex | 必須。named group `user`・`command`・`action`だけを短い例として保存 |
-| `logChecks.<name>.ipPattern` | nullOr regex | null。最初のcaptureをIPとして検証して上位10件を集計 |
-| `logChecks.<name>.failure` | bool | true。falseは認証失敗アラートの対象外 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.host-report.alert.authFailures` | positive integer, meaning &gt;0 | `20` | Matching failure events per collection interval before alerting. |
+| `modules.host-report.alert.diskPercent` | integer between 1 and 100 (both inclusive) | `90` | Disk usage percentage triggering an alert. |
+| `modules.host-report.alert.diskWritesPerDayGB` | null or (positive integer, meaning &gt;0) | `null` | Disk writes in decimal GB per rolling 24h above which to warn; null disables. Requires a complete history window; partial intervals are not extrapolated. |
+| `modules.host-report.alert.enable` | boolean | `false` | Whether to enable deduplicated sendmail alerts and recovery notices. |
+| `modules.host-report.alert.from` | null or string matching the pattern [^ ]+ | `null` | Optional From address; otherwise root@host. |
+| `modules.host-report.alert.repeatInterval` | positive integer, meaning &gt;0 | `86400` | Seconds between reminders for ongoing problems. |
+| `modules.host-report.alert.sendmail` | non-empty string | `"/run/wrappers/bin/sendmail"` | Absolute sendmail-compatible executable; the consumer supplies an MTA. Postfix queue paths are writable in the collector sandbox. |
+| `modules.host-report.alert.smartPercentageUsed` | null or integer between 1 and 255 (both inclusive) | `80` | NVMe percentage used warning threshold; null disables this check. Spare at or below its threshold + 10 percentage points always warns. |
+| `modules.host-report.alert.staleAfter` | positive integer, meaning &gt;0 | `3600` | Maximum report age in seconds, including remote reports. |
+| `modules.host-report.alert.to` | null or string matching the pattern [^ ]+ | `null` | Recipient required when alerts are enabled. |
+| `modules.host-report.enable` | boolean | `false` | Whether to enable root-collected, read-only host reports. |
+| `modules.host-report.fetch.<name>.url` | string matching the pattern https?://[^[:space:]]+ | — | URL of the peer's JSON report. |
+| `modules.host-report.logChecks.<name>.failure` | boolean | `true` | Count towards the authentication failure threshold; disable for successful logins, sudo and bans. |
+| `modules.host-report.logChecks.<name>.ipPattern` | null or non-empty string | `null` | Optional regex whose first capture is validated as an IP address. |
+| `modules.host-report.logChecks.<name>.pattern` | non-empty string | — | Event regex. Named user, command and action groups become bounded summaries. |
+| `modules.host-report.logChecks.<name>.units` | list of non-empty string | `[ ]` | Journal system units to match. |
+| `modules.host-report.onCalendar` | non-empty string | `"*:0/15"` | systemd calendar for collection and remote fetches. |
+| `modules.host-report.publish.address` | null or non-empty string | `null` | Explicit local bind address, required when publishing; restrict access in the consumer firewall. |
+| `modules.host-report.publish.enable` | boolean | `false` | Whether to enable HTTP publication of only this host's report (no firewall opening). |
+| `modules.host-report.publish.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `9180` | Static HTTP listen port. |
+| `modules.host-report.readerGroup` | null or non-empty string | `null` | Existing reader group; report directory is root:group 0750 and reports 0640. Private cursors and alert state remain root-only. |
+
+<!-- attos-options:end -->
 
 `logChecks`は該当native serviceの有効時だけ既定checkを追加し、consumerが上書きできます。SSH認証失敗、SSH成功、sudoのuserと実行ファイル（引数なし）、Fail2ban Ban/Unban、Dovecot/Postfix/Forgejo/Vaultwarden認証失敗を扱います。SSH成功・sudo・Ban/Unbanは別項目で、認証失敗のしきい値に入りません。
 

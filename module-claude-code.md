@@ -12,11 +12,18 @@ Claude Codeを標準HMの`programs.claude-code`で導入し、context-mode MCP s
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.claude-code.enable` | boolean | `false` | 使用時に`true` |
-| `modules.claude-code.contextMode.enable` | boolean | `true` | context-mode MCP serverとCLIを登録 |
-| `modules.claude-code.lsp.<name>.enable` | boolean | `false` | `nixd` / `rust-analyzer` / `gopls`をClaude CodeのLSPへ登録 |
+| `modules.claude-code.contextMode.enable` | boolean | `true` | Register the context-mode MCP server whose tools the context-mode skills use. |
+| `modules.claude-code.enable` | boolean | `false` | Whether to enable shared Claude Code configuration. |
+| `modules.claude-code.lsp.gopls.enable` | boolean | `false` | Whether to enable the gopls language server for Claude Code. |
+| `modules.claude-code.lsp.nixd.enable` | boolean | `false` | Whether to enable the nixd language server for Claude Code. |
+| `modules.claude-code.lsp.rust-analyzer.enable` | boolean | `false` | Whether to enable the rust-analyzer language server for Claude Code. |
+
+<!-- attos-options:end -->
 
 関連するHM標準optionと共有設定:
 

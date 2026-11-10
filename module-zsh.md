@@ -8,9 +8,14 @@ Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM 
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.zsh.enable` | boolean | `false` | 使用時に`true` |
+| `modules.zsh.enable` | boolean | `false` | Whether to enable shared Zsh configuration with Starship. |
+
+<!-- attos-options:end -->
 
 有効時の標準option:
 

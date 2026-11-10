@@ -18,10 +18,27 @@ repoのrevision・hashは`modules/skills/sources.nix`、packageの版は各`pack
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.skills.enable` | bool | `false`。Pi・Claude Code有効時は自動で`true` |
-| `modules.skills.<name>.enable` | bool | `true`。各skillを選択 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.skills.ctx-doctor.enable` | boolean | `true` | Install the shared skill ctx-doctor for pi and claude-code when those agents are enabled. |
+| `modules.skills.ctx-stats.enable` | boolean | `true` | Install the shared skill ctx-stats for pi and claude-code when those agents are enabled. |
+| `modules.skills.ctx-upgrade.enable` | boolean | `true` | Install the shared skill ctx-upgrade for pi when those agents are enabled. |
+| `modules.skills.enable` | boolean | `false` | Whether to enable shared agent skills for Pi and Claude Code. |
+| `modules.skills.find-skills.enable` | boolean | `true` | Install the shared skill find-skills for pi when those agents are enabled. |
+| `modules.skills.grilling.enable` | boolean | `true` | Install the shared skill grilling for pi and claude-code when those agents are enabled. |
+| `modules.skills.improve-codebase-architecture.enable` | boolean | `true` | Install the shared skill improve-codebase-architecture for pi and claude-code when those agents are enabled. |
+| `modules.skills.pi-mermaid-studio.enable` | boolean | `true` | Install the shared skill pi-mermaid-studio for pi when those agents are enabled. |
+| `modules.skills.ponytail.enable` | boolean | `true` | Install the shared skill ponytail for pi and claude-code when those agents are enabled. |
+| `modules.skills.ponytail-audit.enable` | boolean | `true` | Install the shared skill ponytail-audit for pi and claude-code when those agents are enabled. |
+| `modules.skills.ponytail-debt.enable` | boolean | `true` | Install the shared skill ponytail-debt for pi and claude-code when those agents are enabled. |
+| `modules.skills.ponytail-gain.enable` | boolean | `true` | Install the shared skill ponytail-gain for pi and claude-code when those agents are enabled. |
+| `modules.skills.ponytail-help.enable` | boolean | `true` | Install the shared skill ponytail-help for pi and claude-code when those agents are enabled. |
+| `modules.skills.ponytail-review.enable` | boolean | `true` | Install the shared skill ponytail-review for pi and claude-code when those agents are enabled. |
+
+<!-- attos-options:end -->
 
 | 対応agent | skill名 |
 | --- | --- |

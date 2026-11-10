@@ -17,14 +17,19 @@ Forgejo release の x86_64 Linux 向け static musl tarball を `attopkgs.attos-
 
 ## 公開option
 
-| option | 型 | 既定・意味 |
-| --- | --- | --- |
-| `modules.attos-deck.enable` | bool | `false`。deck の service・udev rule・`attos-deck-hid` group |
-| `modules.attos-deck.settings` | TOML attrset | `{ }`。`config.toml` の内容。host・agent・取得元・home key は利用側が所有 |
-| `modules.attos-deck.credentials` | attrs of path | `{ }`。名前 → runtime path。`LoadCredential` で渡す |
-| `modules.attos-deck.agent.enable` | bool | `false`。`/run/attos-deck-agent.sock`（`Accept=yes`）と `attos-deck-agent@.service` |
-| `modules.attos-deck.agent.socketGroup` | null or str | `null`。agent 有効時は必須。socket に接続できる利用側の既存 group |
-| `modules.attos-deck.agent.settings` | TOML attrset | `{ }`。`agent.toml` の内容 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.attos-deck.agent.enable` | boolean | `false` | Whether to enable attos-deck-agent, a socket-activated root helper that runs only allow-listed systemctl operations for attos-deck. |
+| `modules.attos-deck.agent.settings` | TOML value | `{ }` | agent.toml merged over the shared defaults (systemctl path, restart_failed = true, deny = [sshd.service attos-deck-agent.socket]); units.&lt;name&gt;.allow lists the permitted operations (start, stop, restart, status). Checked at build time. |
+| `modules.attos-deck.agent.socketGroup` | null or non-empty string | `null` | Existing consumer group allowed to connect to /run/attos-deck-agent.sock; required when the agent is enabled. A local attos-deck service joins it automatically; remote decks reach it through a consumer-owned SSH account in this group whose key is forced to `attos-deck-agent ssh`. |
+| `modules.attos-deck.credentials` | attribute set of string matching the pattern /[^[:space:]]+ | `{ }` | Runtime secret paths passed with systemd LoadCredential. Refer to them in settings as /run/credentials/attos-deck.service/&lt;name&gt;; their contents never enter the Nix store. |
+| `modules.attos-deck.enable` | boolean | `false` | Whether to enable attos-deck Stream Deck MK.2 status controller (system service). |
+| `modules.attos-deck.settings` | TOML value | `{ }` | attos-deck config.toml. Hosts, agents, sources and home keys belong to the consumer; the shared defaults (timezone from time.timeZone, state directory, SSH client and identity, static CJK font) are merged recursively and lists replace. Checked with `attos-deck check-config` at build time. |
+
+<!-- attos-options:end -->
 
 settings について:
 - 共有の既定値へ `lib.recursiveUpdate` で再帰 merge し、list は置換します。

@@ -4,14 +4,19 @@
 
 ## option
 
-| option | 型 | 既定 | 説明 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.attos-jobs.enable` | bool | false | `attos-jobs` command、`attos-jobs-agent.service`、`/etc/attos-jobs/config.json`を入れる |
-| `modules.attos-jobs.socketGroup` | null / 非空文字列 | null | 有効時必須。停止・受付停止を許す利用側の既存group（`/run/attos-jobs/control.sock`は0660）。一覧はgroup不要 |
-| `modules.attos-jobs.units` | list of string | `[]` | 稼働中なら一覧に出し、停止できるsystem unit。strata moduleがmodel unitを足す |
-| `modules.attos-jobs.pauseUnits` | list of string | Forgejo runnerが有効なら`[ "forgejo-runner-default.service" ]` | `pause`で止め、`resume`で起動するunit |
-| `modules.attos-jobs.originNames` | attrs of string | `{}` | remote addressの表示名（例`{ "10.252.0.1" = "attofort"; }`） |
-| `modules.attos-jobs.noctalia.enable` | bool | false | Noctaliaのbar widgetとpanelを入れる。`modules.noctalia`が必要 |
+| `modules.attos-jobs.enable` | boolean | `false` | Whether to enable attos-jobs, a root agent and CLI that list and stop the work other hosts run here (heavy jobs, Forgejo Actions job containers, remote login sessions, selected units). |
+| `modules.attos-jobs.noctalia.enable` | boolean | `false` | Whether to enable the attos-jobs Noctalia bar widget and panel (needs modules.noctalia); the panel also opens when a shutdown waits for remote work. |
+| `modules.attos-jobs.originNames` | attribute set of non-empty string | `{ }` | Display names for the remote addresses of login sessions. |
+| `modules.attos-jobs.pauseUnits` | list of non-empty string | `lib.optional config.modules.forgejo-actions-runner.enable "forgejo-runner-default.service"` | Units stopped by `attos-jobs pause` and started by `resume`, so this host takes no new jobs. Stopping the Forgejo runner cancels the CI job it is running; another runner picks up new jobs. |
+| `modules.attos-jobs.socketGroup` | null or non-empty string | `null` | Existing consumer group whose members may stop items, pause and resume through /run/attos-jobs/control.sock; required when enabled. Listing needs no group: the status file is world-readable. |
+| `modules.attos-jobs.units` | list of non-empty string | `[ ]` | System units shown (while active) and stoppable as remote work. The strata module adds its model units. |
+
+<!-- attos-options:end -->
 
 ## 使い方
 

@@ -10,9 +10,14 @@ PCManFMを全Home Manager（HM）ユーザーへ導入し、directoryを開く�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.pcmanfm.enable` | bool | `false`。有効時の追加必須値なし |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.pcmanfm.enable` | boolean | `false` | Whether to enable shared PCManFM configuration. |
+
+<!-- attos-options:end -->
 
 関連する標準HM option（`home-manager.users.<user>`以下）:
 

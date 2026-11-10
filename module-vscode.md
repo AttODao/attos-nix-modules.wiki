@@ -8,9 +8,14 @@ moduleは`programs.vscode.package`を指定せず、固定HM revisionの標準�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.vscode.enable` | boolean | `false` | 使用時に`true` |
+| `modules.vscode.enable` | boolean | `false` | Whether to enable shared VS Code configuration. |
+
+<!-- attos-options:end -->
 
 HM標準`programs.vscode.enable=true`と`programs.vscode.profiles.default.keybindings`を設定します。主な変更:
 

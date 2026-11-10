@@ -10,10 +10,15 @@ Immich CLI（`immich upload --watch`）でローカルのディレクトリを�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.immich-client.enable` | boolean | `false` | 使用時に`true` |
-| `modules.immich-client.watchDirectories` | null or 空でないlist of string | `null` | nullなら各ユーザーのXDG Pictures（`xdg.userDirs.pictures`） |
+| `modules.immich-client.enable` | boolean | `false` | Whether to enable Immich CLI uploader that watches local directories. |
+| `modules.immich-client.watchDirectories` | null or (non-empty (list of string)) | `[ config.xdg.userDirs.pictures ] of each user` | Directories uploaded recursively at start and watched for new media; null uses each user's XDG Pictures directory. Sign in once with `immich login <url> <api-key>`; credentials are never managed declaratively. |
+
+<!-- attos-options:end -->
 
 関連する標準HM option:
 

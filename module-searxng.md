@@ -16,17 +16,29 @@
 
 namespaceは`modules.public-services."<FQDN>".searxng`です（単独利用は`modules.searxng`）。
 
-| option | 型 | 既定値 | 必須条件・意味 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | hostname登録を有効化 |
-| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | `bool` | `false` | 公開CNAME除外・Traefik allowlist |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。runtimeの`SEARXNG_SECRET`を供給 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
-| `limiter` | `bool` | `true` | rate limiterとbot判定（local Valkey）。単独利用ではloopbackからしか届かないため無効でもよい |
-| `trustedProxies` | `listOf str` | `[]` | `X-Forwarded-For`/`X-Real-IP`を信頼する中継元（gatewayの送信元address等）。loopbackは常に信頼。`limiter`必須 |
-| `passNetworks` | `listOf str` | `[]` | limiter・bot判定から除外するclient（信頼する自動化host等）。無制限のAPI利用を許すので狭く指定。`limiter`必須 |
+| `modules.public-services.<name>.searxng.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.searxng.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.searxng.enable` | boolean | `false` | Whether to enable SearXNG search service. |
+| `modules.public-services.<name>.searxng.environmentFile` | null or string | `null` | Runtime SearXNG environment file supplying SEARXNG_SECRET; the service refuses to start without it. |
+| `modules.public-services.<name>.searxng.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.searxng.limiter` | boolean | `true` | Enable the SearXNG rate limiter and bot protection with a local Valkey/Redis socket. Disabling it exposes the instance to scraping; standalone instances may keep it off because only loopback can reach them. |
+| `modules.public-services.<name>.searxng.passNetworks` | list of string | `[ ]` | Client addresses/CIDRs exempt from the limiter and bot detection (for example a trusted automation host). Grants unlimited API access; keep it narrow. |
+| `modules.public-services.<name>.searxng.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.searxng.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.searxng.trustedProxies` | list of string | `[ ]` | Reverse proxy addresses/CIDRs whose X-Forwarded-For/X-Real-IP the limiter trusts to find the client address (for example the gateway address the proxy connects from). Loopback stays trusted. |
+| `modules.searxng.enable` | boolean | `false` | Whether to enable SearXNG search service. |
+| `modules.searxng.environmentFile` | null or string | `null` | Runtime SearXNG environment file supplying SEARXNG_SECRET; the service refuses to start without it. |
+| `modules.searxng.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.searxng.limiter` | boolean | `true` | Enable the SearXNG rate limiter and bot protection with a local Valkey/Redis socket. Disabling it exposes the instance to scraping; standalone instances may keep it off because only loopback can reach them. |
+| `modules.searxng.passNetworks` | list of string | `[ ]` | Client addresses/CIDRs exempt from the limiter and bot detection (for example a trusted automation host). Grants unlimited API access; keep it narrow. |
+| `modules.searxng.trustedProxies` | list of string | `[ ]` | Reverse proxy addresses/CIDRs whose X-Forwarded-For/X-Real-IP the limiter trusts to find the client address (for example the gateway address the proxy connects from). Loopback stays trusted. |
+
+<!-- attos-options:end -->
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
 

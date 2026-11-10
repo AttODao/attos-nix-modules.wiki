@@ -11,12 +11,17 @@ Noctalia GreeterをNixOSのログイン画面として設定し、HyprlandのUWS
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.greeter.enable` | bool | `false` |
-| `modules.greeter.cursor` | null または package | 既定は`config.modules.desktop-theme.cursor`。greeter有効時に非null必須（assertion）。`pkgs.fetchurl`などで取得したarchiveを渡す |
-| `modules.greeter.defaultUser` | null / 非空文字列 | `null`。事前選択するaccount。nullならuser欄は空のまま |
-| `modules.greeter.output` | null または string | `null`。nullなら出力選択をNoctaliaに任せる |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.greeter.cursor` | null or package | `config.modules.desktop-theme.cursor` | Cursor archive supplied by the consumer, for example with pkgs.fetchurl; required when the greeter is enabled. Defaults to the desktop-theme cursor. |
+| `modules.greeter.defaultUser` | null or non-empty string | `null` | Account preselected in the greeter; null leaves the user field empty. |
+| `modules.greeter.enable` | boolean | `false` | Whether to enable shared Noctalia greeter configuration. |
+| `modules.greeter.output` | null or string | `null` | Greeter output name; null leaves output selection to Noctalia. |
+
+<!-- attos-options:end -->
 
 関連する標準NixOS option:
 

@@ -12,27 +12,58 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 
 すべて`modules.public-services."<FQDN>".mailserver`以下。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。runtime path型は引用符付きの絶対パス文字列で、Nix path・store内・colon・改行を拒否する。
 
-| 項目 | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | bool | `false` | 登録・有効化 |
-| `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
-| `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。localの必須入力・unitは不要 |
-| `private` | bool | `false` | 公開CNAMEから除外。gatewayでTCP allowlistを適用。直接backendへの通信は別途制限 |
-| `domains` | null または 非空文字列のlist | `null` | local必須。list自体も空不可。先頭がsystem domain |
-| `backendAddress` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必要。gatewayから到達するnative backend、portを含めない |
-| `tcpPorts` | portのlist | `[ 25 143 465 587 993 4190 ]` | gatewayの転送listener。native protocol設定とは別 |
-| `smtpProxyProtocol` | bool | `false` | `true`でgatewayのTraefikがport 25のbackendへPROXY protocol v2を送り、Postfixの`smtp`（inet）が`smtpd_upstream_proxy_protocol=haproxy`でそれを要求する。SPF・rspamdが元の送信元IPで判定できる。backendのport 25への接続がすべてTraefik経由のときだけ有効にする（直接の接続は拒否される）。他のportは変わらない |
-| `accounts` | null または upstream `mailserver.accounts`の型（account submoduleのattrset） | `null` | local必須。各accountはruntime credential fileを必須とし、inline hashは禁止 |
-| `stateVersion` | null または int | `null` | local必須。upstreamの正のstate versionと移行条件も満たすこと |
-| `systemName` | 非空文字列 | `"Mail system"` | メールシステムの表示名 |
-| `acme.dnsProvider` | null または非空文字列 | `null` | 指定時はmail hostnameのDNS-01証明書を構成し、反映確認のresolverを標準`security.acme.certs.<host>.dnsResolver`で`1.1.1.1:53`（`mkDefault`）にする。host resolverが`_acme-challenge`の否定応答をcacheして確認が時間切れになるのを避けるため（Traefikと同じ）。nullでは既存native ACME設定に介入しない |
-| `acme.environmentFile` | null またはruntime path文字列 | `null` | dnsProvider指定時に必須。provider認証envの復号済みpath |
-| `acme.email` | null または非空文字列 | `null` | DNS-01設定時のcontact。既存ACME defaultも利用可能 |
-| `acme.acceptTerms` | bool | `false` | DNS-01設定時の規約同意。利用者が明示する |
-| `dataDir` | null または runtime path文字列 | `null` | local必須。`vmail`・`index`・`dkim`のroot |
-| `dkimDomains` | null または upstream `mailserver.dkim.domains`の型（domain/selector submoduleのattrset） | `null` | local必須。指定するselectorの`keyFile`はruntime path文字列のみ |
-| `relayHost` | null または 非空文字列 | `null` | 任意。例`[smtp.example.org]:587`。nullなら直接送信 |
-| `relayPasswordMap` | null または runtime path文字列 | `null` | localで`relayHost != null`の場合に必須。Postfix SASL map入力 |
+| `modules.mailserver.accounts.<name>.aliases` | list of string | `[ ]` | List of additional mail addresses (aliases) that get routed to this account.<br><br>:::{admonition} Catch-all with sending permissions :class: tip Configure `@example.com` to create a catch-all for this domain that also allows sending from all addresses. :::  |
+| `modules.mailserver.accounts.<name>.aliasesRegexp` | list of string | `[ ]` | Same as {option}`mailserver.accounts.<name>.aliases` but using PCRE (Perl compatible regex).  |
+| `modules.mailserver.accounts.<name>.catchAll` | list of impossible (empty enum) | `[ ]` | For which domains should this account act as a catch all?<br><br>:::{warning} Does not allow sending from all addresses of these domains. Use {option}`mailserver.accounts.<name>.aliases` if that is required. :::  |
+| `modules.mailserver.accounts.<name>.hashedPassword` | null or string | `null` | The hashed login password for this account.<br><br>Use `mkpasswd` to create password hashes: ``` nix-shell -p mkpasswd --run 'mkpasswd -s' ```<br><br>:::{note} This is a convenience option, when your threat model allows storing hashed secrets in the world-readable Nix store.<br><br>Passing the hash through {option}`mailserver.accounts.<name>.hashedPasswordFile` allows relying on filesystem discretionary access control as another security boundary. :::  |
+| `modules.mailserver.accounts.<name>.hashedPasswordFile` | null or absolute path | `null` | The hashed login password for this account read from a file.<br><br>Use `mkpasswd to create password hashes: ``` nix-shell -p mkpasswd --run 'mkpasswd -s' ```  |
+| `modules.mailserver.accounts.<name>.passwordFile` | null or path not in the Nix store | `null` | The plaintext login password for this account read from a file.<br><br>:::{note} The password is hashed before it is passed on to Dovecot. :::  |
+| `modules.mailserver.accounts.<name>.quota` | null or string | `null` | The quota limit for this user.<br><br>The value is must use a size format like `500M`, `2G`, `10G`.<br><br>If unset, will fall back to {option}`mailserver.quota.defaults.perUser` if set.  |
+| `modules.mailserver.accounts.<name>.sendOnly` | boolean | `false` | Specifies if the account should be a send-only account.<br><br>Emails sent to send-only accounts will be rejected with the reason configured in {option}`mailserver.accounts.<name>.sendOnlyRejectMessage`.  |
+| `modules.mailserver.accounts.<name>.sendOnlyRejectMessage` | string | `"This account cannot receive emails."` | The message returned to the sender for a send-only account.<br><br>See {option}`mailserver.accounts.<name>.sendOnly`.  |
+| `modules.mailserver.accounts.<name>.sieveScript` | null or strings concatenated with "\n" | `null` | Per-user sieve script.  |
+| `modules.mailserver.acme.acceptTerms` | boolean | `false` | Accept ACME terms when configuring the mail DNS-01 certificate. |
+| `modules.mailserver.acme.dnsProvider` | null or non-empty string | `null` | Optional DNS-01 provider for the mail hostname certificate; null leaves native ACME configuration untouched. |
+| `modules.mailserver.acme.email` | null or non-empty string | `null` | Contact email used when the mail DNS-01 provider is configured. |
+| `modules.mailserver.acme.environmentFile` | null or string | `null` | Runtime ACME environment file for the DNS provider, never credential contents. |
+| `modules.mailserver.dataDir` | null or string | `null` | Mail data directory containing vmail, index and dkim subdirectories. |
+| `modules.mailserver.dkimDomains.<name>.selectors.<name>.keyFile` | null or path not in the Nix store | `null` | Path to an existing DKIM private key file.<br><br>DKIM keys can be generated using `rspamadm dkim_keygen`.<br><br>This option is mutually exclusive with `keyType` and `keyLength`.  |
+| `modules.mailserver.dkimDomains.<name>.selectors.<name>.keyLength` | null or signed integer | `null` | The key length used for generating this DKIM key.<br><br>Only applies for RSA keys, Ed25519 keys use a fixed key size.<br><br>This option is mutually exclusive with `keyFile`.  |
+| `modules.mailserver.dkimDomains.<name>.selectors.<name>.keyType` | null or one of "rsa", "ed25519" | `null` | The key type used for generating this DKIM keypair.<br><br>:::{warning} Ed25519 DKIM keys are currently not recommended for sole use, as various DKIM validators out there lack support and consider the keypair invalid. :::<br><br>This option is mutually exclusive with `keyFile`.  |
+| `modules.mailserver.domains` | null or (list of non-empty string) | `null` | Consumer-owned mail domains; the first is the system domain. |
+| `modules.mailserver.enable` | boolean | `false` | Whether to enable shared simple-nixos-mailserver integration. |
+| `modules.mailserver.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.mailserver.relayHost` | null or non-empty string | `null` | Optional upstream Postfix relayhost, for example [smtp.example.org]:587. Null sends directly. |
+| `modules.mailserver.relayPasswordMap` | null or string | `null` | Runtime Postfix SASL password map; required only when relayHost is supplied. |
+| `modules.mailserver.smtpProxyProtocol` | boolean | `false` | Have the shared Traefik send PROXY protocol v2 to the backend SMTP port 25 and make Postfix require it there, so SPF and rspamd see the real client address. Enable only when every connection to the backend port 25 comes through that Traefik. |
+| `modules.mailserver.stateVersion` | null or signed integer | `null` | Existing simple-nixos-mailserver stateVersion; the consumer owns migrations. |
+| `modules.mailserver.systemName` | non-empty string | `"Mail system"` | Human-readable mail system name. |
+| `modules.mailserver.tcpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ 25 143 465 587 993 4190 ]` | Mail protocol ports forwarded by Traefik; align with any standard mailserver protocol overrides. |
+| `modules.public-services.<name>.mailserver.acme.acceptTerms` | boolean | `false` | Accept ACME terms when configuring the mail DNS-01 certificate. |
+| `modules.public-services.<name>.mailserver.acme.dnsProvider` | null or non-empty string | `null` | Optional DNS-01 provider for the mail hostname certificate; null leaves native ACME configuration untouched. |
+| `modules.public-services.<name>.mailserver.acme.email` | null or non-empty string | `null` | Contact email used when the mail DNS-01 provider is configured. |
+| `modules.public-services.<name>.mailserver.acme.environmentFile` | null or string | `null` | Runtime ACME environment file for the DNS provider, never credential contents. |
+| `modules.public-services.<name>.mailserver.backendAddress` | null or non-empty string | `null` | Native mail upstream address reachable by Traefik (without a port); required on the gateway when mail forwarding is enabled. |
+| `modules.public-services.<name>.mailserver.dataDir` | null or string | `null` | Mail data directory containing vmail, index and dkim subdirectories. |
+| `modules.public-services.<name>.mailserver.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.mailserver.domains` | null or (list of non-empty string) | `null` | Consumer-owned mail domains; the first is the system domain. |
+| `modules.public-services.<name>.mailserver.enable` | boolean | `false` | Whether to enable shared simple-nixos-mailserver integration. |
+| `modules.public-services.<name>.mailserver.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.mailserver.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.mailserver.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.mailserver.relayHost` | null or non-empty string | `null` | Optional upstream Postfix relayhost, for example [smtp.example.org]:587. Null sends directly. |
+| `modules.public-services.<name>.mailserver.relayPasswordMap` | null or string | `null` | Runtime Postfix SASL password map; required only when relayHost is supplied. |
+| `modules.public-services.<name>.mailserver.smtpProxyProtocol` | boolean | `false` | Have the shared Traefik send PROXY protocol v2 to the backend SMTP port 25 and make Postfix require it there, so SPF and rspamd see the real client address. Enable only when every connection to the backend port 25 comes through that Traefik. |
+| `modules.public-services.<name>.mailserver.stateVersion` | null or signed integer | `null` | Existing simple-nixos-mailserver stateVersion; the consumer owns migrations. |
+| `modules.public-services.<name>.mailserver.systemName` | non-empty string | `"Mail system"` | Human-readable mail system name. |
+| `modules.public-services.<name>.mailserver.tcpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ 25 143 465 587 993 4190 ]` | Mail protocol ports forwarded by Traefik; align with any standard mailserver protocol overrides. |
+
+<!-- attos-options:end -->
 
 `accounts`・`dkimDomains`は独自schemaのコピーではなく、固定upstreamの標準option型を継承する。代表的なaccount入力は`hashedPasswordFile` / `passwordFile`（各既定null）、`aliases`（文字列list、既定`[]`）、`sendOnly`（bool、既定false）。credential fileは少なくとも一方が必要。upstreamが許すNix pathでもこの共有moduleは拒否する。`hashedPassword`はnull以外を拒否する。[Groupware](module-groupware)併用時は受信accountの`hashedPasswordFile`にbcryptが必須。
 

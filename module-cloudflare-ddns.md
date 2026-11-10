@@ -10,12 +10,17 @@ consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します
 
 ## 設定項目
 
-| `modules.cloudflare-ddns` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | 標準`services.cloudflare-ddns`を有効化 |
-| `environmentFile` | null / runtime絶対path文字列、null | 有効時必須、`CLOUDFLARE_API_TOKEN=...`を含むenv |
-| `records` | 非空文字列のlist、`[]` | 有効時は非空必須。consumer所有のA-record名 |
-| `comment` | 非空文字列、`"managed by attos cloudflare-ddns"` | recordへ書くcomment |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.cloudflare-ddns.comment` | non-empty string | `"managed by attos cloudflare-ddns"` | Comment written to the declared records (services.cloudflare-ddns.recordComment). |
+| `modules.cloudflare-ddns.enable` | boolean | `false` | Whether to enable shared Cloudflare public IPv4 updates. |
+| `modules.cloudflare-ddns.environmentFile` | null or string | `null` | Runtime file containing CLOUDFLARE_API_TOKEN. |
+| `modules.cloudflare-ddns.records` | list of non-empty string | `[ ]` | Fully qualified A-record names to keep at the public IPv4 address, normally the target of modules.cloudflare-public-cnames; must not be empty when enabled. TTL and proxying use the standard services.cloudflare-ddns options. |
+
+<!-- attos-options:end -->
 
 `comment`は標準`services.cloudflare-ddns.recordComment`へ`mkDefault`で渡します。`provider.ipv6`は`mkDefault "none"`でAAAAを管理しません。TTL（既定1＝automatic）・proxy（既定`"false"`）・IP取得元（既定`cloudflare.trace`）・更新間隔（既定`@every 5m`）などは標準`services.cloudflare-ddns.*`で調整します。
 

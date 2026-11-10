@@ -4,15 +4,21 @@ OpenSSH serverを有効化する最小のpresetです。scope: NixOS。依存な
 
 ## 設定項目
 
-| option | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `modules.openssh.enable` | bool、false | `services.openssh.enable = true` |
-| `modules.openssh.passwordAuthentication` | bool、false | `PasswordAuthentication`・`KbdInteractiveAuthentication`の既定値。falseではどちらもpassword loginを有効にできない（assertion） |
-| `modules.openssh.settings` | attrset、`{}` | native sshd_config設定。上記2 key以外の未指定keyを変更しない |
-| `modules.openssh.listenAddresses` | native形のlist | native既定（通常`[]`）。`{ addr = "192.0.2.10"; port = 2222; }`、port未指定はnull |
-| `modules.openssh.startWhenNeeded` | bool | native既定（通常false、NixOS containerではtrue） |
-| `modules.openssh.openFirewall` | bool | native既定（通常true） |
-| `modules.openssh.waitForNetwork` | bool、false | listenerのwants/afterへnetwork-online.targetを追加 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.openssh.enable` | boolean | `false` | Whether to enable shared OpenSSH server support. |
+| `modules.openssh.listenAddresses.*.addr` | null or string | `null` | Host, IPv4 or IPv6 address to listen to.  |
+| `modules.openssh.listenAddresses.*.port` | null or 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `null` | Port to listen to.  |
+| `modules.openssh.openFirewall` | boolean | `services.openssh.openFirewall (normally true)` | Open the native OpenSSH ports in the firewall. |
+| `modules.openssh.passwordAuthentication` | boolean | `false` | Allow SSH password and PAM keyboard-interactive login by default. When false, neither authentication setting may enable password login. |
+| `modules.openssh.settings` | attribute set of anything | `{ }` | sshd_config settings in native services.openssh.settings shape; unspecified keys keep their native defaults. |
+| `modules.openssh.startWhenNeeded` | boolean | `services.openssh.startWhenNeeded (normally false)` | Use socket activation instead of a persistent sshd. |
+| `modules.openssh.waitForNetwork` | boolean | `false` | Order the sshd listener (the socket with startWhenNeeded) after network-online.target and pull that target in, for listenAddresses configured during boot. |
+
+<!-- attos-options:end -->
 
 認証policy、bind address、socket activation、SSH portのfirewallは上記公開入力で指定します。listenAddresses/startWhenNeeded/openFirewallは**明示した場合だけ**nativeへ設定し、未指定時は他のnative設定・container既定を保持します。settingsは指定keyだけ調整可能な既定値として転送します。
 port・packageは標準 `services.openssh.{ports,package}`、鍵は `users.users.<name>.openssh.authorizedKeys` へ残します。

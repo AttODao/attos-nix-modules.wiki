@@ -12,10 +12,15 @@ AppImageのhashは`sha256-khOQQ9HJYxveg6LO+AwLKUwkghSj3jelNtLNZUoH+iY=`。対応
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.open-deck-desktop.enable` | boolean | `false` | 使用時に`true` |
-| `modules.open-deck-desktop.binfmt` | boolean | `false` | Open-Deck有効時だけ適用。他のAppImage用 |
+| `modules.open-deck-desktop.binfmt` | boolean | `false` | Whether to enable `programs.appimage` with binfmt so other AppImages run directly (Open-Deck itself is wrapped with appimageTools and does not need it). |
+| `modules.open-deck-desktop.enable` | boolean | `false` | Whether to enable shared Open-Deck Desktop configuration. |
+
+<!-- attos-options:end -->
 
 関連する標準optionはHMの`home.packages`と、binfmt指定時のNixOS `programs.appimage.enable`・`programs.appimage.binfmt`です。`binfmt = true`の場合だけ`programs.appimage.enable = true`と`binfmt = mkDefault true`を設定します。Open-Deck自体の起動にはAppImage supportもbinfmtも不要です。専用の更新・自動起動optionはありません。
 

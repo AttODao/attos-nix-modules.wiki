@@ -11,12 +11,17 @@ Floorpブラウザーへ検索・拡張機能の共通policyと、policyで設�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.floorp.enable` | bool | `false`。有効時の追加必須値なし |
-| `modules.floorp.defaultPreferences` | attrsOf (bool / int / str) | `{ "services.sync.engine.passwords" = false; "floorp.mousegesture.enabled" = true; }`。autoconfigの`defaultPref`で入れ、ユーザーが後から変更できる。利用側で定義すると既定の集合を置き換える |
-| `modules.floorp.vaultwardenUrl` | null or 非空文字列 | `null`。指定時だけBitwardenの接続先を設定 |
-| `modules.floorp.extensions` | attrsOf 非空文字列 | 拡張ID→install URL（上記7拡張）。利用側で定義すると既定の一覧を置き換える |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.floorp.defaultPreferences` | attribute set of (boolean or signed integer or string) | `{ "floorp.mousegesture.enabled" = true; "services.sync.engine.passwords" = false; }` | Preferences the enterprise policy cannot set, applied as defaultPref through autoconfig; users may change them. A consumer definition replaces the whole default set. |
+| `modules.floorp.enable` | boolean | `false` | Whether to enable shared Floorp configuration. |
+| `modules.floorp.extensions` | attribute set of non-empty string | `{ "firefox@ghostery.com" = "https://addons.mozilla.org/firefox/downloads/latest/ghostery/latest.xpi"; "jid1-q4sG8pYhq8KGHs@jetpack" = "https://addons.mozilla.org/firefox/downloads/latest/adblock-for-youtube/latest.xpi"; "opd_release@kwdev" = "https://addons.mozilla.org/firefox/downloads/latest/open-deck/latest.xpi"; "{0d7cafdd-501c-49ca-8ebb-e3341caaa55e}" = "https://addons.mozilla.org/firefox/downloads/latest/youtube-nonstop/latest.xpi"; "{3c6bf0cc-3ae2-42fb-9993-0d33104fdcaf}" = "https://addons.mozilla.org/firefox/downloads/latest/youtube-addon/latest.xpi"; "{446900e4-71c2-419f-a6a7-df9c091e268b}" = "https://addons.mozilla.org/firefox/downloads/latest/bitwarden-password-manager/latest.xpi"; "{71e91189-9cd2-4e46-895d-bcc38f0053c4}" = "https://addons.mozilla.org/firefox/downloads/latest/ttv-ab-twitch-ad-blocker/latest.xpi"; }` | Extension ID to install URL, installed by policy as normal_installed (users may disable them). A consumer definition replaces the whole default set. |
+| `modules.floorp.vaultwardenUrl` | null or non-empty string | `null` | Self-hosted server preset for the Bitwarden extension; null leaves the extension's environment untouched. |
+
+<!-- attos-options:end -->
 
 標準HM optionは`home-manager.users.<user>.programs.floorp`以下の`enable`、`package`、`policies`、`profiles`などです。共有policyの内容:
 

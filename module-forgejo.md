@@ -18,17 +18,30 @@ Forgejoを標準NixOS `services.forgejo`（native systemd）で動かすNixOS専
 
 「ローカル必須」は前述のローカル配備条件を満たす設定評価時に必要な値です。`enable = false`または`deploy = false`では要求しません。ただし、指定した値の型・runtime path検査は無効時も適用されます。
 
-| option | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先。SSHは同じaddressの2222でlisten |
-| `dataDir` | null または絶対runtime path文字列 | `null` | ローカル必須。`forgejo/gitea`・`forgejo/git`・`forgejo/ssh`を含むroot |
-| `mailAddress` | null またはnonEmptyStr | `null` | ローカル必須。送信者・envelope-from |
-| `mailHost` | null またはnonEmptyStr | `null` | ローカル必須。SMTP hostname（587、STARTTLS） |
-| `sshAddresses` | nonEmptyStrのlist | `[]` | 公開登録専用。TraefikがSSH 22で待ち受けるgateway address（addressごとにentrypoint）。`[]`は全address。指定時はlocal DNSもこのhostnameへ一致する`ingressAddresses`だけを返す |
+| `modules.forgejo.dataDir` | null or string | `null` | Persistent service root keeping the official image layout: forgejo/gitea (app data), forgejo/git (repositories, LFS) and forgejo/ssh (host keys). |
+| `modules.forgejo.enable` | boolean | `false` | Whether to enable shared Forgejo service. |
+| `modules.forgejo.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.forgejo.mailAddress` | null or non-empty string | `null` | Forgejo sender and envelope-from address. |
+| `modules.forgejo.mailHost` | null or non-empty string | `null` | SMTP server hostname (port 587, STARTTLS); authentication goes through services.forgejo.settings.mailer.USER and services.forgejo.secrets.mailer.PASSWD. |
+| `modules.forgejo.trustedProxies` | list of non-empty string | `[ "127.0.0.0/8" "::1/128" ]` | IP addresses or CIDR ranges whose X-Forwarded-* headers Forgejo trusts (REVERSE_PROXY_TRUSTED_PROXIES). A public owner lists the gateway address that connects to backendUrl; the loopback default trusts nothing else. |
+| `modules.public-services.<name>.forgejo.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.forgejo.dataDir` | null or string | `null` | Persistent service root keeping the official image layout: forgejo/gitea (app data), forgejo/git (repositories, LFS) and forgejo/ssh (host keys). |
+| `modules.public-services.<name>.forgejo.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.forgejo.enable` | boolean | `false` | Whether to enable shared Forgejo service. |
+| `modules.public-services.<name>.forgejo.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.forgejo.mailAddress` | null or non-empty string | `null` | Forgejo sender and envelope-from address. |
+| `modules.public-services.<name>.forgejo.mailHost` | null or non-empty string | `null` | SMTP server hostname (port 587, STARTTLS); authentication goes through services.forgejo.settings.mailer.USER and services.forgejo.secrets.mailer.PASSWD. |
+| `modules.public-services.<name>.forgejo.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.forgejo.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.forgejo.sshAddresses` | list of non-empty string | `[ ]` | Gateway IP addresses on which Traefik publishes Forgejo SSH port 22; empty publishes on all addresses. Local DNS then returns only the ingress addresses in this list for the hostname. |
+| `modules.public-services.<name>.forgejo.trustedProxies` | list of non-empty string | `[ "127.0.0.0/8" "::1/128" ]` | IP addresses or CIDR ranges whose X-Forwarded-* headers Forgejo trusts (REVERSE_PROXY_TRUSTED_PROXIES). A public owner lists the gateway address that connects to backendUrl; the loopback default trusts nothing else. |
+
+<!-- attos-options:end -->
 
 単独入口では`mailAddress`/`mailHost`はどちらかを指定した場合だけ必須（未指定ならmailer無効）、SSHは`127.0.0.1:2222`、Webは`127.0.0.1:3000`です。
 

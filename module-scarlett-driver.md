@@ -12,10 +12,15 @@ firmware file（Focusrite の再配布 licence）は同梱しません。
 
 ## 公開option
 
-| option | 型 | 既定・意味 |
-| --- | --- | --- |
-| `modules.scarlett-driver.enable` | bool | `false` |
-| `modules.scarlett-driver.settings` | TOML attrset | `{ }`。daemon の `config.toml`。空なら daemon の既定値 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.scarlett-driver.enable` | boolean | `false` | Whether to enable shared Focusrite Scarlett Solo 4th Gen control daemon, CLI and GUI. |
+| `modules.scarlett-driver.settings` | TOML value | `{ }` | scarlett-driver daemon config.toml contents (apply_on_connect, apply_phantom, autosave, card, [pipewire], [filter]). Empty uses the daemon defaults. |
+
+<!-- attos-options:end -->
 
 `settings` の主な key（daemon 既定値）: `apply_on_connect = true`、`apply_phantom = true`、`autosave = true`、`autosave_delay_ms = 1000`、`card`（`カード番号|ALSA id|serial`、未指定なら最初の Focusrite）、`[pipewire] force_quantum`、`[filter]`（マイク用 filter-chain。`enable`・`source`・`highpass`・`rnnoise`・`compressor`）。生成した設定は build 時に `scarlett-driver check-config` で検証し、失敗時は build を止めます。`xdg.configFile."scarlett-driver/config.toml".source` は `mkDefault`。設定が変わると user service を再起動します。
 

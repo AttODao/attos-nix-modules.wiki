@@ -10,14 +10,20 @@ upstreamの`services.ytdl-sub.instances`を使うnative版ytdl-subです。scope
 
 ## 設定項目
 
-| `modules.ytdl-sub` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | instanceごとのservice・timerを有効化 |
-| `dataDir` | null / runtime絶対path文字列、null | 有効時必須、mutable root |
-| `cookieFile` | null / runtime絶対path文字列、null | 有効時必須、runtime cookie。yt-dlpが更新するためservice userが書込可能であること |
-| `startConditionFile` | null / runtime絶対path文字列、null | 指定時は各unitのConditionPathExists。未作成時は取得をskip |
-| `subscriptions` | attrsOf (attrsOf anything)、{} | 有効時1件以上必須。instance名（例: `youtube`・`twitch`）→ytdl-sub subscription document（Nix attrs） |
-| `user` / `group` | 非空文字列、`ytdl-sub` | 取得物とcookieを所有する既存account。既定名の場合はupstreamがuser/groupを作成 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.ytdl-sub.cookieFile` | null or string | `null` | Consumer-owned runtime cookie file, writable by the service user because yt-dlp updates it; never read into the Nix store. |
+| `modules.ytdl-sub.dataDir` | null or string | `null` | Consumer-owned mutable root containing YouTube, Twitch and the working directory. |
+| `modules.ytdl-sub.enable` | boolean | `false` | Whether to enable the shared ytdl-sub downloads. |
+| `modules.ytdl-sub.group` | non-empty string | `"ytdl-sub"` | Group owning dataDir. |
+| `modules.ytdl-sub.startConditionFile` | null or string | `null` | Optional runtime file that must exist before downloads start; null disables the condition. |
+| `modules.ytdl-sub.subscriptions` | attribute set of attribute set of anything | `{ }` | ytdl-sub subscription documents by instance name (for example youtube, twitch); each instance becomes ytdl-sub-&lt;name&gt;.service, run every three hours at minute 15. At least one is required. Use real host paths below dataDir, and cookieFile for cookies; the documents enter the Nix store, so keep secrets out. |
+| `modules.ytdl-sub.user` | non-empty string | `"ytdl-sub"` | Account running the downloads and owning dataDir; it must be able to write cookieFile. A custom account is created by the consumer. |
+
+<!-- attos-options:end -->
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。subscriptionはstoreへ生成されるため秘密を含めません。
 

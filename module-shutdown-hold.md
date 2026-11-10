@@ -4,12 +4,17 @@ SSHなど外部からのuser session（Remote=yes）が残っている間、logi
 
 ## option
 
-| option | 型 | 既定 | 説明 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.shutdown-hold.enable` | bool | false | `shutdown-hold.service`と`InhibitDelayMaxSec`を入れる |
-| `modules.shutdown-hold.maxDelay` | string | `"12h"` | 待つ上限。logindの`InhibitDelayMaxSec`へ書く（`"infinity"`も可）。sleep前のscreen locker等、ほかのdelay inhibitorの上限にもなる |
-| `modules.shutdown-hold.localSessionGrace` | 非負整数（秒） | 0 | shutdown要求からlocal sessionを終了するまでの猶予。その間に[attos-jobs](module-attos-jobs)のpanelで作業を止めるか待つかを選べる |
-| `modules.shutdown-hold.cancelOnLocalLogin` | bool | true | 待っている間に新しいlocal sessionが始まったら（終了させた後の再ログイン等）、待っているshutdownを取り消す |
+| `modules.shutdown-hold.cancelOnLocalLogin` | boolean | `true` | Cancel a shutdown that is still waiting for remote sessions when someone logs in locally again after the local sessions were ended, so the machine does not power off under the new session. |
+| `modules.shutdown-hold.enable` | boolean | `false` | Whether to enable delaying shutdown and reboot requested through logind while remote (SSH) user sessions exist, including sessions kept by processes they left running such as a Hermes Bot Screen; local sessions are ended meanwhile so the desktop is not left open. |
+| `modules.shutdown-hold.localSessionGrace` | unsigned integer, meaning &gt;=0 | `0` | Seconds the local sessions stay open after a shutdown request before they are ended, so the user can still stop the remote work (e.g. from the attos-jobs panel). 0 ends them at once. |
+| `modules.shutdown-hold.maxDelay` | non-empty string | `"12h"` | Upper bound of the wait, written to logind's InhibitDelayMaxSec (which also bounds every other delay inhibitor, such as screen lockers before sleep). |
+
+<!-- attos-options:end -->
 
 ## 動作
 

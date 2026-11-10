@@ -12,9 +12,14 @@ OCI imageはありません。
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.pandora-launcher.enable` | boolean | `false` | 使用時に`true` |
+| `modules.pandora-launcher.enable` | boolean | `false` | Whether to enable shared Pandora Launcher. |
+
+<!-- attos-options:end -->
 
 HM標準`home.packages`でpackageを追加します。launcher wrapperは`LC_ALL`と`LANG`を`en_US.UTF-8`へ固定します。専用のNix mod一覧optionはありません。
 

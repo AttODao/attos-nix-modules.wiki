@@ -136,6 +136,50 @@ owner を電源オフにして、gateway から `strata-wake wol --mac <MAC> --b
 
 この設定の評価は実機動作の保証ではありません。GPU推論・VRAM解放・初回download、greeterからのVT起動、デスクトップのターミナルからの起動（UWSM app scopeを含む）、polkitのlocal/active判定、evdevのpower button、logindとの共存、console blankingは対象ホストで確認してください。upstreamのモデル・CPU/GPU要件や準備時間を、このmoduleの型検査で保証することはできません。
 
+## option一覧
+
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.public-services.<name>.strata.apiKeyFile` | null or string | `null` | Runtime root:root 0400 file containing only the API key; required locally. |
+| `modules.public-services.<name>.strata.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.strata.context` | null or non-empty string | `null` | CONTEXT passed to Strata, such as 32k; null lets Strata choose. |
+| `modules.public-services.<name>.strata.dataDir` | null or string | `null` | Persistent /data volume (models, prepared packs, tuning and state). |
+| `modules.public-services.<name>.strata.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.strata.enable` | boolean | `false` | Whether to enable Strata on-demand AMD LLM API. |
+| `modules.public-services.<name>.strata.flavor` | null or one of "rocm-gfx110x", "rocm-gfx120x", "rocm-gfx1151" | `null` | AMD image flavor matching the GPU; required for local deployment. |
+| `modules.public-services.<name>.strata.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.strata.models` | list of string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | `[ "IQ3_S" ]` | MODEL identifiers offered by the session; the first starts after ten seconds. |
+| `modules.public-services.<name>.strata.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.strata.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.strata.user` | null or non-empty string | `null` | Existing consumer-owned account that owns dataDir, runs the containers and may start/stop the model units from its local session (the Strata greeter session); required when deployed locally. |
+| `modules.public-services.<name>.strata.wake.broadcast` | non-empty string | `"255.255.255.255:9"` | Broadcast address:port for the magic packet. |
+| `modules.public-services.<name>.strata.wake.controlUrl` | null or non-empty string | `null` | http://address:port of the owner's control API; the owner binds it and the gateway calls it. Required when wake is enabled. The consumer restricts the port to the gateway in its firewall. |
+| `modules.public-services.<name>.strata.wake.enable` | boolean | `false` | Whether to enable on-demand start: the gateway wakes the owner (Wake-on-LAN), starts Strata for POST requests and stops what it started after idleness. |
+| `modules.public-services.<name>.strata.wake.gatewayListen` | non-empty string | `"127.0.0.1:8090"` | address:port of the gateway-side proxy that Traefik routes to instead of backendUrl. |
+| `modules.public-services.<name>.strata.wake.idleMinutes` | positive integer, meaning &gt;0 | `30` | Stop a Strata unit that the gateway started after this many minutes without requests. |
+| `modules.public-services.<name>.strata.wake.macAddress` | null or string matching the pattern ([0-9a-f]{2}:){5}[0-9a-f]{2} | `null` | Owner NIC MAC for Wake-on-LAN; null disables waking. |
+| `modules.public-services.<name>.strata.wake.powerOff` | boolean | `false` | Whether to enable powering the owner off after an idle stop when the gateway had woken it with Wake-on-LAN; the owner refuses while a local login exists (then stays on), and postpones while an SSH session, a Docker container (CI job) or a heavy job runs. |
+| `modules.strata.apiKeyFile` | null or string | `null` | Runtime root:root 0400 file containing only the API key; required locally. |
+| `modules.strata.context` | null or non-empty string | `null` | CONTEXT passed to Strata, such as 32k; null lets Strata choose. |
+| `modules.strata.dataDir` | null or string | `null` | Persistent /data volume (models, prepared packs, tuning and state). |
+| `modules.strata.enable` | boolean | `false` | Whether to enable Strata on-demand AMD LLM API. |
+| `modules.strata.flavor` | null or one of "rocm-gfx110x", "rocm-gfx120x", "rocm-gfx1151" | `null` | AMD image flavor matching the GPU; required for local deployment. |
+| `modules.strata.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.strata.models` | list of string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | `[ "IQ3_S" ]` | MODEL identifiers offered by the session; the first starts after ten seconds. |
+| `modules.strata.user` | null or non-empty string | `null` | Existing consumer-owned account that owns dataDir, runs the containers and may start/stop the model units from its local session (the Strata greeter session); required when deployed locally. |
+| `modules.strata.wake.broadcast` | non-empty string | `"255.255.255.255:9"` | Broadcast address:port for the magic packet. |
+| `modules.strata.wake.controlUrl` | null or non-empty string | `null` | http://address:port of the owner's control API; the owner binds it and the gateway calls it. Required when wake is enabled. The consumer restricts the port to the gateway in its firewall. |
+| `modules.strata.wake.enable` | boolean | `false` | Whether to enable on-demand start: the gateway wakes the owner (Wake-on-LAN), starts Strata for POST requests and stops what it started after idleness. |
+| `modules.strata.wake.gatewayListen` | non-empty string | `"127.0.0.1:8090"` | address:port of the gateway-side proxy that Traefik routes to instead of backendUrl. |
+| `modules.strata.wake.idleMinutes` | positive integer, meaning &gt;0 | `30` | Stop a Strata unit that the gateway started after this many minutes without requests. |
+| `modules.strata.wake.macAddress` | null or string matching the pattern ([0-9a-f]{2}:){5}[0-9a-f]{2} | `null` | Owner NIC MAC for Wake-on-LAN; null disables waking. |
+| `modules.strata.wake.powerOff` | boolean | `false` | Whether to enable powering the owner off after an idle stop when the gateway had woken it with Wake-on-LAN; the owner refuses while a local login exists (then stays on), and postpones while an SSH session, a Docker container (CI job) or a heavy job runs. |
+
+<!-- attos-options:end -->
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/default.nix): schema・Docker依存。

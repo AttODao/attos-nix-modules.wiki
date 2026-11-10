@@ -13,12 +13,17 @@ archiveは展開後のrootに `cursors/` が必要です。URL/hash・素材のl
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・条件 |
-| --- | --- | --- |
-| `modules.desktop-theme.enable` | bool | `false` |
-| `modules.desktop-theme.cursor` | null または package | `null`。consumer取得済みarchive package。指定時は全HMユーザー向けにcustom-cursorsを構築。null時は各ユーザーの標準 `home.pointerCursor.package` が必須 |
-| `modules.desktop-theme.cursorName` | string | `"Custom-Cursors"`。供給package内のtheme名 |
-| `modules.desktop-theme.cursorSize` | positive integer | `48`。GTK/Xresources/Hyprcursor・session環境の共通size |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.desktop-theme.cursor` | null or package | `null` | Consumer-supplied cursor archive, built as Custom-Cursors for all HM users; null requires a per-user home.pointerCursor.package. |
+| `modules.desktop-theme.cursorName` | string | `"Custom-Cursors"` | Cursor theme name for GTK, Xresources, Hyprcursor and session environment; must exist in the supplied cursor package. |
+| `modules.desktop-theme.cursorSize` | positive integer, meaning &gt;0 | `48` | Cursor size shared by GTK, Xresources, Hyprcursor and session environment. |
+| `modules.desktop-theme.enable` | boolean | `false` | Whether to enable shared desktop theme configuration. |
+
+<!-- attos-options:end -->
 
 標準HM設定（`home-manager.users.<user>` 以下）:
 

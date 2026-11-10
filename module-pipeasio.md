@@ -14,9 +14,14 @@ PipeASIOのplatformは`x86_64-linux`のみです。settings panelをbuildし、u
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.pipeasio.enable` | boolean | `false` | 使用時に`true` |
+| `modules.pipeasio.enable` | boolean | `false` | Whether to enable shared PipeASIO Steam prefix registration. |
+
+<!-- attos-options:end -->
 
 関連する標準option:
 

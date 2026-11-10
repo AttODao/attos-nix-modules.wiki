@@ -4,12 +4,18 @@
 
 ## option
 
-| option | 型 | 既定 | 説明 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.heavy.enable` | bool | false | `heavy` commandと`/etc/heavy/config.json`、`/run/heavy/{lock,owner}`（0666）を入れる。`/run/heavy/paused`（[attos-jobs](module-attos-jobs)の`pause`が置く）があればjobを受け付けない |
-| `modules.heavy.memoryHigh` | `[0-9]+[KMGT]?\|infinity` | `4G` | local実行のscopeのMemoryHigh |
-| `modules.heavy.memoryMax` | 同上 | `6G` | local実行のscopeのMemoryMax |
-| `modules.heavy.remotes` | list of `{ name; ssh; }` | `[]` | `--auto`で順に試すhost。最初に届いたhostで実行する。remote側にもmoduleが要る |
+| `modules.heavy.enable` | boolean | `false` | Whether to enable the heavy command: per-host serialization and memory limits for heavy jobs, with dispatch to a larger host. |
+| `modules.heavy.memoryHigh` | string matching the pattern [0-9]+[KMGT]?\|infinity | `"4G"` | MemoryHigh of the scope that runs a local heavy job. |
+| `modules.heavy.memoryMax` | string matching the pattern [0-9]+[KMGT]?\|infinity | `"6G"` | MemoryMax of the scope that runs a local heavy job. |
+| `modules.heavy.remotes.*.name` | string matching the pattern [a-z0-9][a-z0-9-]* | — | Name used by --remote and HEAVY_HOST. |
+| `modules.heavy.remotes.*.ssh` | non-empty string | — | SSH destination; the calling user's SSH configuration and keys are used. |
+
+<!-- attos-options:end -->
 
 ## 使い方
 

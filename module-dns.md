@@ -10,12 +10,17 @@
 
 ## 設定項目
 
-| option | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `modules.dns.enable` | bool、false | dnsmasqとhosts生成 |
-| `modules.dns.listenAddresses` | 非空文字列のlist、`[ "127.0.0.1" ]` | dnsmasqのbind address。firewallは別途consumerが管理 |
-| `modules.dns.ingressAddresses` | 非空文字列のlist、`[]` | 通常serviceのaddress。service登録がある場合は非空必須 |
-| `modules.dns.headscaleAddress` | null / 非空文字列、null | Headscale登録がある場合必須。tailnetを通らず届くaddress（LAN等） |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.dns.enable` | boolean | `false` | Whether to enable shared dnsmasq records generated from public-services. |
+| `modules.dns.headscaleAddress` | null or non-empty string | `null` | Local DNS address for the Headscale control hostname, reachable directly by local clients without the tailnet; required when it is registered. |
+| `modules.dns.ingressAddresses` | list of non-empty string | `[ ]` | Gateway addresses returned for every registered hostname other than SSH endpoints (their ssh.address) and the Headscale control hostname (headscaleAddress); required when such hostnames exist. A Forgejo hostname with sshAddresses gets only the addresses also listed there. |
+| `modules.dns.listenAddresses` | list of non-empty string | `[ "127.0.0.1" ]` | dnsmasq listen addresses. The consumer opens port 53 in its own firewall. |
+
+<!-- attos-options:end -->
 
 SSH登録は `ssh.address`、Headscaleは `headscaleAddress`（Tailscale clientは制御サーバーへtunnelの外から接続するため1つだけ返す）、その他は `ingressAddresses` を使います。Forgejoの`sshAddresses`があるhostnameは、`ingressAddresses`のうちそのlistに含まれるaddressだけを返します（1つ以上の一致が必須）。listenerは公開入力 `modules.dns.listenAddresses` で指定します。共有既定はloopback listener、Cloudflare `1.1.1.1` / `1.0.0.1`、`bind-dynamic` / `localise-queries` / `no-resolv` / `domain-needed` / `bogus-priv` がtrueです。
 

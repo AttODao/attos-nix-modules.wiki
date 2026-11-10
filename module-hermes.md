@@ -22,19 +22,35 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 
 公開時は`modules.public-services."<FQDN>".hermes`内に指定します。単独利用の`modules.hermes`には`host`・`deploy`・`private`・`backendUrl`がなく、代わりに`hostname`（既定`"localhost"`）がありますが、このmoduleの設定生成では使いません。
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | 登録・配置を有効化 |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
-| `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（public-servicesのassertion）。gatewayから届くdashboardのURL |
-| `apiServerBackendUrl` | `nullOr nonEmptyStr` | `null` | 任意。gatewayから届くAPI server（OpenAI互換、既定8642）のURL。指定すると同じhostnameの`/api-server/`を中継する（下記） |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
-| `sandbox` | `bool` | `true` | 両unitの既定拒否filesystem sandbox。falseはOS全体をHermes専用の信頼境界とするときだけ指定（下記参照） |
-| `readOnlyPaths` | `listOf absolutePath` | `[]` | 明示したhost pathを両unitへread-only bind。不在pathは無視し、Unix permissionは維持。credential・管理socketを公開しない |
-| `botDesktop` | `bool` | `false` | Bot Screenとcomputer_useの実行環境を入れる。`sandbox = false`必須（assertion）。下記参照 |
-| `user` / `group` | `nonEmptyStr` | `"hermes"` | 利用側が用意する既存account・group |
+| `modules.hermes.apiServerBackendUrl` | null or non-empty string | `null` | Optional HTTP upstream of the gateway's OpenAI-compatible API server (API_SERVER_*, default port 8642) reachable by the gateway. When set, the same hostname routes /api-server/ to it with the prefix stripped, behind the same private allowlist, for mobile clients that need the dashboard and the API server on one origin. Does not enable or bind the API server. |
+| `modules.hermes.botDesktop` | boolean | `false` | Whether to enable Hermes Bot Screen (TigerVNC Xvnc + Xfce core, streamed to Hermes Desktop) and the computer_use driver (cua-driver) for the gateway, dashboard backend and SSH/Desktop sessions; requires sandbox = false. |
+| `modules.hermes.dataDir` | null or string | `null` | Writable state directory (HOME): HERMES_HOME is &lt;dataDir&gt;/.hermes and the workspace &lt;dataDir&gt;/workspace. The only writable host path; additional read-only paths require explicit readOnlyPaths. |
+| `modules.hermes.enable` | boolean | `false` | Whether to enable Hermes Agent gateway and dashboard as sandboxed native services. |
+| `modules.hermes.group` | non-empty string | `"hermes"` | Existing consumer-owned group running Hermes and owning dataDir. |
+| `modules.hermes.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.hermes.readOnlyPaths` | list of string | `[ ]` | Explicit read-only host paths visible in both default-deny sandboxes; absent paths are ignored. Does not grant write access or bypass Unix permissions. Do not expose credentials or management sockets. |
+| `modules.hermes.sandbox` | boolean | `true` | Run both units in the default-deny filesystem sandbox. Set false only when the whole OS is a dedicated trust boundary for Hermes (for example its own container): the units then see the whole filesystem, the hermes CLI is installed system-wide, and HERMES_HOME, HERMES_MANAGED and HERMES_MANAGED_DIR are exported to every PAM session so login shells and Hermes Desktop SSH connections (which start `hermes serve` over SSH) share the gateway's state and managed scope. This also disables upstream NoNewPrivileges, ProtectSystem and PrivateTmp so tools can use consumer-granted sudo and write across the system, with /tmp shared with SSH sessions. readOnlyPaths must then stay empty. |
+| `modules.hermes.user` | non-empty string | `"hermes"` | Existing consumer-owned account running Hermes and owning dataDir. |
+| `modules.public-services.<name>.hermes.apiServerBackendUrl` | null or non-empty string | `null` | Optional HTTP upstream of the gateway's OpenAI-compatible API server (API_SERVER_*, default port 8642) reachable by the gateway. When set, the same hostname routes /api-server/ to it with the prefix stripped, behind the same private allowlist, for mobile clients that need the dashboard and the API server on one origin. Does not enable or bind the API server. |
+| `modules.public-services.<name>.hermes.backendUrl` | null or non-empty string | `null` | HTTP upstream of the dashboard reachable by the gateway; required for every enabled record. |
+| `modules.public-services.<name>.hermes.botDesktop` | boolean | `false` | Whether to enable Hermes Bot Screen (TigerVNC Xvnc + Xfce core, streamed to Hermes Desktop) and the computer_use driver (cua-driver) for the gateway, dashboard backend and SSH/Desktop sessions; requires sandbox = false. |
+| `modules.public-services.<name>.hermes.dataDir` | null or string | `null` | Writable state directory (HOME): HERMES_HOME is &lt;dataDir&gt;/.hermes and the workspace &lt;dataDir&gt;/workspace. The only writable host path; additional read-only paths require explicit readOnlyPaths. |
+| `modules.public-services.<name>.hermes.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.hermes.enable` | boolean | `false` | Whether to enable Hermes Agent gateway and dashboard as sandboxed native services. |
+| `modules.public-services.<name>.hermes.group` | non-empty string | `"hermes"` | Existing consumer-owned group running Hermes and owning dataDir. |
+| `modules.public-services.<name>.hermes.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.hermes.private` | boolean | `true` | Keep this management dashboard out of public CNAMEs and behind the gateway's private-network allowlist. |
+| `modules.public-services.<name>.hermes.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.hermes.readOnlyPaths` | list of string | `[ ]` | Explicit read-only host paths visible in both default-deny sandboxes; absent paths are ignored. Does not grant write access or bypass Unix permissions. Do not expose credentials or management sockets. |
+| `modules.public-services.<name>.hermes.sandbox` | boolean | `true` | Run both units in the default-deny filesystem sandbox. Set false only when the whole OS is a dedicated trust boundary for Hermes (for example its own container): the units then see the whole filesystem, the hermes CLI is installed system-wide, and HERMES_HOME, HERMES_MANAGED and HERMES_MANAGED_DIR are exported to every PAM session so login shells and Hermes Desktop SSH connections (which start `hermes serve` over SSH) share the gateway's state and managed scope. This also disables upstream NoNewPrivileges, ProtectSystem and PrivateTmp so tools can use consumer-granted sudo and write across the system, with /tmp shared with SSH sessions. readOnlyPaths must then stay empty. |
+| `modules.public-services.<name>.hermes.user` | non-empty string | `"hermes"` | Existing consumer-owned account running Hermes and owning dataDir. |
+
+<!-- attos-options:end -->
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。
 

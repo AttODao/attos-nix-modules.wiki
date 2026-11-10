@@ -19,14 +19,31 @@ DBはpostgres imageの`POSTGRES_USER`/`POSTGRES_DB`で空のvolumeの初回起�
 
 公開登録は`modules.public-services."<FQDN>".attos-hoyo-dashboard`以下です。有効時は`backendUrl = "http://<address>:<port>"`（port明示）が必須です。gatewayのHTTP upstreamであり、所有hostはappのcontainer 8080をこの`<address>:<port>`へpublishします。
 
-| option | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` / `host` / `deploy` / `private` / `backendUrl` | | | [公開サービス](module-public-services)共通 |
-| `dataDir` | null または絶対runtime path文字列 | `null` | local配備時必須。`postgres/`のroot |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | local配備時必須。appとPostgreSQLが共用するruntime env：`DB_PASSWORD`と同じ値の`POSTGRES_PASSWORD`、`HOYOLAB_COOKIE_KEY`（64桁hex）、初回の`INITIAL_ADMIN_PASSWORD`（12〜256 byte） |
-| `metricsEnvironmentFile` | null または絶対runtime path文字列 | `null` | 任意。`METRICS_TOKEN=…`（16文字以上）を含むdotenv。app containerだけへ追加で渡し、設定したときだけ`/metrics`が`Authorization: Bearer <METRICS_TOKEN>`付きで使える |
-| `initialAdminUsername` | ASCII英数字・`._-`の1〜64文字 | `"admin"` | ユーザー0人の初回起動時に作成する管理者名。後から変更しても既存ユーザー名は変わらない |
-| `timezoneOffset` | null または`[+-]HH:MM` | `null` | local配備時必須。日次resetの基準にする固定UTC offset（`TIMEZONE_OFFSET`）。Nixは`time.timeZone`からoffsetを導けない |
+| `modules.attos-hoyo-dashboard.dataDir` | null or string | `null` | Persistent root whose postgres/ directory is the PostgreSQL container's /var/lib/postgresql; required when deployed locally. |
+| `modules.attos-hoyo-dashboard.enable` | boolean | `false` | Whether to enable AttOsHoYoDashboard HoYoLAB dashboard. |
+| `modules.attos-hoyo-dashboard.environmentFile` | null or string | `null` | Runtime environment file for the app and PostgreSQL: DB_PASSWORD and the same value as POSTGRES_PASSWORD, HOYOLAB_COOKIE_KEY and the first-start INITIAL_ADMIN_PASSWORD. |
+| `modules.attos-hoyo-dashboard.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.attos-hoyo-dashboard.initialAdminUsername` | string matching the pattern [A-Za-z0-9._-]{1,64} | `"admin"` | Administrator created on first start while no users exist; changing it later does not rename existing users. |
+| `modules.attos-hoyo-dashboard.metricsEnvironmentFile` | null or string | `null` | Optional runtime dotenv file containing METRICS_TOKEN (16+ visible ASCII characters), added to the app container's environment files. AHD serves /metrics only when the token is set. |
+| `modules.attos-hoyo-dashboard.timezoneOffset` | null or string matching the pattern [+-][0-9]{2}:[0-9]{2} | `null` | Fixed UTC offset (TIMEZONE_OFFSET) used for the dashboard's daily reset times; required when deployed locally. Nix cannot derive it from time.timeZone. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.dataDir` | null or string | `null` | Persistent root whose postgres/ directory is the PostgreSQL container's /var/lib/postgresql; required when deployed locally. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.enable` | boolean | `false` | Whether to enable AttOsHoYoDashboard HoYoLAB dashboard. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.environmentFile` | null or string | `null` | Runtime environment file for the app and PostgreSQL: DB_PASSWORD and the same value as POSTGRES_PASSWORD, HOYOLAB_COOKIE_KEY and the first-start INITIAL_ADMIN_PASSWORD. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.initialAdminUsername` | string matching the pattern [A-Za-z0-9._-]{1,64} | `"admin"` | Administrator created on first start while no users exist; changing it later does not rename existing users. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.metricsEnvironmentFile` | null or string | `null` | Optional runtime dotenv file containing METRICS_TOKEN (16+ visible ASCII characters), added to the app container's environment files. AHD serves /metrics only when the token is set. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.attos-hoyo-dashboard.timezoneOffset` | null or string matching the pattern [+-][0-9]{2}:[0-9]{2} | `null` | Fixed UTC offset (TIMEZONE_OFFSET) used for the dashboard's daily reset times; required when deployed locally. Nix cannot derive it from time.timeZone. |
+
+<!-- attos-options:end -->
 
 moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME`/`DB_USER=attos_dashboard`、`BIND_ADDR=0.0.0.0:8080`、`PUBLIC_ORIGIN`（公開時`https://<FQDN>`）、`RP_ID`（FQDN）、`SESSION_TTL_DAYS=7`、`TIMEZONE_OFFSET`（`timezoneOffset`）、`INITIAL_ADMIN_USERNAME`（`initialAdminUsername`）、DBコンテナーの`POSTGRES_USER`/`POSTGRES_DB=attos_dashboard`。変更は標準`virtualisation.oci-containers.containers.attos-hoyo-dashboard.environment`で行います。
 

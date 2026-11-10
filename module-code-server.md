@@ -18,15 +18,25 @@
 
 prefix: `modules.public-services."<FQDN>".code-server`。
 
-| option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `enable` | bool | false |
-| `host` | null or non-empty string | null。有効時必須、所有OSの `networking.hostName` |
-| `deploy` | bool | **true**。falseは管理外endpointの登録のみ |
-| `private` | bool | false。公開CNAME除外・gateway allowlist制限 |
-| `backendUrl` | null or non-empty string | null。有効時必須、gatewayから到達可能な `http://<address>:<port>`。所有OSはこのaddress:portでlisten |
-| `packageSource` | null or path | null。指定時は固定済み展開releaseを `attopkgs.code-server { src = …; }` で加工。未指定はホストpackage |
-| `environmentFile` | null or absolute runtime path string | null。localでpassword認証の場合必須（PASSWORDまたはHASHED_PASSWORD） |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.code-server.enable` | boolean | `false` | Whether to enable code-server web development environment. |
+| `modules.code-server.environmentFile` | null or string | `null` | Runtime environment file with PASSWORD or HASHED_PASSWORD; required while services.code-server.auth is "password" (the default). Decryption, permissions and restart ordering belong to the consumer. |
+| `modules.code-server.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.code-server.packageSource` | null or absolute path | `null` | Consumer-pinned extracted standalone release directory, packaged with attopkgs.code-server (adds the JetBrainsMono Nerd Font to the workbench). Null keeps services.code-server.package. |
+| `modules.public-services.<name>.code-server.backendUrl` | null or non-empty string | `null` | Gateway upstream http://&lt;address&gt;:&lt;port&gt;; required when enabled, also for deploy = false. The owner binds code-server to this address and port. |
+| `modules.public-services.<name>.code-server.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.code-server.enable` | boolean | `false` | Whether to enable code-server web development environment. |
+| `modules.public-services.<name>.code-server.environmentFile` | null or string | `null` | Runtime environment file with PASSWORD or HASHED_PASSWORD; required while services.code-server.auth is "password" (the default). Decryption, permissions and restart ordering belong to the consumer. |
+| `modules.public-services.<name>.code-server.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.code-server.packageSource` | null or absolute path | `null` | Consumer-pinned extracted standalone release directory, packaged with attopkgs.code-server (adds the JetBrainsMono Nerd Font to the workbench). Null keeps services.code-server.package. |
+| `modules.public-services.<name>.code-server.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.code-server.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 `enable && deploy && host == networking.hostName` のOSだけでnative serviceを有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。単独入口 `modules.code-server`（`host`/`deploy`/`private`/`backendUrl` なし、`hostname` 既定 `"localhost"`、listen `127.0.0.1`）と同じOSで公開local配備を併用すると拒否します。
 

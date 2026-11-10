@@ -19,15 +19,25 @@ Jellyfinメディアサーバーを標準NixOS `services.jellyfin`（native syst
 
 すべて`modules.public-services."<FQDN>".jellyfin`に指定します。
 
-| option | 型 | 既定値 | 必須条件・意味 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | hostnameへの登録 |
-| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | `bool` | `false` | 公開CNAMEから除外・Traefik allowlist |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`cache/config/fonts/music/video`を含むroot |
-| `mediaDir` | `nullOr absolutePath文字列` | `null` | 公開local配置時必須（単独時は任意）。YouTube・Twitchを含むytdl-sub media root |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効時必須。`http://<address>:8096`形式のgateway upstream |
+| `modules.jellyfin.dataDir` | null or string | `null` | Service root in the official image layout: cache, config, fonts, music and video directories (created when missing); required when deployed locally. |
+| `modules.jellyfin.enable` | boolean | `false` | Whether to enable Jellyfin media server. |
+| `modules.jellyfin.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; required for a public deployment, optional standalone. |
+| `modules.public-services.<name>.jellyfin.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.jellyfin.dataDir` | null or string | `null` | Service root in the official image layout: cache, config, fonts, music and video directories (created when missing); required when deployed locally. |
+| `modules.public-services.<name>.jellyfin.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.jellyfin.enable` | boolean | `false` | Whether to enable Jellyfin media server. |
+| `modules.public-services.<name>.jellyfin.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; required for a public deployment, optional standalone. |
+| `modules.public-services.<name>.jellyfin.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.jellyfin.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 指定した値の型検査は無効時にも適用されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行を拒否します。
 

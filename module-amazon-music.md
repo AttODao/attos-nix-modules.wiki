@@ -12,9 +12,14 @@ Wineはnixpkgsの`wineWow64Packages.stagingFull`を使います。対応platform
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.amazon-music.enable` | boolean | `false` | 使用時に`true` |
+| `modules.amazon-music.enable` | boolean | `false` | Whether to enable shared Amazon Music (Windows app in Wine) configuration. |
+
+<!-- attos-options:end -->
 
 関連する標準optionはHMの`home.packages`です。専用の更新・自動起動optionはありません。
 

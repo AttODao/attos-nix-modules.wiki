@@ -10,10 +10,15 @@ XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.userDirs.enable` | bool | `false` |
-| `modules.userDirs.dataDirectory` | null または `strMatching "/.*"` | `null`。有効時は各ユーザーの`home.homeDirectory`に追従 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.userDirs.dataDirectory` | null or string matching the pattern /.* | `each user's home.homeDirectory` | Quoted absolute runtime directory for Documents, Downloads, Music, Pictures and Videos; not a Nix source path. |
+| `modules.userDirs.enable` | boolean | `false` | Whether to enable shared XDG user directories. |
+
+<!-- attos-options:end -->
 
 追加必須入力はありません。指定する場合は**引用符付き絶対path文字列**（`"/mnt/data"`）です。Nix path literal（`/mnt/data`）・相対pathは型エラーになります。
 

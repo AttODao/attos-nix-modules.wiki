@@ -10,17 +10,22 @@
 
 ## 設定項目
 
-| `modules.traefik` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | gateway |
-| `accessLog.enable` | bool、false | 最小JSON access logを有効化 |
-| `accessLog.rotate` | 正整数、7 | 日次archive保持世代（現行fileを除く） |
-| `fail2ban.enable` | bool、false | Webログイン失敗の`traefik-auth` jail。`accessLog.enable`必須 |
-| `environmentFile` | null / runtime絶対path文字列、null | 有効時必須。`CLOUDFLARE_API_TOKEN` |
-| `privateNetworks` | 非空文字列のlist、`[]` | private HTTP/TCP routeがあれば非空必須、CIDR allowlist |
-| `certificateDomains` | submodule list、`[]` | 明示的なwildcard等のcertificate要求。空ならhostname ruleから要求 |
-| `certificateDomains.*.main` | 非空文字列、既定なし | certificate domain |
-| `certificateDomains.*.sans` | 非空文字列のlist、`[]` | 追加domain / wildcard |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.traefik.accessLog.enable` | boolean | `false` | Whether to enable minimal JSON access logs for the gateway. |
+| `modules.traefik.accessLog.rotate` | positive integer, meaning &gt;0 | `7` | Number of daily access log archives retained, in addition to the current file. |
+| `modules.traefik.certificateDomains.*.main` | non-empty string | — | Consumer-owned ACME certificate domain. |
+| `modules.traefik.certificateDomains.*.sans` | list of non-empty string | `[ ]` | Additional names, including wildcard SANs if needed. |
+| `modules.traefik.enable` | boolean | `false` | Whether to enable shared Traefik gateway generated from public-services. |
+| `modules.traefik.environmentFile` | null or string | `null` | Runtime environment file containing CLOUDFLARE_API_TOKEN for the DNS-01 wildcard certificates; required when enabled. ACME state stays in services.traefik.dataDir. |
+| `modules.traefik.fail2ban.enable` | boolean | `false` | Whether to enable host-wide bans for verified Web login failure signatures (requires accessLog.enable). |
+| `modules.traefik.listenServices` | list of string matching the pattern [^[:space:]/]+\.service | `[ ]` | Network setup services pulled in and ordered before Traefik, for listeners bound to addresses those services create. |
+| `modules.traefik.privateNetworks` | list of non-empty string | `[ ]` | Consumer-owned IP ranges allowed to access private HTTP/TCP services; required when private routes are registered. |
+
+<!-- attos-options:end -->
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamは各登録の`backendUrl`です。Docker・nativeのHTTPサービス（Forgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG等）は有効時に`http://<address>:<port>`形式の`backendUrl`が必須で、所有OSはそのaddress/portでlisten（Dockerはcontainerをpublish）します。native Groupware / code-server / MCSManagerも到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 

@@ -11,14 +11,29 @@ Tailscale clientの制御サーバー（Headscale）を、公開service `modules
 
 公開時は `modules.public-services."<FQDN>".headscale` 以下。「local」は `enable = true; deploy = true;` かつ `host` がそのOSの `networking.hostName` と一致するとき。
 
-| 項目 | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` / `host` / `deploy` / `private` / `privateExtraNetworks` | 共通 | — | [公開サービス](module-public-services)と同じ。clientが外から接続するので通常は `private = false` |
-| `backendUrl` | null / `http://<address>:<port>` | `null` | 有効時必須。Headscaleはこのaddress:portでlistenし、`127.x`以外ならfirewallをこの宛先だけ開ける |
-| `baseDomain` | null / FQDN | `null` | local必須。MagicDNSのnode名（`<node>.<baseDomain>`）の親domain。制御hostname自身を含んではいけない |
-| `nameservers` | 非空文字列のlist | `[]` | 公開registryの他の全hostnameを、tailnetのclientがsplit DNSで問い合わせるresolver。空ならsplit DNSを作らない |
-| `ingressAddress` | null / 非空文字列 | `null` | 公開registryの他の全hostnameを、MagicDNSのextra record（client自身が解決）でこのaddressにする。SSH endpointは`ssh.address`。nullならrecordを作らない |
-| `policy` | null / JSON値 | `null` | Headscaleのpolicy（ACL・`autoApprovers`等）。nullはpolicyなし（全通信許可、routeとexit nodeは手動承認） |
+| `modules.headscale.baseDomain` | null or string matching the pattern [a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+ | `null` | MagicDNS base domain for node names (&lt;node&gt;.&lt;baseDomain&gt;); required when deployed. It must not contain the control hostname. |
+| `modules.headscale.enable` | boolean | `false` | Whether to enable Headscale coordination server for Tailscale clients. |
+| `modules.headscale.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.headscale.ingressAddress` | null or non-empty string | `null` | Address that tailnet clients get, as MagicDNS extra records, for every other modules.public-services hostname (SSH endpoints get their ssh.address); null publishes no records. The consumer routes it into the tailnet and serves the gateway there. |
+| `modules.headscale.nameservers` | list of non-empty string | `[ ]` | Resolvers that tailnet clients use, as split DNS, for every other modules.public-services hostname; empty leaves those names to the client's own DNS. The consumer routes these addresses into the tailnet (for example as a subnet route) and answers there with addresses reachable through it. |
+| `modules.headscale.policy` | null or JSON value | `null` | Headscale policy (ACLs, autoApprovers) written as a JSON file; null runs without a policy, which allows all traffic and leaves routes to manual approval. |
+| `modules.public-services.<name>.headscale.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.headscale.baseDomain` | null or string matching the pattern [a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+ | `null` | MagicDNS base domain for node names (&lt;node&gt;.&lt;baseDomain&gt;); required when deployed. It must not contain the control hostname. |
+| `modules.public-services.<name>.headscale.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.headscale.enable` | boolean | `false` | Whether to enable Headscale coordination server for Tailscale clients. |
+| `modules.public-services.<name>.headscale.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.headscale.ingressAddress` | null or non-empty string | `null` | Address that tailnet clients get, as MagicDNS extra records, for every other modules.public-services hostname (SSH endpoints get their ssh.address); null publishes no records. The consumer routes it into the tailnet and serves the gateway there. |
+| `modules.public-services.<name>.headscale.nameservers` | list of non-empty string | `[ ]` | Resolvers that tailnet clients use, as split DNS, for every other modules.public-services hostname; empty leaves those names to the client's own DNS. The consumer routes these addresses into the tailnet (for example as a subnet route) and answers there with addresses reachable through it. |
+| `modules.public-services.<name>.headscale.policy` | null or JSON value | `null` | Headscale policy (ACLs, autoApprovers) written as a JSON file; null runs without a policy, which allows all traffic and leaves routes to manual approval. |
+| `modules.public-services.<name>.headscale.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.headscale.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 共有側が固定する値:
 

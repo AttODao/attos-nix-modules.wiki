@@ -17,17 +17,27 @@
 
 namespaceは`modules.public-services."<FQDN>".attic`です（単独利用は`modules.attic`）。
 
-| option | 型 | 既定値 | 必須条件・意味 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | hostname登録を有効化 |
-| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | `bool` | **`true`** | Traefik allowlist・公開CNAME除外。falseにするとpublic cacheの読み取りとtoken付きpush APIをInternetへ出す |
-| `privateExtraNetworks` | `listOf nonEmptyStr` | `[]` | このrouteだけに`modules.traefik.privateNetworks`へ追加する送信元（CI runnerのjob container等）。`private = true`必須 |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`server.db`（SQLite）と`storage/`（NARのchunk）を置くroot。`atticd:atticd` 0750で作る |
-| `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。`ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64`（RSA PEM PKCS#1秘密鍵のbase64、`openssl genrsa -traditional 4096 \| base64 -w0`）を持つdotenvのruntime path |
-| `retentionPeriod` | `nonEmptyStr`（humantime） | `"30 days"` | `garbage-collection.default-retention-period`。作成時刻と最後のアクセスがともにこれより古いobjectをGCで消す。`"0"`で時間によるGCを無効化 |
+| `modules.attic.dataDir` | null or string | `null` | Root holding the SQLite database (server.db) and the local NAR/chunk storage (storage/); created as atticd:atticd 0750. Required when deployed locally. |
+| `modules.attic.enable` | boolean | `false` | Whether to enable Attic Nix binary cache server. |
+| `modules.attic.environmentFile` | null or string | `null` | Runtime environment file supplying ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64 (base64 of an RSA PEM PKCS#1 private key, e.g. `openssl genrsa -traditional 4096 \| base64 -w0`). Required when deployed locally. |
+| `modules.attic.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.attic.retentionPeriod` | non-empty string | `"30 days"` | garbage-collection.default-retention-period (humantime): objects whose creation and last access are both older are collected. "0" disables time-based collection; a cache can override it with `attic cache configure <cache> --retention-period`. |
+| `modules.public-services.<name>.attic.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.attic.dataDir` | null or string | `null` | Root holding the SQLite database (server.db) and the local NAR/chunk storage (storage/); created as atticd:atticd 0750. Required when deployed locally. |
+| `modules.public-services.<name>.attic.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.attic.enable` | boolean | `false` | Whether to enable Attic Nix binary cache server. |
+| `modules.public-services.<name>.attic.environmentFile` | null or string | `null` | Runtime environment file supplying ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64 (base64 of an RSA PEM PKCS#1 private key, e.g. `openssl genrsa -traditional 4096 \| base64 -w0`). Required when deployed locally. |
+| `modules.public-services.<name>.attic.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.attic.private` | boolean | `true` | Restrict the gateway route to the private networks and keep the hostname out of public CNAMEs. Defaults to true for the binary cache; false exposes cache reads of public caches and the token-protected push API to the Internet. |
+| `modules.public-services.<name>.attic.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.attic.retentionPeriod` | non-empty string | `"30 days"` | garbage-collection.default-retention-period (humantime): objects whose creation and last access are both older are collected. "0" disables time-based collection; a cache can override it with `attic cache configure <cache> --retention-period`. |
+
+<!-- attos-options:end -->
 
 local必須値は所有hostの評価時だけ要求されます。runtime pathは引用符付き絶対文字列とし、Nix path literal・store内・colon・改行は拒否されます。env内容や存在は評価時には読みません。
 

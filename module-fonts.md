@@ -10,9 +10,14 @@
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.fonts.enable` | bool | `false`。有効時の追加必須値なし |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.fonts.enable` | boolean | `false` | Whether to enable shared system fonts. |
+
+<!-- attos-options:end -->
 
 関連する標準option:
 

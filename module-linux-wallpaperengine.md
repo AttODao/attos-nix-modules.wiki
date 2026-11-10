@@ -16,12 +16,16 @@ Noctaliaのpanelで操作する場合は[Noctalia](module-noctalia)の`modules.n
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.linux-wallpaperengine.enable` | bool | `false` |
-| `modules.linux-wallpaperengine.wallpapers` | list of submodule | `[]`。実際に表示するには要素を指定 |
-| `wallpapers.*.monitor` | string | 既定値なし。リスト要素を作る場合に必須 |
-| `wallpapers.*.wallpaper` | string | 既定値なし。リスト要素を作る場合に必須。Workshop IDまたは壁紙directory path |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.linux-wallpaperengine.enable` | boolean | `false` | Whether to enable linux-wallpaperengine. |
+| `modules.linux-wallpaperengine.wallpapers.*.monitor` | string | — | Monitor on which to display the wallpaper. |
+| `modules.linux-wallpaperengine.wallpapers.*.wallpaper` | string | — | Steam Workshop ID or path to the wallpaper directory. |
+
+<!-- attos-options:end -->
 
 共有リストから生成する標準HM wallpaperは`scaling = "fill"`です。別scalingなどの調整は標準HM optionを使います。
 関連する標準HM option（`home-manager.users.<user>`以下）:

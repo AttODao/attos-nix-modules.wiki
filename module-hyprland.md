@@ -20,12 +20,17 @@ compositorそのものは再buildせず、binary・portal・documentation等は�
 
 独自optionはすべてNixOS側です。
 
-| Option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.hyprland.enable` | bool | `false` |
-| `modules.hyprland.settings` | attrset（標準HMと同じ再帰的な値の型） | `{}`。共有Lua設定を再帰的に上書きし、listは置換。全HMユーザーへ`mkDefault`で適用 |
-| `modules.hyprland.neowall.enable` | bool | `false`。Hyprland有効時のみpackage・設定・起動hookを追加 |
-| `modules.hyprland.lidSwitch.enable` | bool | `false`。Hyprland有効時のみlogind設定・蓋bindを追加 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.hyprland.enable` | boolean | `false` | Whether to enable shared Hyprland configuration. |
+| `modules.hyprland.lidSwitch.enable` | boolean | `false` | Whether to enable turning the monitors off and on through Noctalia when the lid closes and opens, instead of logind's lid handling. |
+| `modules.hyprland.neowall.enable` | boolean | `false` | Whether to enable neowall as the wallpaper (fixed neonwave_sunrise shader, started with the session); Noctalia's own wallpaper is then disabled. |
+| `modules.hyprland.settings` | attribute set of (Hyprland configuration value) | `{ }` | Hyprland Lua settings (the shape of Home Manager's wayland.windowManager.hyprland.settings) for all HM users, recursively merged over the shared defaults. Lists replace the shared list, except window_rule, which is appended to the shared rules. config.general.layout = "scrolling" also adds the scrolling-layout binds and gestures. Every resulting leaf is a default that home-manager.users.&lt;name&gt; can override. List every monitor in settings.monitor, including its scale. |
+
+<!-- attos-options:end -->
 
 `settings.window_rule`には共有既定rule（全windowのfullscreen時のidle inhibit、pavucontrol・blueman-manager・nm-connection-editor・xdg-desktop-portal-gtkのfloat、Picture-in-Picture/ピクチャーインピクチャーのfloat + pin）を追加し、consumerのruleとSolaarのKando ruleを結合します。ユーザー別の標準HM `settings.window_rule`による通常代入ならlist全体を置換できます。
 

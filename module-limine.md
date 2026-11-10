@@ -4,11 +4,16 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・条件 |
-| --- | --- | --- |
-| `modules.limine.enable` | bool | `false`（実bootのhardware/storage設定はconsumer必須） |
-| `modules.limine.quietBoot` | bool | `true`。falseではPlymouth・静音console/initrd・quiet kernel引数を追加せずnative既定を維持 |
-| `modules.limine.splashImage` | null または path | `null`。consumer所有の公開可能な画像。指定時は汎用centered-logo theme |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.limine.enable` | boolean | `false` | Whether to enable shared Limine boot configuration. |
+| `modules.limine.quietBoot` | boolean | `true` | Add Plymouth and quiet console/kernel defaults, including systemd initrd status control via kernel parameters; false leaves diagnostics at native NixOS defaults without adding quiet parameters. |
+| `modules.limine.splashImage` | null or absolute path | `null` | Consumer-owned image for the centered-logo Plymouth theme, resized to at most 960x360 on a black background; null leaves the upstream theme unchanged. |
+
+<!-- attos-options:end -->
 
 有効時の標準NixOS設定（Plymouth・console/initrd・quiet引数はquietBoot=true時のみ）:
 

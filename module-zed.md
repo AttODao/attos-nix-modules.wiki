@@ -4,10 +4,15 @@ Zed editorを全Home Managerユーザーへ設定します。**Scope:** HM。自
 
 ## 設定項目
 
-| option | 型 | 既定値 |
-| --- | --- | --- |
-| `modules.zed.enable` | bool | false |
-| `modules.zed.installEditor` | bool | true。falseでZed本体を入れず、`settings.json`だけを管理する |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.zed.enable` | boolean | `false` | Whether to enable shared Zed editor configuration. |
+| `modules.zed.installEditor` | boolean | `true` | Install the Zed editor. Disable on hosts used only as SSH remote targets: the managed settings.json is still written, and the remote server Zed uploads there reads it. |
+
+<!-- attos-options:end -->
 
 `installEditor = false` はZedのSSH接続先としてだけ使うホスト向けです。接続先でZedが起動するremote serverも管理する`settings.json`を読むため、agent等の設定は接続先にも必要です。
 

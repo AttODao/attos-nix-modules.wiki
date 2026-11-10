@@ -13,12 +13,15 @@
 
 ## 設定項目
 
-| option | 型・既定値 | 説明 |
-| --- | --- | --- |
-| `modules.home-manager.users` | 非空文字列のlist、`[]` | HM管理対象の既存NixOSユーザー。重複不可 |
-| `modules.home-manager.backupFileExtension` | null または非空文字列、`null` | 既存ファイルbackup suffix。標準 `home-manager.backupFileExtension` へmkDefaultで転送。nullはbackup無効 |
-| `home-manager.users.<name>` | 標準HM user設定 | ユーザーごとの調整 |
-| `home-manager.users.<name>.home.stateVersion` | 標準文字列、共有既定 `mkDefault "26.05"` | 既存ホストは移行前の値を保持 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.home-manager.backupFileExtension` | null or non-empty string | `null` | Suffix for Home Manager backups of existing files; null disables backups. |
+| `modules.home-manager.users` | list of non-empty string | `[ ]` | Existing NixOS users managed by Home Manager; enabled shared features apply to every HM user. |
+
+<!-- attos-options:end -->
 
 独自enableはありません。常時HMを組み込みます。`useGlobalPkgs` / `useUserPackages` はtrue、`attopkgs` は`nixosModules.default`がNixOSへ、このmoduleがHMへ自動供給します。
 

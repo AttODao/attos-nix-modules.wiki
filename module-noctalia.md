@@ -12,22 +12,32 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.noctalia.enable` | bool | `false` |
-| `modules.noctalia.dock.pinned` | list of string | `[]`。指定desktop entry IDのリストで置換 |
-| `modules.noctalia.location.address` | null or string | `null`。未指定ならaddressを生成しない |
-| `modules.noctalia.calendar.accounts` | attrs of typed submodule | `{}`。account IDをkeyにする（下表） |
-| `modules.noctalia.screenRecorder.enable` | bool | `false`。Noctalia有効時のみ録画設定を追加 |
-| `modules.noctalia.screenRecorder.source` | non-empty string | `"portal"` |
-| `modules.noctalia.screenRecorder.codec` | enum (`h264` `hevc` `av1` `vp8` `vp9`) | `"h264"` |
-| `modules.noctalia.idle.lockAfter` | null or positive int | `null`。lockまでのidle秒数 |
-| `modules.noctalia.idle.screenOffAfter` | null or positive int | `null`。screen offまでのidle秒数 |
-| `modules.noctalia.idle.suspendAfter` | null or positive int | `null`。lock-and-suspendまでのidle秒数 |
-| `modules.noctalia.headroom.enable` | bool | `false`。AIプラン残量のbar表示 |
-| `modules.noctalia.systemdUnits.enable` | bool | `false`。launcherの`/svc`からunit操作 |
-| `modules.noctalia.tailscale.enable` | bool | `false`。barにTailscale plugin（`davemhammer/tailscale`）を置き、状態・peer確認、exit node・route受け取り・接続の切替。`services.tailscale`必須。切替にはuserをtailscaledのoperatorにする（`services.tailscale.extraSetFlags = [ "--operator=<user>" ]`） |
-| `modules.noctalia.wallpaperEngine.enable` | bool | `false`。W Engineからlinux-wallpaperengineを操作。旧moduleと排他 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.noctalia.calendar.accounts.<name>.calendars` | list of string | `[ ]` | Calendar identifiers selected for this account. |
+| `modules.noctalia.calendar.accounts.<name>.color` | non-empty string | — | Calendar color understood by Noctalia. |
+| `modules.noctalia.calendar.accounts.<name>.name` | non-empty string | — | Display name of the CalDAV account. |
+| `modules.noctalia.calendar.accounts.<name>.passwordFile` | null or string | `null` | Absolute runtime password file path (not a Nix store path); null leaves credentials unspecified. The consumer supplies the file and permissions. |
+| `modules.noctalia.calendar.accounts.<name>.serverUrl` | non-empty string | — | CalDAV server URL. |
+| `modules.noctalia.calendar.accounts.<name>.username` | non-empty string | — | CalDAV login username. |
+| `modules.noctalia.dock.pinned` | list of string | `[ ]` | Desktop entry IDs pinned to the dock, in order (replaces the default list). The dock matches windows to entries by ID, so a pinned app's window app-id must equal its entry ID. |
+| `modules.noctalia.enable` | boolean | `false` | Whether to enable shared Noctalia configuration. |
+| `modules.noctalia.headroom.enable` | boolean | `false` | Whether to enable Headroom AI plan usage in the Noctalia bar. |
+| `modules.noctalia.idle.lockAfter` | null or (positive integer, meaning &gt;0) | `null` | Idle seconds before locking; null leaves the behavior unspecified. |
+| `modules.noctalia.idle.screenOffAfter` | null or (positive integer, meaning &gt;0) | `null` | Idle seconds before turning screens off; null leaves the behavior unspecified. |
+| `modules.noctalia.idle.suspendAfter` | null or (positive integer, meaning &gt;0) | `null` | Idle seconds before locking and suspending; null leaves the behavior unspecified. |
+| `modules.noctalia.location.address` | null or string | `null` | Address Noctalia uses as its location (location.address), for example for weather; null leaves it unset. |
+| `modules.noctalia.screenRecorder.codec` | one of "h264", "hevc", "av1", "vp8", "vp9" | `"h264"` | Video codec understood by the Noctalia recorder plugin. |
+| `modules.noctalia.screenRecorder.enable` | boolean | `false` | Whether to enable Noctalia screen recorder. |
+| `modules.noctalia.screenRecorder.source` | non-empty string | `"portal"` | video_source of the Noctalia recorder plugin. Any source other than "portal" records through gpu-screen-recorder's KMS helper, so it also enables programs.gpu-screen-recorder. |
+| `modules.noctalia.systemdUnits.enable` | boolean | `false` | Whether to enable systemd unit management through the Noctalia /svc launcher. |
+| `modules.noctalia.tailscale.enable` | boolean | `false` | Whether to enable Tailscale status, peers and exit-node control in the Noctalia bar (requires services.tailscale; changing preferences needs the user as tailscale operator). |
+| `modules.noctalia.wallpaperEngine.enable` | boolean | `false` | Whether to enable Wallpaper Engine through the Noctalia W Engine plugin. |
+
+<!-- attos-options:end -->
 
 `calendar.accounts.<id>`のfields:
 

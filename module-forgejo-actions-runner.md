@@ -12,17 +12,22 @@ nixpkgs標準 `services.forgejo-runner.instances.default` で、Forgejoに作成
 
 ## 設定項目
 
-| `modules.forgejo-actions-runner` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | runner |
-| `uuid` | null / 文字列、null | 有効時必須。Forgejoの「新しいランナーを作成」で表示されるUUID、または既存 `.runner` の `uuid`。秘密ではない |
-| `tokenFile` | null / runtime絶対path文字列、null | 有効時必須。`uuid` と対になるrunner tokenだけを含むfile |
-| `docker` | bool、true | trueでDockerを有効化し、既定labelを設定。falseはhost実行専用runner用 |
-| `dockerHost` | null / 文字列、null | `container.docker_host`。nullは`"-"`（job containerへhostのDocker socketを渡さない）。`"automount"`は全jobへsocketを渡し、workflowがrunner hostのroot相当になる |
-| `url` | null / 文字列、null | 接続先ForgejoのURL。nullならForgejo registryから導出（下記） |
-| `fetchInterval` | null / `<数>ms`・`s`・`m`、null | `runner.fetch_interval`。nullはrunnerの既定（2s）。同じlabelのrunnerが複数あるとき、間隔の長いほうは相手の停止中・busy時に主にjobを拾う |
-| `jobLimits.cpus` | null / 正の整数、null | job containerの`--cpus`。nullは無制限 |
-| `jobLimits.memory` | null / `<数>k`・`m`・`g`、null | job containerの`--memory`と同値の`--memory-swap`（jobはswapしない）。nullは無制限 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.forgejo-actions-runner.docker` | boolean | `true` | Run jobs in Docker containers (the default ubuntu-latest/docker labels). False leaves Docker off for host-only runners whose labels are set through the standard services.forgejo-runner option. |
+| `modules.forgejo-actions-runner.dockerHost` | null or non-empty string | `null` | container.docker_host for the runner. Null keeps the host Docker socket out of job containers ("-"); "automount" mounts it into every job and gives workflows root on the runner host. |
+| `modules.forgejo-actions-runner.enable` | boolean | `false` | Whether to enable shared Forgejo Actions runner on this host (jobs in Docker containers). |
+| `modules.forgejo-actions-runner.fetchInterval` | null or string matching the pattern [0-9]+(ms\|s\|m) | `null` | runner.fetch_interval. Null keeps the runner default (2s). A longer interval lets another runner with the same labels that polls faster take queued jobs first, so this runner mainly picks up jobs while that one is offline or busy. |
+| `modules.forgejo-actions-runner.jobLimits.cpus` | null or (positive integer, meaning &gt;0) | `null` | Docker --cpus for every job container; null leaves it unlimited. |
+| `modules.forgejo-actions-runner.jobLimits.memory` | null or string matching the pattern [0-9]+[kmg] | `null` | Docker --memory (and the same --memory-swap, so jobs do not swap) for every job container; null leaves it unlimited. |
+| `modules.forgejo-actions-runner.tokenFile` | null or string | `null` | Absolute runtime path to a file containing only the runner token paired with uuid; required when enabled. |
+| `modules.forgejo-actions-runner.url` | null or non-empty string | `null` | Forgejo base URL the runner connects to. Null derives it from the public-services forgejo registry (the standalone instance or the single registered hostname). |
+| `modules.forgejo-actions-runner.uuid` | null or non-empty string | `null` | Runner UUID shown by Forgejo's "Create new runner"; required when enabled. Not a secret. |
+
+<!-- attos-options:end -->
 
 標準 `services.forgejo-runner.instances.default.settings` の `server.connections.default.url` と `runner.name` は`mkDefault`。`runner.name`は`networking.hostName`です。`url`は、`url` optionを指定すればその値、なければ同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら`url` optionを指定してください。
 

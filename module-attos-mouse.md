@@ -10,10 +10,15 @@ Forgejo releaseのx86_64 Linux向けstatic musl tarballを `attopkgs.attos-mouse
 
 ## 公開option
 
-| option | 型 | 既定・意味 |
-| --- | --- | --- |
-| `modules.attos-mouse.enable` | bool | `false` |
-| `modules.attos-mouse.settings` | TOML attrset | `{ }`。config.tomlの内容。device・menu定義は利用側が所有 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.attos-mouse.enable` | boolean | `false` | Whether to enable shared attos-mouse driver and ring menu. |
+| `modules.attos-mouse.settings` | TOML value | `{ }` | attos-mouse config.toml contents (device and menu definitions belong to the consumer), recursively merged over the shared defaults; lists replace. |
+
+<!-- attos-options:end -->
 
 settingsは共有defaultsへ `lib.recursiveUpdate` で再帰mergeし、listは置換します。共有defaultsはuwsm app wrapper、static Noto Sans CJK Medium TTC、GTK icon theme（non-null時のみ）、Everforestのbackground/slot/accent/foregroundです。非uwsm sessionでは `exec.wrapper = [ ];` 等で変更してください。
 

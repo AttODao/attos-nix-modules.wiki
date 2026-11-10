@@ -4,10 +4,14 @@ Hermes Bot Screen（TigerVNC Xvnc + Xfce core）とcomputer_use（cua-driver）�
 
 ## option
 
-| option | 型 | 既定 | 説明 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.bot-screen-host.enable` | bool | false | 下のpackageをsystemPackages、DejaVuとNoto CJK（Sans）をfontへ入れる |
-| `modules.bot-screen-host.packages` | list of package（read-only、internal） | — | TigerVNC、xfwm4・xfce4-panel・xfdesktop・xfce4-settings・xfce4-terminal、dbus、xauth・xdpyinfo・setxkbmap・xprop・xsetroot・xset、at-spi2-core、`attopkgs.cua-driver`、`attopkgs.virtualgl` |
+| `modules.bot-screen-host.enable` | boolean | `false` | Whether to enable packages for hosting a Hermes Bot Screen on this machine for a Hermes whose SSH terminal backend points here (TigerVNC Xvnc + Xfce core, cua-driver, VirtualGL, DejaVu and Noto CJK fonts). |
+
+<!-- attos-options:end -->
 
 ## 利用側の前提
 

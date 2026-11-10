@@ -12,11 +12,16 @@ Thunderbird ESRを日本語language packと共有profile付きで全Home Manager
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.thunderbird.enable` | boolean | `false` | 使用時に`true` |
-| `modules.thunderbird.profile` | 文字列（`[A-Za-z0-9._-]+`） | `"default"` | 全HMユーザーに作る既定profileの名前 |
-| `modules.thunderbird.accounts` | attrs（HM `accounts.email.accounts`と同じ形） | `{}` | 1件以上宣言するときは1件だけ`primary = true` |
+| `modules.thunderbird.accounts` | attribute set of raw value | `{ }` | Email accounts in Home Manager accounts.email.accounts shape, applied to every Home Manager user with thunderbird.enable defaulting to true. Exactly one account must set primary when any is declared; credentials stay in each user's Thunderbird profile. |
+| `modules.thunderbird.enable` | boolean | `false` | Whether to enable shared Thunderbird configuration. |
+| `modules.thunderbird.profile` | string matching the pattern [A-Za-z0-9._-]+ | `"default"` | Name of the default Thunderbird profile created for every Home Manager user. |
+
+<!-- attos-options:end -->
 
 関連する標準option・共有設定:
 

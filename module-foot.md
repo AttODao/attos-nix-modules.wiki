@@ -10,9 +10,14 @@ HMの`programs.foot.package`（標準では`pkgs.foot`）を使用します。
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.foot.enable` | bool | `false`。有効時の追加必須値なし |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.foot.enable` | boolean | `false` | Whether to enable shared Foot configuration. |
+
+<!-- attos-options:end -->
 
 関連する標準HM option（`home-manager.users.<user>`以下）:
 

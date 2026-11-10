@@ -10,14 +10,19 @@
 
 ## 設定項目
 
-| `modules.cloudflare-public-cnames` のoption | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `enable` | bool、false | 起動・設定変更時のCNAME同期 |
-| `environmentFile` | null / runtime絶対path文字列、null | 有効時必須。API token / zone IDのenv |
-| `target` | null / 非空文字列、null | 有効時必須。通常DDNS A recordのdomain |
-| `ttl` | 正整数、1 | 1はautomatic |
-| `proxied` | bool、false | Cloudflare proxy |
-| `comment` | 非空文字列、`"managed by attos public services"` | stale削除のownership marker |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.cloudflare-public-cnames.comment` | non-empty string | `"managed by attos public services"` | Ownership marker used for stale record deletion. Supply the old managed comment when migrating existing records. |
+| `modules.cloudflare-public-cnames.enable` | boolean | `false` | Whether to enable shared Cloudflare CNAME synchronization from public-services. |
+| `modules.cloudflare-public-cnames.environmentFile` | null or string | `null` | Runtime file containing CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID. |
+| `modules.cloudflare-public-cnames.proxied` | boolean | `false` | Whether Cloudflare proxies declared CNAME records. |
+| `modules.cloudflare-public-cnames.target` | null or non-empty string | `null` | Consumer-owned CNAME target (normally the DDNS A-record domain). |
+| `modules.cloudflare-public-cnames.ttl` | positive integer, meaning &gt;0 | `1` | Cloudflare TTL; 1 means automatic. |
+
+<!-- attos-options:end -->
 
 `records` optionはありません。namespaceから導出し、target自身と、有効なサービスがすべてprivateのhostnameを除外します。
 

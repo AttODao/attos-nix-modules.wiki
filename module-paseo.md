@@ -82,6 +82,20 @@ modules.paseo = {
 - 認証・履歴・可変データを宣言的管理しません。ログアウト後の常駐に必要なlingerは利用側の責務です。
 - `modules.pi.enable=false`を通常代入すると依存と競合します。
 
+## option一覧
+
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.paseo.enable` | boolean | `false` | Whether to enable shared Paseo daemon configuration. |
+| `modules.paseo.environmentFile` | null or string | `null` | Runtime environment file; null uses each user’s ~/paseo/daemon.env. |
+| `modules.paseo.hostname` | non-empty string | `"localhost"` | Hostname advertised by Paseo; standalone defaults to localhost. |
+| `modules.paseo.relay.enable` | boolean | `false` | Whether to enable the Paseo relay, which exposes the daemon beyond the local listener through the relay service. |
+
+<!-- attos-options:end -->
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/paseo/default.nix): legacy API、Pi依存、runtime path型。

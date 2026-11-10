@@ -8,10 +8,15 @@ OpenCloudデスクトップ同期クライアントを全Home Manager（HM）ユ
 
 ## 設定項目
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.opencloud-client.enable` | boolean | `false` | 使用時に`true` |
-| `modules.opencloud-client.serverUrl` | null or 非空文字列 | `null` | 有効時必須。clientのaccount wizardに事前入力するserver URL |
+| `modules.opencloud-client.enable` | boolean | `false` | Whether to enable shared OpenCloud desktop client. |
+| `modules.opencloud-client.serverUrl` | null or non-empty string | `null` | Server URL preset in the client's account wizard; required when enabled. |
+
+<!-- attos-options:end -->
 
 関連する標準option:
 

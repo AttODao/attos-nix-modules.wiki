@@ -12,12 +12,17 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.hermes-desktop.enable` | bool | `false` |
-| `modules.hermes-desktop.url` | null or string（`http(s)://…`） | `null`。有効時はurlとsshのちょうど一方を指定 |
-| `modules.hermes-desktop.ssh` | null or string（`user@host[:port]`、空白不可） | `null`。有効時はurlとsshのちょうど一方を指定 |
-| `modules.hermes-desktop.plugins` | attrs of path（`<id>` → `plugin.js`） | `{ }`。各fileを`~/.hermes/desktop-plugins/<id>/plugin.js`に置く |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.hermes-desktop.enable` | boolean | `false` | Whether to enable Hermes Desktop as a remote-only client without a local backend. |
+| `modules.hermes-desktop.plugins` | attribute set of absolute path | `{ }` | Desktop plugins (one uncompiled ESM `plugin.js` per plugin id) placed at `~/.hermes/desktop-plugins/<id>/plugin.js` on this machine. Against a remote backend the app loads desktop plugins only from the local machine; a plugin's `plugin_api.py` routes stay on the backend. |
+| `modules.hermes-desktop.ssh` | null or string matching the pattern [^@[:space:]]+@[^@[:space:]]+ | `null` | SSH target (user@host[:port]) of the remote Hermes, written as the initial connection only when the app has no connection settings yet. The app starts its own dashboard over SSH with the user's SSH key. |
+| `modules.hermes-desktop.url` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Remote Hermes dashboard URL. Written as the initial connection only when the app has no connection settings yet; sign-in happens in the app and is never managed declaratively. |
+
+<!-- attos-options:end -->
 
 ## 設定例
 

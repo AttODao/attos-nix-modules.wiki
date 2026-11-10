@@ -8,12 +8,17 @@ Steamと全Home Manager（HM）ユーザーのsteam/steamlink URI handlerを有�
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・条件 |
-| --- | --- | --- |
-| `modules.steam.enable` | bool | `false`。unfree許可とhardware設定はconsumer責任 |
-| `modules.steam.firewall.remotePlay` | bool | `false` |
-| `modules.steam.firewall.dedicatedServer` | bool | `false` |
-| `modules.steam.firewall.localNetworkGameTransfers` | bool | `false` |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.steam.enable` | boolean | `false` | Whether to enable shared Steam configuration. |
+| `modules.steam.firewall.dedicatedServer` | boolean | `false` | Whether to enable Steam dedicated server firewall ports. |
+| `modules.steam.firewall.localNetworkGameTransfers` | boolean | `false` | Whether to enable Steam local network transfer firewall ports. |
+| `modules.steam.firewall.remotePlay` | boolean | `false` | Whether to enable Steam Remote Play firewall ports. |
+
+<!-- attos-options:end -->
 
 - NixOS `programs.steam.enable = true`。
 - HM `xdg.mimeApps.enable = true`。steam/steamlink handlerは既定 `steam.desktop`。

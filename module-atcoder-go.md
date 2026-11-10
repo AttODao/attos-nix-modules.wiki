@@ -17,12 +17,17 @@ toolchain pinはconsumerの固定nixpkgs/overlayから渡します。scaffoldの
 
 ## 設定項目
 
-| `modules.atcoder-go`のoption | 型 | 既定値・条件 |
-| --- | --- | --- |
-| `enable` | bool | `false`。追加必須optionなし |
-| `devenv.enable` | bool | `true`。全HMユーザーへdevenvを導入（scaffoldが使う。独自に用意するホストではfalse） |
-| `projectAssets` | null or path | moduleの`./assets`。独自のcomplete scaffoldへ上書き可能。nullならscaffoldせず、init/syncはgo.modを記録どおりに使う |
-| `projectGoPackage` | package | `pkgs.go`。scaffold有効時に`atcoder-go`が使うtoolchain（nullのassetsでは標準`programs.go.package`） |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.atcoder-go.devenv.enable` | boolean | `true` | Install devenv for every HM user. The project scaffold needs it; disable on hosts that supply their own. |
+| `modules.atcoder-go.enable` | boolean | `false` | Whether to enable shared AtCoder Go tools and commands. |
+| `modules.atcoder-go.projectAssets` | null or absolute path | `./assets` | Complete project scaffold (CLI source, templates and devenv definitions) that `atcoder-go init`/`sync` write into a project; defaults to the bundled one. Null disables scaffolding, and init/sync use go.mod as recorded. |
+| `modules.atcoder-go.projectGoPackage` | package | `pkgs.go` | Go toolchain the `atcoder-go` command uses while a project scaffold is set; without one it uses each user's `programs.go.package`. |
+
+<!-- attos-options:end -->
 
 標準HMの`programs.go.enable`・`programs.direnv.enable`・`programs.direnv.nix-direnv.enable`を既定true（`mkDefault`）にします。Goのpackageやnix-direnvの有無は標準HMで上書きします。`GOTOOLCHAIN=local`で暗黙のtoolchain downloadを使いません。
 

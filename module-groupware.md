@@ -14,15 +14,25 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 
 公開登録は`modules.public-services."<FQDN>".groupware`以下。単独入口`modules.groupware`は`host`/`deploy`/`private`/`backendUrl`を持たず`hostname`（既定`"localhost"`）を持ち、単独の`modules.mailserver.enable`を通常優先度で有効化する（mailserver側の入力は`modules.mailserver`に渡す）。nginx vhostは`127.0.0.1:80`で待ち受ける。「local」は`enable = true; deploy = true;`かつ`host == networking.hostName`のとき。
 
-| 項目 | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | bool | `false` | 登録・有効化 |
-| `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
-| `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。local依存・secret・保存先は不要 |
-| `private` | bool | `false` | gateway HTTP allowlist（Roundcube・Radicaleとも）。同じFQDNのmailserverがpublicならCNAMEとSMTP/IMAPは公開のまま。backendへの直接アクセス制限は別途必要 |
-| `backendUrl` | null または 非空文字列 | `null` | 有効な登録に必須（[公開サービスAPI](module-public-services)のassertion）。gatewayから到達可能なnative nginxのHTTP(S) URL |
-| `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。Radicaleの`collections`のroot |
-| `productName` | 非空文字列 | `"Mail"` | Roundcubeの表示名。PHP文字列として安全にescapeして生成 |
+| `modules.groupware.dataDir` | null or string | `null` | Consumer-owned Radicale data directory for collections. |
+| `modules.groupware.enable` | boolean | `false` | Whether to enable shared Roundcube and Radicale groupware. |
+| `modules.groupware.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.groupware.productName` | non-empty string | `"Mail"` | Roundcube product name displayed in the web interface. |
+| `modules.public-services.<name>.groupware.backendUrl` | null or non-empty string | `null` | HTTP upstream of this host's nginx (Roundcube and /radicale/) reachable by the gateway, for example http://10.0.0.2:80; required when enabled. nginx keeps its native listen addresses (all addresses); the consumer admits the gateway to that port in its own firewall. |
+| `modules.public-services.<name>.groupware.dataDir` | null or string | `null` | Consumer-owned Radicale data directory for collections. |
+| `modules.public-services.<name>.groupware.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.groupware.enable` | boolean | `false` | Whether to enable shared Roundcube and Radicale groupware. |
+| `modules.public-services.<name>.groupware.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.groupware.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.groupware.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.groupware.productName` | non-empty string | `"Mail"` | Roundcube product name displayed in the web interface. |
+
+<!-- attos-options:end -->
 
 runtime pathは`"/srv/groupware"`のような文字列を使う。Nix path・store内・colon・改行は禁止。型は無効な項目を含め常に検査されるが、local必須値はlocal構成の評価時に必要。
 

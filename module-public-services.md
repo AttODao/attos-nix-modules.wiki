@@ -166,6 +166,42 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 - HTTPS upstreamの証明書を検証します。`insecureSkipVerify`は公開optionではありません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
+## option一覧
+
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.public-services.<name>.mailserver.accounts.<name>.aliases` | list of string | `[ ]` | List of additional mail addresses (aliases) that get routed to this account.<br><br>:::{admonition} Catch-all with sending permissions :class: tip Configure `@example.com` to create a catch-all for this domain that also allows sending from all addresses. :::  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.aliasesRegexp` | list of string | `[ ]` | Same as {option}`mailserver.accounts.<name>.aliases` but using PCRE (Perl compatible regex).  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.catchAll` | list of impossible (empty enum) | `[ ]` | For which domains should this account act as a catch all?<br><br>:::{warning} Does not allow sending from all addresses of these domains. Use {option}`mailserver.accounts.<name>.aliases` if that is required. :::  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.hashedPassword` | null or string | `null` | The hashed login password for this account.<br><br>Use `mkpasswd` to create password hashes: ``` nix-shell -p mkpasswd --run 'mkpasswd -s' ```<br><br>:::{note} This is a convenience option, when your threat model allows storing hashed secrets in the world-readable Nix store.<br><br>Passing the hash through {option}`mailserver.accounts.<name>.hashedPasswordFile` allows relying on filesystem discretionary access control as another security boundary. :::  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.hashedPasswordFile` | null or absolute path | `null` | The hashed login password for this account read from a file.<br><br>Use `mkpasswd to create password hashes: ``` nix-shell -p mkpasswd --run 'mkpasswd -s' ```  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.passwordFile` | null or path not in the Nix store | `null` | The plaintext login password for this account read from a file.<br><br>:::{note} The password is hashed before it is passed on to Dovecot. :::  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.quota` | null or string | `null` | The quota limit for this user.<br><br>The value is must use a size format like `500M`, `2G`, `10G`.<br><br>If unset, will fall back to {option}`mailserver.quota.defaults.perUser` if set.  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.sendOnly` | boolean | `false` | Specifies if the account should be a send-only account.<br><br>Emails sent to send-only accounts will be rejected with the reason configured in {option}`mailserver.accounts.<name>.sendOnlyRejectMessage`.  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.sendOnlyRejectMessage` | string | `"This account cannot receive emails."` | The message returned to the sender for a send-only account.<br><br>See {option}`mailserver.accounts.<name>.sendOnly`.  |
+| `modules.public-services.<name>.mailserver.accounts.<name>.sieveScript` | null or strings concatenated with "\n" | `null` | Per-user sieve script.  |
+| `modules.public-services.<name>.mailserver.dkimDomains.<name>.selectors.<name>.keyFile` | null or path not in the Nix store | `null` | Path to an existing DKIM private key file.<br><br>DKIM keys can be generated using `rspamadm dkim_keygen`.<br><br>This option is mutually exclusive with `keyType` and `keyLength`.  |
+| `modules.public-services.<name>.mailserver.dkimDomains.<name>.selectors.<name>.keyLength` | null or signed integer | `null` | The key length used for generating this DKIM key.<br><br>Only applies for RSA keys, Ed25519 keys use a fixed key size.<br><br>This option is mutually exclusive with `keyFile`.  |
+| `modules.public-services.<name>.mailserver.dkimDomains.<name>.selectors.<name>.keyType` | null or one of "rsa", "ed25519" | `null` | The key type used for generating this DKIM keypair.<br><br>:::{warning} Ed25519 DKIM keys are currently not recommended for sole use, as various DKIM validators out there lack support and consider the keypair invalid. :::<br><br>This option is mutually exclusive with `keyFile`.  |
+| `modules.public-services.<name>.paseo.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.paseo.enable` | boolean | `false` | Whether to enable the shared Paseo user daemon. |
+| `modules.public-services.<name>.paseo.environmentFile` | null or string | `null` | Runtime environment file; null retains the existing per-user ~/paseo/daemon.env location. |
+| `modules.public-services.<name>.paseo.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.paseo.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.paseo.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.ssh.address` | null or non-empty string | `null` | Address that modules.dns and Headscale MagicDNS records return for this hostname; required when enabled. |
+| `modules.public-services.<name>.ssh.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.ssh.enable` | boolean | `false` | Whether to enable an SSH endpoint. |
+| `modules.public-services.<name>.ssh.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.ssh.private` | boolean | `true` | Keep this endpoint out of public CNAME records. |
+| `modules.public-services.<name>.ssh.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.ssh.user` | null or non-empty string | `null` | SSH client login name; does not create a user or grant server access. |
+
+<!-- attos-options:end -->
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/public-services/default.nix)

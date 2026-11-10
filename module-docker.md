@@ -11,12 +11,17 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 
 ## 設定項目
 
-| option | 型・既定値 | 内容 |
-| --- | --- | --- |
-| `modules.docker.enable` | bool、false | 共通Docker設定を有効化 |
-| `virtualisation.docker.autoPrune.enable` | 標準bool、共有既定true | pruneを有効化 |
-| `virtualisation.docker.autoPrune.dates` | 標準schedule、nixpkgs既定 `"weekly"` | prune周期 |
-| `virtualisation.oci-containers.backend` | 標準enum、共有既定 `"docker"` | OCI backend |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.docker.enable` | boolean | `false` | Whether to enable shared Docker and OCI service support. |
+| `modules.docker.networks.<name>.gateway` | null or non-empty string | `null` | Fixed gateway address; requires subnet. |
+| `modules.docker.networks.<name>.options` | attribute set of string | `{ }` | Bridge driver options that the existing network must also carry. |
+| `modules.docker.networks.<name>.subnet` | null or non-empty string | `null` | Fixed subnet in CIDR form; null lets Docker choose and skips the IPAM check. |
+
+<!-- attos-options:end -->
 
 保存先・daemon設定・packageは標準 `virtualisation.docker`、container設定は `virtualisation.oci-containers.containers` を使います。
 

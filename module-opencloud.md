@@ -16,15 +16,25 @@ OpenCloud serverを標準NixOS `services.opencloud`（native systemd）で動か
 
 すべて`modules.public-services."<FQDN>".opencloud`以下に指定します。
 
-| option | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。`config/`・`data/`を含む保存root |
-| `environmentFile` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。`IDM_ADMIN_PASSWORD`等のruntime env |
-| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
+| `modules.opencloud.dataDir` | null or string | `null` | Service root holding config/ (opencloud.yaml, used as OC_CONFIG_DIR) and data/ (the state directory); required when deployed locally. |
+| `modules.opencloud.enable` | boolean | `false` | Whether to enable OpenCloud server. |
+| `modules.opencloud.environmentFile` | null or string | `null` | Runtime environment file for OpenCloud with its credentials (for example the initial admin password); required when deployed locally. |
+| `modules.opencloud.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.public-services.<name>.opencloud.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.opencloud.dataDir` | null or string | `null` | Service root holding config/ (opencloud.yaml, used as OC_CONFIG_DIR) and data/ (the state directory); required when deployed locally. |
+| `modules.public-services.<name>.opencloud.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.opencloud.enable` | boolean | `false` | Whether to enable OpenCloud server. |
+| `modules.public-services.<name>.opencloud.environmentFile` | null or string | `null` | Runtime environment file for OpenCloud with its credentials (for example the initial admin password); required when deployed locally. |
+| `modules.public-services.<name>.opencloud.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.opencloud.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.opencloud.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 指定した値の型・path検査は無効時も適用されます。
 

@@ -18,17 +18,29 @@ Bitwarden互換のパスワード管理サーバーを標準NixOS `services.vaul
 
 公開時は`modules.public-services."<FQDN>".vaultwarden`内に指定します。
 
-| option | 型 | 既定値 | 必須条件・意味 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | このhostnameへの登録を有効化 |
-| `deploy` | `bool` | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | `bool` | `false` | 公開CNAMEから除外し、Traefikのallowlistで制限 |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`vw-data`を含むroot |
-| `environmentFile` | `nullOr absolutePath文字列` | `null` | local配置時必須。credential・mail設定のruntime env |
-| `signupsAllowed` | `bool` | `false` | password自己登録の許可。falseではsignup domain whitelistも空にする（environmentFileは生成した設定の後に読まれるため、そこで指定した値が優先） |
-| `extraHosts` | hostname→非空address文字列のattrset | `{}` | hostの`networking.hosts`（`/etc/hosts`）へ追加するmapping。SMTPの専用リンク等 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 公開登録のみ、有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
+| `modules.public-services.<name>.vaultwarden.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.vaultwarden.dataDir` | null or string | `null` | Service root whose vw-data/ directory is DATA_FOLDER (created when missing); required when deployed locally. |
+| `modules.public-services.<name>.vaultwarden.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.vaultwarden.enable` | boolean | `false` | Whether to enable Vaultwarden password manager. |
+| `modules.public-services.<name>.vaultwarden.environmentFile` | null or string | `null` | Runtime environment file with Vaultwarden credentials (for example ADMIN_TOKEN) and SMTP settings; required when deployed locally. It is read after the generated settings, so its values win. |
+| `modules.public-services.<name>.vaultwarden.extraHosts` | attribute set of non-empty string | `{ }` | Additional hostname-to-address mappings added to the host's /etc/hosts, for example an SMTP gateway on a private link. |
+| `modules.public-services.<name>.vaultwarden.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.vaultwarden.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.vaultwarden.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.vaultwarden.signupsAllowed` | boolean | `false` | SIGNUPS_ALLOWED: allow self-registration. False also sets an empty SIGNUPS_DOMAINS_WHITELIST, since a whitelist admits its domains even with signups off; true leaves the whitelist unset. The environment file is read last and can still set either. |
+| `modules.vaultwarden.dataDir` | null or string | `null` | Service root whose vw-data/ directory is DATA_FOLDER (created when missing); required when deployed locally. |
+| `modules.vaultwarden.enable` | boolean | `false` | Whether to enable Vaultwarden password manager. |
+| `modules.vaultwarden.environmentFile` | null or string | `null` | Runtime environment file with Vaultwarden credentials (for example ADMIN_TOKEN) and SMTP settings; required when deployed locally. It is read after the generated settings, so its values win. |
+| `modules.vaultwarden.extraHosts` | attribute set of non-empty string | `{ }` | Additional hostname-to-address mappings added to the host's /etc/hosts, for example an SMTP gateway on a private link. |
+| `modules.vaultwarden.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.vaultwarden.signupsAllowed` | boolean | `false` | SIGNUPS_ALLOWED: allow self-registration. False also sets an empty SIGNUPS_DOMAINS_WHITELIST, since a whitelist admits its domains even with signups off; true leaves the whitelist unset. The environment file is read last and can still set either. |
+
+<!-- attos-options:end -->
 
 local必須値は`enable && deploy && host == networking.hostName`の設定評価時に要求され、無効時・remote登録時には要求されません。ただし指定した値の型検査は無効時にも適用されます。`absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。ファイルの存在・内容・権限は実行時にconsumerが用意します。
 

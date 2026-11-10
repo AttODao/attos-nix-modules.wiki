@@ -6,23 +6,41 @@
 
 namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で所有OSのOllamaを有効化し、**`webui=true`**でOpen WebUIも有効化します。`webui`の既定はfalseです。単独利用は同じ入力を `modules.ollama`へ指定します（hostname既定localhost、host/deploy/private等不要）。公開recordに`open-webui` serviceはなく、WebUIは`ollama.webui`で有効化します。
 
-| option | 型・既定値 | 意味 |
-| --- | --- | --- |
-| `enable` | bool、false | Ollamaの登録・有効化 |
-| `host` | null / 非空文字列、null | 有効時必須。所有OSの`networking.hostName` |
-| `deploy` | bool、true | falseは管理外登録だけ。local serviceを作らない |
-| `private` | bool、false | CNAME除外・WebUI gateway allowlist |
-| `webui` | bool、false | local Open WebUI・Docker/Open Terminal依存とHTTP routeを有効化 |
-| `package` | native package型・既定 | CPU/Vulkan等のbackend package |
-| `home` | native string型、`/var/lib/ollama` | 既存service home |
-| `modelsDir` | native string型、実効home配下`models` | 既存model保存先 |
-| `listenAddress` | native host型、`127.0.0.1` | native `services.ollama.host`。所有OSを指定する`host`とは別 |
-| `port` | native port型、11434 | listener port |
-| `loadModels` | native string list型、`[]` | 起動後に取得するモデル |
-| `environmentVariables` | native string attrs型、`{}` | 共有既定へkeyごとにmerge。非秘密のみ |
-| `dataDir` | null / runtime絶対path文字列、null | WebUI local有効時だけ必須。既存UI data/auth root |
-| `ollamaUrl` | null / 非空文字列、null | 公開WebUI local有効時だけ必須。containerから到達するOllama URL |
-| `backendUrl` | null / 非空文字列、null | `webui=true`の有効時必須。`http://<address>:<port>`形式のWebUI gateway upstreamかつ所有hostのpublish先（container 8080） |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.ollama.dataDir` | null or string | `null` | Open WebUI root whose data/ directory holds its database and secret key; required when webui is enabled. |
+| `modules.ollama.enable` | boolean | `false` | Whether to enable Ollama with optional Open WebUI. |
+| `modules.ollama.environmentVariables` | attribute set of string | `{ }` | Set arbitrary environment variables for the ollama service.<br><br>Be aware that these are only seen by the ollama server (systemd service), not normal invocations like `ollama run`. Since `ollama run` is mostly a shell around the ollama server, this is usually sufficient.  |
+| `modules.ollama.home` | string | `"/var/lib/ollama"` | The home directory that the ollama service is started in.  |
+| `modules.ollama.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.ollama.listenAddress` | string | `"127.0.0.1"` | Address the native Ollama API listens on (services.ollama.host). The module never opens the firewall for it; admit clients with the consumer's source/interface rules. |
+| `modules.ollama.loadModels` | list of string | `[ ]` | Download these models using `ollama pull` as soon as `ollama.service` has started.<br><br>This creates a systemd unit `ollama-model-loader.service`. Use `services.ollama.syncModels` to automatically remove any models not currently declared here.<br><br>Search for models of your choice from: &lt;https://ollama.com/library&gt;  |
+| `modules.ollama.modelsDir` | string | `"\${config.services.ollama.home}/models"` | The directory that the ollama service will read models from and download new models to.  |
+| `modules.ollama.ollamaUrl` | null or non-empty string | `null` | Ollama URL that Open WebUI calls. Standalone defaults to http://127.0.0.1:&lt;services.ollama.port&gt; (the container uses host networking); a public WebUI requires an address reachable from the container's Docker bridge. Routing and firewall stay with the consumer. |
+| `modules.ollama.package` | package | `pkgs.ollama` | The ollama package to use. Different packages use different hardware acceleration.<br><br>- `ollama`: default behavior; usually equivalent to `ollama-cpu` - if `nixpkgs.config.rocmSupport` is enabled, is equivalent to `ollama-rocm` - if `nixpkgs.config.cudaSupport` is enabled, is equivalent to `ollama-cuda` - otherwise defaults to `ollama-cpu` - `ollama-cpu`: disable GPU; only use CPU - `ollama-rocm`: supported by most modern AMD GPUs - may require overriding gpu type with `services.ollama.rocmOverrideGfx` if rocm doesn't detect your AMD gpu - `ollama-cuda`: supported by most modern NVIDIA GPUs - `ollama-vulkan`: supported by most GPUs  |
+| `modules.ollama.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `11434` | Which port the ollama server listens to.  |
+| `modules.ollama.webui` | boolean | `false` | Also run the Open WebUI frontend in Docker. A public deployment then enables Open Terminal on the same host and needs an enabled SearXNG registry entry. False runs only Ollama and creates no HTTP proxy route. |
+| `modules.public-services.<name>.ollama.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.ollama.dataDir` | null or string | `null` | Open WebUI root whose data/ directory holds its database and secret key; required when webui is enabled. |
+| `modules.public-services.<name>.ollama.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.ollama.enable` | boolean | `false` | Whether to enable Ollama with optional Open WebUI. |
+| `modules.public-services.<name>.ollama.environmentVariables` | attribute set of string | `{ }` | Set arbitrary environment variables for the ollama service.<br><br>Be aware that these are only seen by the ollama server (systemd service), not normal invocations like `ollama run`. Since `ollama run` is mostly a shell around the ollama server, this is usually sufficient.  |
+| `modules.public-services.<name>.ollama.home` | string | `"/var/lib/ollama"` | The home directory that the ollama service is started in.  |
+| `modules.public-services.<name>.ollama.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.ollama.listenAddress` | string | `"127.0.0.1"` | Address the native Ollama API listens on (services.ollama.host). The module never opens the firewall for it; admit clients with the consumer's source/interface rules. |
+| `modules.public-services.<name>.ollama.loadModels` | list of string | `[ ]` | Download these models using `ollama pull` as soon as `ollama.service` has started.<br><br>This creates a systemd unit `ollama-model-loader.service`. Use `services.ollama.syncModels` to automatically remove any models not currently declared here.<br><br>Search for models of your choice from: &lt;https://ollama.com/library&gt;  |
+| `modules.public-services.<name>.ollama.modelsDir` | string | `"\${config.services.ollama.home}/models"` | The directory that the ollama service will read models from and download new models to.  |
+| `modules.public-services.<name>.ollama.ollamaUrl` | null or non-empty string | `null` | Ollama URL that Open WebUI calls. Standalone defaults to http://127.0.0.1:&lt;services.ollama.port&gt; (the container uses host networking); a public WebUI requires an address reachable from the container's Docker bridge. Routing and firewall stay with the consumer. |
+| `modules.public-services.<name>.ollama.package` | package | `pkgs.ollama` | The ollama package to use. Different packages use different hardware acceleration.<br><br>- `ollama`: default behavior; usually equivalent to `ollama-cpu` - if `nixpkgs.config.rocmSupport` is enabled, is equivalent to `ollama-rocm` - if `nixpkgs.config.cudaSupport` is enabled, is equivalent to `ollama-cuda` - otherwise defaults to `ollama-cpu` - `ollama-cpu`: disable GPU; only use CPU - `ollama-rocm`: supported by most modern AMD GPUs - may require overriding gpu type with `services.ollama.rocmOverrideGfx` if rocm doesn't detect your AMD gpu - `ollama-cuda`: supported by most modern NVIDIA GPUs - `ollama-vulkan`: supported by most GPUs  |
+| `modules.public-services.<name>.ollama.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `11434` | Which port the ollama server listens to.  |
+| `modules.public-services.<name>.ollama.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.ollama.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.ollama.webui` | boolean | `false` | Also run the Open WebUI frontend in Docker. A public deployment then enables Open Terminal on the same host and needs an enabled SearXNG registry entry. False runs only Ollama and creates no HTTP proxy route. |
+
+<!-- attos-options:end -->
 
 backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Terminal・UI secret・検索登録・`backendUrl`は不要です。
 

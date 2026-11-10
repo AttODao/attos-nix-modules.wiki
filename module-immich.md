@@ -16,14 +16,23 @@
 
 公開登録は`modules.public-services."<FQDN>".immich`以下です。単独入口`modules.immich`は`host`/`deploy`/`private`/`backendUrl`を持たず`hostname`（既定`"localhost"`）を持ちます。同じOSで単独入口と公開local配備は併用できません。
 
-| option | 型 | 既定値 | 用途・必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | bool | `false` | 公開サービス登録を有効化 |
-| `deploy` | bool | `true` | 所有hostに配備（既定true）。`false`は登録のみ |
-| `private` | bool | `false` | 公開CNAMEから除外し、Traefikでallowlist制限 |
-| `host` | null またはnonEmptyStr | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `backendUrl` | null またはnonEmptyStr | `null` | 有効時必須。`http://<address>:<port>`形式のgateway upstreamかつ所有hostのlisten先 |
-| `dataDir` | null または絶対runtime path文字列 | `null` | `enable && deploy && host == networking.hostName`の評価時に必須。mediaを置く`library`のroot |
+| `modules.immich.dataDir` | null or string | `null` | Persistent Immich root whose library/ directory holds the media, bound to /data for immich-server only (the database stores /data paths from the official image); required when deployed locally. |
+| `modules.immich.enable` | boolean | `false` | Whether to enable shared Immich photo service. |
+| `modules.immich.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.public-services.<name>.immich.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.immich.dataDir` | null or string | `null` | Persistent Immich root whose library/ directory holds the media, bound to /data for immich-server only (the database stores /data paths from the official image); required when deployed locally. |
+| `modules.public-services.<name>.immich.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.immich.enable` | boolean | `false` | Whether to enable shared Immich photo service. |
+| `modules.public-services.<name>.immich.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.immich.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
+| `modules.public-services.<name>.immich.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+
+<!-- attos-options:end -->
 
 型・path検査は値を指定すれば無効時にも適用されます。remote登録では`dataDir`を要求せず、local unit・依存を生成しません。
 

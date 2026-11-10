@@ -19,27 +19,48 @@
 
 公開時は`modules.public-services."<FQDN>".mcsmanager`内に指定します。単独利用の`modules.mcsmanager`には`host`・`deploy`・`private`・`backendUrl`・`backendAddress`がなく、代わりに`hostname`（既定`"localhost"`）があります。
 
-| 独自option | 型 | 既定値 | 必須条件 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `enable` | `bool` | `false` | 登録・配置を有効化 |
-| `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
-| `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
-| `private` | `bool` | `true` | Traefik有効時は`true`必須。管理UI/API・daemonのみ制限し、ゲームportは制限しない |
-| `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。`/`は不可。`web/`・`daemon/`を含むroot |
-| `webUser` | `nullOr nonEmptyStr` | `null` | local配置時必須。既存の非root・Docker非所属account |
-| `daemonUser` | `nullOr nonEmptyStr` | `null` | local配置時必須。同条件で`webUser`と別account |
-| `group` | `nullOr nonEmptyStr` | `null` | local配置時必須。既存の非root・非`docker` group |
-| `daemonKeyFile` | `nullOr absolutePath文字列` | `null` | `generateDaemonKey = false`のlocal配置時必須。平文daemon keyのruntime path |
-| `generateDaemonKey` | `bool` | `false` | `true`なら`${dataDir}/daemon-key`を初回生成。`daemonKeyFile`はnullか同path |
-| `initialAdminFile` | `nullOr absolutePath文字列` | `null` | 任意。`userName`とbcrypt `passWord`のruntime JSON |
-| `listenAddress` | `nonEmptyStr` | `"127.0.0.1"` | web/daemonのbind address。単独利用では常に`127.0.0.1` |
-| `webPort` | `port` | `23333` | `daemonPort`と別値。ゲームportと重複不可 |
-| `daemonPort` | `port` | `24444` | 同上 |
-| `backendUrl` | `nullOr (strMatching "https?://[^[:space:]]+")` | `null` | Traefik有効時必須。gatewayから届く管理web upstream |
-| `daemonBackendUrl` | `nullOr (strMatching "https?://[^[:space:]]+")` | `null` | Traefik有効時必須。gatewayから届くdaemon upstream |
-| `backendAddress` | `nullOr nonEmptyStr` | `null` | `tcpPorts`/`udpPorts`指定時必須。port無しのゲームbackend address |
-| `tcpPorts` | `listOf port` | `[]` | gatewayが転送するゲームTCP port |
-| `udpPorts` | `listOf port` | `[]` | gatewayが転送するゲームUDP port |
+| `modules.mcsmanager.daemonBackendUrl` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Daemon upstream reachable by the same HTTPS gateway; route /daemon/ without stripping its prefix. |
+| `modules.mcsmanager.daemonKeyFile` | null or string | `null` | Runtime plaintext daemon authentication key, loaded with systemd credentials. Required unless generateDaemonKey is true. Never supply a Nix path literal or key contents. |
+| `modules.mcsmanager.daemonPort` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `24444` | Daemon HTTP/WebSocket listener under /daemon/; never opened by this module. |
+| `modules.mcsmanager.daemonUser` | null or non-empty string | `null` | Existing non-root account running the daemon and native game processes; must differ from webUser. |
+| `modules.mcsmanager.dataDir` | null or string | `null` | Consumer-owned state root; web and daemon state are kept in separate subdirectories. |
+| `modules.mcsmanager.enable` | boolean | `false` | Whether to enable MCSManager game management. |
+| `modules.mcsmanager.generateDaemonKey` | boolean | `false` | Generate dataDir/daemon-key atomically on first startup, privately as root; never replace an existing key. daemonKeyFile must be null or that same path. False uses a consumer-supplied runtime credential. |
+| `modules.mcsmanager.group` | null or non-empty string | `null` | Existing non-Docker group used by both service accounts (state files remain private to their owner). |
+| `modules.mcsmanager.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
+| `modules.mcsmanager.initialAdminFile` | null or string | `null` | Optional runtime JSON initial administrator (userName and bcrypt passWord hash); only used when no users exist. Null uses the official initialization UI over the private management route. |
+| `modules.mcsmanager.listenAddress` | non-empty string | `"127.0.0.1"` | Management web/daemon bind address. Public deployments may select a gateway-only backend interface; consumer firewall must deny direct non-gateway access. Standalone remains loopback-only. |
+| `modules.mcsmanager.tcpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ ]` | Game TCP ports forwarded independently by the gateway; private applies only to management. Does not open the host firewall or choose game listeners. |
+| `modules.mcsmanager.udpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ ]` | Game UDP ports forwarded independently by the gateway; private applies only to management. Does not open the host firewall or choose game listeners. |
+| `modules.mcsmanager.webPort` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `23333` | Management web HTTP listener; never opened by this module. |
+| `modules.mcsmanager.webUser` | null or non-empty string | `null` | Existing non-root account running the management web service. |
+| `modules.public-services.<name>.mcsmanager.backendAddress` | null or non-empty string | `null` | Native game backend address reachable by the gateway; independent of management visibility. |
+| `modules.public-services.<name>.mcsmanager.backendUrl` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Management web upstream reachable by the HTTPS gateway. |
+| `modules.public-services.<name>.mcsmanager.daemonBackendUrl` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Daemon upstream reachable by the same HTTPS gateway; route /daemon/ without stripping its prefix. |
+| `modules.public-services.<name>.mcsmanager.daemonKeyFile` | null or string | `null` | Runtime plaintext daemon authentication key, loaded with systemd credentials. Required unless generateDaemonKey is true. Never supply a Nix path literal or key contents. |
+| `modules.public-services.<name>.mcsmanager.daemonPort` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `24444` | Daemon HTTP/WebSocket listener under /daemon/; never opened by this module. |
+| `modules.public-services.<name>.mcsmanager.daemonUser` | null or non-empty string | `null` | Existing non-root account running the daemon and native game processes; must differ from webUser. |
+| `modules.public-services.<name>.mcsmanager.dataDir` | null or string | `null` | Consumer-owned state root; web and daemon state are kept in separate subdirectories. |
+| `modules.public-services.<name>.mcsmanager.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
+| `modules.public-services.<name>.mcsmanager.enable` | boolean | `false` | Whether to enable MCSManager game management. |
+| `modules.public-services.<name>.mcsmanager.generateDaemonKey` | boolean | `false` | Generate dataDir/daemon-key atomically on first startup, privately as root; never replace an existing key. daemonKeyFile must be null or that same path. False uses a consumer-supplied runtime credential. |
+| `modules.public-services.<name>.mcsmanager.group` | null or non-empty string | `null` | Existing non-Docker group used by both service accounts (state files remain private to their owner). |
+| `modules.public-services.<name>.mcsmanager.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
+| `modules.public-services.<name>.mcsmanager.initialAdminFile` | null or string | `null` | Optional runtime JSON initial administrator (userName and bcrypt passWord hash); only used when no users exist. Null uses the official initialization UI over the private management route. |
+| `modules.public-services.<name>.mcsmanager.listenAddress` | non-empty string | `"127.0.0.1"` | Management web/daemon bind address. Public deployments may select a gateway-only backend interface; consumer firewall must deny direct non-gateway access. Standalone remains loopback-only. |
+| `modules.public-services.<name>.mcsmanager.private` | boolean | `true` | Restrict management UI/API and daemon HTTP/WebSocket to private networks. Does not restrict game ports. |
+| `modules.public-services.<name>.mcsmanager.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.mcsmanager.tcpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ ]` | Game TCP ports forwarded independently by the gateway; private applies only to management. Does not open the host firewall or choose game listeners. |
+| `modules.public-services.<name>.mcsmanager.udpPorts` | list of 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `[ ]` | Game UDP ports forwarded independently by the gateway; private applies only to management. Does not open the host firewall or choose game listeners. |
+| `modules.public-services.<name>.mcsmanager.webPort` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `23333` | Management web HTTP listener; never opened by this module. |
+| `modules.public-services.<name>.mcsmanager.webUser` | null or non-empty string | `null` | Existing non-root account running the management web service. |
+
+<!-- attos-options:end -->
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。account/groupは`users.users`・`users.groups`に宣言済みで、UID/GIDが0でないことをassertionで検査します。
 

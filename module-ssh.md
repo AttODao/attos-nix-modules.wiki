@@ -102,6 +102,18 @@ DNSの実運用には[dns](module-dns)等を別途設定します。local server
 - 多重化した接続は最大10分残ります。
 - endpointの`private`は掲載方針であり、SSH serverそのもののACLではありません。
 
+## option一覧
+
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.ssh.enable` | boolean | `false` | Whether to enable shared SSH client configuration. |
+| `modules.ssh.server.enable` | boolean | `false` | Whether to enable localhost-only SSH server. |
+
+<!-- attos-options:end -->
+
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ssh/default.nix): enable-only APIとHM接続。

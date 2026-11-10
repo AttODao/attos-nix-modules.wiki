@@ -12,9 +12,16 @@
 
 ## 設定項目
 
-| 独自option | 型 | 既定値・必須条件 |
-| --- | --- | --- |
-| `modules.login-pin.enable` | bool | `false`。有効時の追加独自入力なし。認証成功には実行時のPIN DBが必要 |
+<!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.login-pin.enable` | boolean | `false` | Whether to enable 6-digit PIN authentication for one account on greetd and TTY login. |
+| `modules.login-pin.pinDatabaseFile` | null or string | `null` | Absolute runtime path of the pam_userdb database (ending in .db); required when enabled. Supply a decrypted secret, or point at /etc/security/login-pin/pins.db to manage it on the host with the installed set-login-pin command. |
+| `modules.login-pin.user` | null or non-empty string | `null` | Only account that may log in with a PIN; required when enabled. Other users skip the PIN prompt and authenticate with their password. |
+
+<!-- attos-options:end -->
 
 関連する標準optionと実行時入力:
 
