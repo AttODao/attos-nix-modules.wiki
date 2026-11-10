@@ -65,10 +65,10 @@ UIを使う場合は[Open Terminal](module-open-terminal)の`dataDir/environment
 
 | 対象 | 既定 |
 | --- | --- |
-| Open WebUI | `ghcr.io/open-webui/open-webui:v0.12.3@sha256:a537bbe1e6b428820f52ed4a029d7fff97062e24d5cf32c365fba36fd0542def`（tag・digest固定） |
-| Open Terminal | `ghcr.io/open-webui/open-terminal:0.14.2@sha256:b3a8f4bfb649824e686c3c7d60ab928553466023aba8ef46056d7deafc7a9392`（tag・digest固定） |
+| Open WebUI | tag・digest固定のimage。値は[ollama/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix)を参照 |
+| Open Terminal | tag・digest固定のimage。値は[open-terminal/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix)を参照 |
 
-Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10m、`syncModels=false`、`openFirewall=false`を共有既定とします（公開record・単独利用共通）。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
+Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10mを共有既定とします（公開record・単独利用共通）。`syncModels`・`openFirewall`はupstream既定のfalseのままで、宣言外のモデルを消さず、firewallも開けません。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
 
 home/modelsDirのmountとnetwork-onlineを待ち、異常終了時5秒後に再起動します。WebUIはbridge・Ollama・model-loaderの後に起動します。
 
