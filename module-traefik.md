@@ -24,6 +24,7 @@
 | `modules.traefik.fail2ban.enable` | boolean | `false` | Whether to enable host-wide bans for verified Web login failure signatures (requires accessLog.enable). |
 | `modules.traefik.listenServices` | list of string matching the pattern [^[:space:]/]+\.service | `[ ]` | Network setup services pulled in and ordered before Traefik, for listeners bound to addresses those services create. |
 | `modules.traefik.privateNetworks` | list of non-empty string | `[ ]` | Consumer-owned IP ranges allowed to access private HTTP/TCP services; required when private routes are registered. |
+| `modules.traefik.readTimeout` | null or non-empty string | `null` | Maximum time the HTTPS entrypoint (websecure) spends reading a whole request, including its body (Traefik `respondingTimeouts.readTimeout`, e.g. `"15m"`). Null keeps Traefik's default of 60 seconds, which aborts slower uploads (large binary cache pushes, media uploads) with 499/504. A longer value also gives slow clients more time, so raise it only as far as the uploads need. |
 
 <!-- attos-options:end -->
 
