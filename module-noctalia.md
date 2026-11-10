@@ -6,7 +6,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 
 ## Packageとバージョン
 
-- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`。`modules.noctalia.package`で別inputの固定packageを渡せます（host側の既存versionを更新せず保持する用途など）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
+- HM nativeの`programs.noctalia`を使用し、packageは標準の`pkgs.noctalia`（変えるときは標準HM `programs.noctalia.package`）。常に`pkgs.wl-clipboard`、録画有効時のみNixOSの`programs.gpu-screen-recorder.package`（既定`pkgs.gpu-screen-recorder`）を追加。保存先作成には`pkgs.coreutils`。
 - HM sourceの固定は共有`flake.nix`・`flake.lock`を参照してください。Noctalia package versionを固定するものではありません。
 - Everforestは[community-palettes](https://github.com/noctalia-dev/community-palettes)由来のJSONを同梱します。palette専用flake inputは不要です。W Engine有効時はlinux-wallpaperengine・util-linux・procpsを追加し、pluginがPATHから呼ぶengine・setsid・kill・pkillを供給します。
 
@@ -20,7 +20,7 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `modules.noctalia.calendar.accounts` | attrs of typed submodule | `{}`。account IDをkeyにする（下表） |
 | `modules.noctalia.screenRecorder.enable` | bool | `false`。Noctalia有効時のみ録画設定を追加 |
 | `modules.noctalia.screenRecorder.source` | non-empty string | `"portal"` |
-| `modules.noctalia.screenRecorder.codec` | non-empty string | `"h264"` |
+| `modules.noctalia.screenRecorder.codec` | enum (`h264` `hevc` `av1` `vp8` `vp9`) | `"h264"` |
 | `modules.noctalia.idle.lockAfter` | null or positive int | `null`。lockまでのidle秒数 |
 | `modules.noctalia.idle.screenOffAfter` | null or positive int | `null`。screen offまでのidle秒数 |
 | `modules.noctalia.idle.suspendAfter` | null or positive int | `null`。lock-and-suspendまでのidle秒数 |
@@ -40,39 +40,15 @@ Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palett
 | `calendars` | list of string | `[]` |
 | `passwordFile` | null or absolute runtime path string | `null`。Nix store path（store rootも）、`:`、改行・CRを拒否 |
 
-通常のlocation、CalDAV account、dock、録画source/codecの選択にはpublic `modules.noctalia.*`を推奨します。source/codecはenumではなく空でない文字列で、plugin・GPUが理解する値かはconsumerが確認します。
+通常のlocation、CalDAV account、dock、録画source/codecの選択にはpublic `modules.noctalia.*`を推奨します。codecはrecorder pluginの`video_codec`の選択肢に限るenumです（範囲外はNoctaliaが警告してh264で録るため）。sourceは空でない文字列で、pluginが理解する値かはconsumerが確認します。`"portal"`以外のsourceはgpu-screen-recorderのKMS helperを使うため、`programs.gpu-screen-recorder`も既定で有効にします。
 
 accountsはすべてのHMユーザーへ`programs.noctalia.settings.calendar.account.<id>`の調整可能な既定として渡されます。`type = "caldav"`、`provider = "custom"`、`server_url = serverUrl`と他のfieldsを生成し、`passwordFile != null`時だけ`credential_source = "file"`と`password_file`を追加します。nullは資格情報を生成しません。
 
 関連する標準HM option（`home-manager.users.<user>`以下）:
 
-- `programs.noctalia.{enable,package,settings,customPalettes,systemd.enable,checkConfig}`。共有ではenableをtrue、Everforestをcustom paletteとして登録。systemd serviceは自動有効化しません。
+- `programs.noctalia.{enable,package,settings,customPalettes,systemd.enable,checkConfig}`。共有ではenableをtrue、Everforestをcustom paletteとして登録。`systemd.enable`はHMの既定（false）のままで、使う場合はユーザーごとに標準optionで有効にし、追加の依存は`systemd.user.services.noctalia.Unit`へ書きます。
 - `xdg.userDirs.videos`: 録画先の基準。既定は`${config.xdg.userDirs.videos}/Recordings`。標準`programs.noctalia.settings.plugin_settings."noctalia/screen_recorder".directory`で変更した場合、標準HM `systemd.user.tmpfiles.rules`もその有効な保存先を0755で作成します（activationとログイン時）。既存の録画内容は削除・置換しません。
 - 録画時はplugin `noctalia/screen_recorder`、widget、bar項目、`gpu-screen-recorder`をまとめて追加。directory / source / codec、dockのpinned list、accountの各field、非nullのlocation addressは`mkDefault`です。
-
-### Package・launcher・依存
-
-| option | 型 | 既定値 |
-| --- | --- | --- |
-| `modules.noctalia.package` | null or package | null（host package維持） |
-| `modules.noctalia.systemd.enable` | bool | false |
-| `modules.noctalia.systemd.requires` | list of non-empty strings | [] |
-| `modules.noctalia.systemd.after` | list of non-empty strings | [] |
-
-package/launcherは全HMユーザーの標準optionへ`mkDefault`で渡します。requires/afterは**実効HM systemd launcherがtrueの場合だけ**Noctalia unitへ追加し、upstreamのgraphical-session依存を保持します。unit名は`.service`等を含む完全名。依存先の作成はしません。Noctalia無効時はpackage/dependencyを指定してもserviceを作りません。
-
-Hyprlandの共有compositor hookは実効launcherを見て直接起動を省略するため、systemdとの二重起動を避けます。別inputの固定packageを使う例:
-
-```nix
-modules.noctalia = {
-  package = inputs.desktop-noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
-  systemd = {
-    enable = true;
-  };
-};
-```
-
-packageの取得元・pinはconsumerに残し、sourceの再取得やversion更新は行いません。
 
 ### Idleとcommunity plugin
 
@@ -93,11 +69,11 @@ serviceは起動時に`pkill linux-wallpaper`で既存processを停止し、`cur
 
 ### 共有の見た目・挙動
 
-上bar（thickness 34・opacity 0.92・radius 10）にはlauncher、clock、sysmon、active window、workspaces、media、tray、notifications、clipboard、network、bluetooth、volume、brightness、battery、control-center、sessionを配置。録画・Headroom・W Engineは各有効時だけwidgetを追加します。
+上bar（opacity 0.92・radius 10。位置・thicknessはNoctaliaの既定（top・34））にはlauncher、clock、sysmon、active window、workspaces、media、tray、notifications、clipboard、network、bluetooth、volume、brightness、battery、control-center、sessionを配置。録画・Headroom・W Engineは各有効時だけwidgetを追加します。
 
-dockは下、running appとdots表示、全monitor対象。darkのEverforest、時刻24時間（`{:%H:%M}`）、日付`%Y-%m-%d`、avatarは各HOMEの`.face`、アプリはsystemd serviceとして起動。weatherは摂氏、calendarは15分更新、nightlightはforce有効で昼6500K/夜4500Kです。
+dockは有効でlauncherを先頭に置き、dots表示（下・running app表示・全monitor対象はNoctaliaの既定）。Everforestのcustom palette（dark・時刻24時間・weather有効でmetric・calendarの15分更新はNoctaliaの既定のまま）、日付`%Y-%m-%d`、avatarは各HOMEの`.face`、アプリはsystemd serviceとして起動。calendarは有効、nightlightはforce有効で昼6500K/夜4500Kです。
 
-launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window switcherはMRU順です。hot cornerは有効でdelay 150ms・左上launcherです。network widgetは既定の表示です（VPN名はTailscaleのinterfaceがNetworkManagerのVPNではないため出ません。Tailscaleは`tailscale.enable`のplugin）。スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`へ保存し、Noctaliaが保存時にdirectoryを作るためtmpfiles・`.keep`は不要です。
+panelはglass（launcherのfloating・control center/sessionのattachedはNoctaliaの既定）、polkit agent有効、lockscreenはblurred desktop、window switcherはMRU順です。hot cornerは有効でdelay 150ms・左上launcherです。network widgetは既定の表示です（VPN名はTailscaleのinterfaceがNetworkManagerのVPNではないため出ません。Tailscaleは`tailscale.enable`のplugin）。スクリーンショットは`${xdg.userDirs.pictures}/Screenshots`へ保存し、Noctaliaが保存時にdirectoryを作るためtmpfiles・`.keep`は不要です。
 
 `wallpaper.enabled`の既定は、neowall・標準HM `services.linux-wallpaperengine.enable`・W Engineのいずれかが有効ならfalse、それ以外はtrueです。外部壁紙とNoctaliaの全画面background surfaceを二重描画させません。この既定値を主張する共有moduleはNoctaliaだけです。
 
@@ -112,7 +88,6 @@ launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window
   };
   modules.noctalia = {
     enable = true;
-    systemd.enable = true;
     dock.pinned = [ "footclient" ];
     idle = { lockAfter = 600; screenOffAfter = 660; };
     headroom.enable = true;
@@ -136,7 +111,7 @@ launcherはfloating、polkit agent有効、lockscreenはblurred desktop、window
 }
 ```
 
-[Hyprland](module-hyprland)の共有hookは実効 `programs.noctalia.systemd.enable` がtrueなら直接起動しません。共通のlauncher選択は `modules.noctalia.systemd.enable`を使えます。録画時のXDG保存先を明示したい場合は[userDirs](module-userDirs)も選択します。
+[Hyprland](module-hyprland)の共有hookは実効 `programs.noctalia.systemd.enable` がtrueなら直接起動せず、systemdとの二重起動を避けます。録画時のXDG保存先を明示したい場合は[userDirs](module-userDirs)も選択します。
 
 ## 設定の注意
 

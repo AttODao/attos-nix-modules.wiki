@@ -20,15 +20,12 @@ XDG user directoriesを各ユーザーのHOMEまたは指定したruntime保存�
 関連する標準HM option（`home-manager.users.<user>`以下）:
 
 - `xdg.enable = true`、`xdg.userDirs.enable = true`、`createDirectories = true`。
-- `xdg.userDirs.{desktop,documents,download,music,pictures,publicShare,templates,videos}`を以下のpathに設定。
+- `xdg.userDirs.{documents,download,music,pictures,videos}`を以下のpathに設定。`desktop`・`publicShare`・`templates`はHMの既定（HOME直下の`Desktop`・`Public`・`Templates`）のままです。
 - `home.homeDirectory`はNixOSのユーザー定義由来で、常にHOME側の基準です。共有moduleに別のHOME aliasはありません。
 - 共有moduleは`projects`を指定しないため標準の`${HOME}/Projects`も既定で作成対象です。
 
 | 標準field | 基準directory | 末尾 |
 | --- | --- | --- |
-| `desktop` | homeDirectory | `Desktop` |
-| `publicShare` | homeDirectory | `Public` |
-| `templates` | homeDirectory | `Templates` |
 | `documents` | dataDirectory | `Documents` |
 | `download` | dataDirectory | `Downloads` |
 | `music` | dataDirectory | `Music` |

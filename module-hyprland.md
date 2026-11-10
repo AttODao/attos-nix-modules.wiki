@@ -35,9 +35,9 @@ monitorは`modules.hyprland.settings.monitor`で指定します。未指定時�
 
 関連する標準option:
 
-- NixOS: `programs.hyprland.enable = true`、`withUWSM = true`、`programs.dconf.enable = true`、`services.gvfs.enable = true`。
-- NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`（ただし`virtualisation.incus.agent.enable`時の`HandlePowerKey`はIncusのgraceful停止用に`"poweroff"`）。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。
-- HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`、`xwayland.enable = true`。`package`・`portalPackage`はNixOSの選択値を`mkDefault`で引き継ぎ、標準HMのpackage/null指定で置換できます。`settings`の調整値は葉・リスト全体が`mkDefault`（Luaの`_type` markerは一塊のまま）なので通常代入で変更できます。
+- NixOS: `programs.hyprland.enable = true`、`withUWSM = true`、`services.gvfs.enable = true`（dconfは`programs.hyprland`が既定で有効にする）。
+- NixOS: `services.logind.settings.Login.HandlePowerKey`・`HandlePowerKeyLongPress`は`"ignore"`（電源キーはHyprlandのbindでlockと画面offにする）。蓋対応時は`HandleLidSwitch`・`HandleLidSwitchExternalPower`・`HandleLidSwitchDocked`も`"ignore"`。いずれも`mkDefault`で、logind.confが変わるとlogindをreloadします。
+- HM: `home-manager.users.<user>.wayland.windowManager.hyprland`。`enable = true`、`configType = "lua"`、`systemd.enable = false`（起動はUWSM）。XWaylandはHMの既定（有効）のままです。`package`・`portalPackage`はNixOSの選択値を`mkDefault`で引き継ぎ、標準HMのpackage/null指定で置換できます。`settings`の調整値は葉・リスト全体が`mkDefault`（Luaの`_type` markerは一塊のまま）なので通常代入で変更できます。
 - HM: `xdg.userDirs.pictures`がスクリーンショット先の基準です。
 
 ### 主な操作・起動設定

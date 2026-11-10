@@ -20,18 +20,18 @@ Zsh・Starship・autosuggestion / syntax highlighting pluginは標準NixOS / HM 
 | NixOS | `programs.starship.enable=true`と共通`settings` |
 | HM | `programs.zsh.enable=true`のみ（plugin・Starshipは有効化しない） |
 
-Starshipの`settings`は、`pkgs.starship`の`share/starship/presets/gruvbox-rainbow.toml`（upstream preset）を読み込み、次の差分だけを上書きします。
+Starshipの`settings`は、共有repoへコピーしたupstream preset（`modules/zsh/gruvbox-rainbow.toml`。写し元のStarship versionは`settings.nix`のコメント）を読み込み、次の差分だけを上書きします。評価時に`pkgs.starship`の中身は読みません（IFDを避けるため）。
 
 - `os.symbols.NixOS`をNixOS icon `󱄅`に変更
 - `c` / `cpp` / `haskell` / `pixi`のsymbolを変更し、`cpp`を有効化
 - `conda`のsymbolと`format`を変更
 
-preset本体は利用ホストの`pkgs.starship`に追従するため、Starship更新でprompt表示が変わる場合があります。
+preset本体はコピーなので、Starshipを更新してもpromptの設定は変わりません。upstream presetの変更を取り込むときはファイルを差し替えます。
 
 ## 設定例
 
 ```nix
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 {
   users.users.alice = {
     isNormalUser = true;
@@ -43,8 +43,8 @@ preset本体は利用ホストの`pkgs.starship`に追従するため、Starship
     home.stateVersion = "25.11";
     programs.zsh.shellAliases.ll = "ls -lah";
   };
-  # promptはNixOS側で調整する
-  programs.starship.settings.time.time_format = lib.mkForce "%T";
+  # promptはNixOS側で調整する（共有値は各leafがmkDefault）
+  programs.starship.settings.time.time_format = "%T";
 }
 ```
 
@@ -53,7 +53,7 @@ HMなしでもNixOS側のZsh / Starshipは有効化できます。
 ## 設定の注意
 
 - enableだけでは`users.defaultUserShell`や各ユーザーのshellを変更しません。
-- plugin・promptはNixOSのsystem-wide設定だけで、HM側の`programs.starship`は有効化しません。prompt調整はNixOSの`programs.starship.settings`へ書きます。共有値は通常優先度のため、既存キーの変更には`lib.mkForce`が必要です。
+- plugin・promptはNixOSのsystem-wide設定だけで、HM側の`programs.starship`は有効化しません。prompt調整はNixOSの`programs.starship.settings`へ書きます。共有値（presetを含む）は各leafが`mkDefault`のため、通常代入で一部のキーだけ変えられます。`autosuggestions`・`syntaxHighlighting`のenableも`mkDefault`です。
 - promptはNerd Font glyphを多数使用します。fontの導入・terminalのfont指定は別設定です。[fonts](module-fonts)等を利用側で選択します。
 - HMユーザー側で`programs.starship.enable`や手書きinitにより別途promptを初期化すると、system zshrcのStarshipと二重初期化になります。
 

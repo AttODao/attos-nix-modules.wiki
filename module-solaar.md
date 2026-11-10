@@ -10,26 +10,26 @@ MX Master 4 の置き換えには [attos-mouse](module-attos-mouse) を使用で
 
 - SolaarはNixOS標準の`programs.solaar.package`をsystem packageとuser serviceの実行先に使用します。Kandoは`pkgs.kando`です。Noctalia commandはHMの`programs.noctalia.package`を参照します。
 - すべて利用ホストのnixpkgsに依存。
-- 同梱`config.yaml`先頭の`1.1.19`はSolaarが設定ファイルに書く記録値です。実行packageのversion固定ではありません。
 
 ## 設定項目
 
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.solaar.enable` | bool | `false`。追加必須独自値なし。対応deviceと実行環境は別途必要 |
+| `modules.solaar.deviceConfig` | null or path | `null`。Solaarの`config.yaml`（device serial・unit ID・設定値）。nullならSolaarが初回起動時に作る |
 
 関連する標準option:
 
-- NixOS: `programs.solaar.enable = true`、`programs.solaar.userService.enable = true`。標準moduleが`hardware.logitech.wireless.enable`を有効化し、`graphical-session.target`で`solaar --window hide`を起動するuser serviceを全ユーザー向けに定義します。window・battery icon・追加引数は標準`programs.solaar.userService.*`で調整できます。
+- NixOS: `programs.solaar.enable = true`、`programs.solaar.userService.enable = true`。標準moduleが`hardware.logitech.wireless.enable`を有効化し、`graphical-session.target`で`solaar --window hide`を起動するuser serviceを全ユーザー向けに定義します。共有側はこのunitに`After=`・`Requisite=graphical-session.target`を足し、logout後の再起動で表示の無いまま起動しないようにします。window・battery icon・追加引数は標準`programs.solaar.userService.*`で調整できます。
 - HM: `home.packages`へKando追加。
-- HM: `systemd.user.services.kando`はKando本体を起動。`After`・`WantedBy`は`graphical-session.target`、`Restart = "on-failure"`。
-- HM: `xdg.configFile."solaar/config.yaml".source`と`"solaar/rules.yaml".text`は`mkDefault`で、`enable = false`によりsymlinkとしては配置しません。HM activationでその内容を`~/.config/solaar/`へ通常ファイル（`0600`、directoryは`0700`）としてコピーします。標準HMのsource/textで通常置換できます。
+- HM: `systemd.user.services.kando`はKando本体を起動。`PartOf`・`After`・`Requisite`・`WantedBy`は`graphical-session.target`、`Restart = "on-failure"`。
+- HM: `xdg.configFile."solaar/rules.yaml".text`と（`deviceConfig`指定時の）`"solaar/config.yaml".source`は`mkDefault`で、`enable = false`によりsymlinkとしては配置しません。HM activationでその内容を、ファイルが無いときだけ`~/.config/solaar/`へ通常ファイル（`0600`、directoryは`0700`）としてコピーします。標準HMのsource/textで通常置換できます。
 - HM: `wayland.windowManager.hyprland.settings.window_rule`へKando Menuをfloat/pin、位置0 0・サイズ100% 100%、border/roundingなし、animation/blurなし、opaqueのruleを追加。
 - HM: `programs.noctalia.enable`がtrueであることをassertします。
 
-### 同梱device設定・rule
+### 同梱rule
 
-`config.yaml`には特定のMX Master 4のmodel/serial/unit識別情報、DPI 1000、haptic level 45、scroll/ratchet設定などを含みます。汎用の自動device設定ではありません。
+共有側はdevice設定を持たず、MX Master 4向けのbutton rule（`rules.yaml`）だけを同梱します。device固有の`config.yaml`は利用側が`deviceConfig`で渡します。
 
 | Button | 動作 |
 | --- | --- |
@@ -53,21 +53,19 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
 }
 ```
 
-自分のdevice設定へ置換する場合は、利用側に用意した非秘密の設定ファイルを標準HM optionで指定します。
+device設定は利用側に用意した非秘密の`config.yaml`を`deviceConfig`で渡し、ruleを置き換える場合は標準HM optionで指定します。
 
 ```nix
 {
-  home-manager.users.alice.xdg.configFile = {
-    "solaar/config.yaml".source = ./my-solaar-config.yaml;
-    "solaar/rules.yaml".source = ./my-solaar-rules.yaml;
-  };
+  modules.solaar.deviceConfig = ./my-solaar-config.yaml;
+  home-manager.users.alice.xdg.configFile."solaar/rules.yaml".source = ./my-solaar-rules.yaml;
 }
 ```
 
 ## 設定の注意
 
-- 同梱設定は固定device向けで全HMユーザーへ配布されます。複数ログインユーザーから同じdeviceを操作する構成は競合し得ます。
-- Solaarのconfig/rulesは書き込み可能な実ファイルのため、GUIでの変更は保存できます。ただし次回のHM activationで宣言内容に上書きされます。変更を残す場合は利用側の`xdg.configFile` source/textへ反映してください。
+- `deviceConfig`とruleは全HMユーザーへ配布されます。複数ログインユーザーから同じdeviceを操作する構成は競合し得ます。
+- Solaarのconfig/rulesは書き込み可能な実ファイルで、ファイルが無いときだけコピーするため、GUIでの変更は次回activation後も残ります。宣言した内容を受け直すには`~/.config/solaar/`の該当ファイルを削除します。
 - Noctaliaの依存は設定を有効化するだけです。Hyprlandを使わない場合は別途Noctalia起動を設定し、Kando window ruleも使用compositor向けに調整してください。
 - `modules.noctalia.enable = false;`という通常代入は依存と競合します。標準HMでNoctaliaを強制無効化してもassertionが失敗します。
 - Haptic release ruleは実際に左clickを送ります。
@@ -75,6 +73,6 @@ Hyprlandを明示的に選択することでNoctaliaの起動hookとKando window
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/default.nix): enable、Noctalia依存、HM接続。
-- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/nixos.nix): 標準Solaar有効化とuser unitのgraphical session依存。
 - [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/home.nix): Kando unit、絶対command pathの生成、書き込み可能な設定ファイルの配置、Kando window rule。
-- [config.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/config.yaml)、[rules.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): 固定device設定・button rule。
+- [rules.yaml](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/solaar/rules.yaml): button rule。

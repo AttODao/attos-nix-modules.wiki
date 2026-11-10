@@ -13,17 +13,16 @@ Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`
 | 独自option | 型 | 既定値・必須条件 |
 | --- | --- | --- |
 | `modules.fcitx5.enable` | bool | `false`。有効時の追加必須値なし |
-| `modules.fcitx5.keyboardLayout` | string | `""`。keyboard-us IMのLayout。空文字はgroup layoutを継承 |
 
 標準HM optionは`home-manager.users.<user>`以下です。
 
 - `i18n.inputMethod.enable = true`、`type = "fcitx5"`、`fcitx5.waylandFrontend = true`。
 - `fcitx5.waylandFrontend`、global hotkeyとinput-method設定の各葉は`mkDefault`で、標準HM optionへの通常代入で調整できます。必須のenable/type/addonsは通常優先度のままです。
-- グループは`Default`、レイアウト`us`、既定IMは`skk`。次に`keyboard-us`を登録。`Hotkey/AltTriggerKeys`の`0`は空文字。
+- グループは`Default`、レイアウト`us`、既定IMは`skk`。次に`keyboard-us`を登録（`Layout`は空文字でgroup layoutを継承）。`Hotkey/AltTriggerKeys`の`0`は空文字。
 - `xdg.configHome`を保存先の基準に使用。
 - `systemd.user.services.fcitx5-daemon.Service.ExitType = "cgroup"`。
 - `systemd.user.services.fcitx5-daemon.Unit.Requisite = [ "graphical-session.target" ]`。依存するapp（Discord等）がログアウト後に再起動しても、ディスプレイのないFcitx5を起動しない（起動すると再ログイン後もそのまま残り、SKKが使えなくなる）。
-- HMの`i18n/input-method/default.nix`を`disabledModules`で外し、`gtk2-immodule.cache`を作らない写し（共有repoの`modules/fcitx5/input-method.nix`）を使います。nixpkgsがgtk2をbrokenにした（[NixOS/nixpkgs#410814](https://github.com/NixOS/nixpkgs/issues/410814)）一方、HMはこのcacheを無条件に作り、評価が止まるためです。optionとGTK 3の`immodules.cache`はupstreamと同じです。HMがgtk2を参照しなくなったら写しを外し、それまではHMの更新時に同fileと突き合わせます。
+- HMの`i18n/input-method`をそのまま使います。nixpkgsがgtk2をbrokenにした（[NixOS/nixpkgs#410814](https://github.com/NixOS/nixpkgs/issues/410814)）ため、HMは`gtk2-immodule.cache`を作らず、GTK 3の`immodules.cache`だけを入れます。
 
 ## 設定例
 
@@ -44,7 +43,7 @@ Fcitx5本体はHMの`i18n.inputMethod.fcitx5.fcitx5-with-addons`（標準では`
 ## 設定の注意
 
 - Fcitx5が設定を保存できるよう、HMのstoreへのsymlinkを無効化し、activationの`linkGeneration`後に`config`・`profile`を実ファイルとしてコピーします。directoryは0700、ファイルは0600です。
-- GUIでの変更はその場では保存できますが、次回activationで宣言した`config`・`profile`に置換されます。保持したい設定はNixへ移してください。SKK辞書などをこのコピー処理で生成・管理するわけではありません。
+- コピーはファイルが無いときだけ行うため、GUIでの変更は次回activation後も残ります。宣言した値を受け直すには`~/.config/fcitx5/config`・`profile`を削除してからactivationします。SKK辞書などをこのコピー処理で生成・管理するわけではありません。
 - `autostart/org.fcitx.Fcitx5.desktop`を`Hidden=true`で隠し、systemdに起動を一本化しています。別の自動起動を重ねないでください。
 - NixOS側の別入力method設定ではなくHM設定です。
 

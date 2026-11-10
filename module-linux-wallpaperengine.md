@@ -12,7 +12,7 @@ Noctaliaのpanelで操作する場合は[Noctalia](module-noctalia)の`modules.n
 
 ## Packageとバージョン
 
-標準HM `services.linux-wallpaperengine.package`を使用し、`pkgs.linux-wallpaperengine`を`mkDefault`で指定します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。
+標準HM `services.linux-wallpaperengine.package`（既定`pkgs.linux-wallpaperengine`）を使用します。Steam本体・Wallpaper Engine・Workshopデータはこのmoduleでは取得もversion固定もしません。
 
 ## 設定項目
 
@@ -29,8 +29,8 @@ Noctaliaのpanelで操作する場合は[Noctalia](module-noctalia)の`modules.n
 - `services.linux-wallpaperengine.{enable,package,assetsPath,audio,fps,extraOptions,wallpapers}`。
 - `audio.silent = true`、`audio.processing = false`は`mkDefault`。
 - `assetsPath`の既定は`${home.homeDirectory}/.local/share/Steam/steamapps/common/wallpaper_engine/assets`相当。通常のpath/null指定が標準serviceに反映されます。
-- `package`・`wallpapers`も`mkDefault`で、ユーザー別の通常代入で置換できます。標準wallpaperの`scaling`・`clamp`・`extraOptions`・`wallpaper`・`playlist`を使用できます。
-- `enable`は共有リストが空でない場合に`mkDefault`でtrue。起動commandは標準HMのまま（1プロセスに全monitorの`--screen-root`を渡し、`Restart=on-failure`）。
+- `wallpapers`も`mkDefault`で、ユーザー別の通常代入で置換できます。標準wallpaperの`scaling`・`clamp`・`extraOptions`・`wallpaper`・`playlist`を使用できます。
+- `enable`は共有リストが空でない場合に`mkDefault`でtrue。起動commandは標準HMのまま（1プロセスに全monitorの`--screen-root`を渡し、`Restart=on-failure`）。共有側はunitに`Requisite=graphical-session.target`を足し、logout後の再起動で表示の無いまま起動しないようにします。
 - 同serviceへcursor環境変数は設定しません。cursor theme/sizeはsystemd user sessionの環境（[desktop-theme](module-desktop-theme)の`systemd.user.sessionVariables`等）を継承します。
 
 ## 設定例

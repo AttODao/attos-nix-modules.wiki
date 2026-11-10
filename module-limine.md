@@ -16,7 +16,6 @@ Limineと任意のquiet boot設定を有効にします。**Scope:** NixOS。自
 | --- | --- |
 | `boot.loader.limine.enable` | true |
 | `boot.loader.limine.maxGenerations` | 既定10 |
-| `boot.loader.systemd-boot.enable` | 既定false |
 | `boot.loader.efi.canTouchEfiVariables` | 既定true |
 | `boot.plymouth.enable` | 既定true。splashImageがnullならupstream themeを維持 |
 | `boot.plymouth.theme` / `themePackages` | splashImage指定時のみ既定 `centered-logo` / 画像から構築したtheme package |
