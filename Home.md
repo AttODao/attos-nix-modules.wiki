@@ -9,6 +9,7 @@
 - [Home Managerの組み込み](module-home-manager)
 - [公開サーバーの共通API](module-public-services)
 - [Strata API・専用session](module-strata)
+- [standalone Home Manager（NixOS以外の環境）](getting-started#7-standalone-home-manager)
 
 ## 新しい環境の作成
 
@@ -19,6 +20,7 @@
 - moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#claude-code` 等）専用です。
 - custom packageの固定version・hashとOCI imageのtag・digestは各ページから実装の`package.nix` / moduleへ案内します。具体値は実装を参照してください。
 - Home Managerのsourceは`flake.nix` / `flake.lock`で固定します。stateVersionとは別です。
+- 各ページのoption表（`<!-- attos-options:begin -->`〜`<!-- attos-options:end -->`）はmoduleのoption宣言から生成され、mainへのmergeごとに更新されます。
 
 ## 共通の注意
 
@@ -31,10 +33,11 @@
 
 ## 評価と適用
 
-本体リポジトリにテストはありません。本体のルートで評価し、利用側では共有inputを上書きして全OS・HM・imageを評価します。
+本体の `checks` は評価だけのmodule testです（全moduleを無効のまま読む `modules-disabled`、moduleを1つずつ有効にする `module-<name>`、standalone Home Managerの `home-manager-<name>`）。1 processで全checkを評価すると約33 GBになるため、checkごとに別processで評価します。利用側では共有inputを上書きして全OS・HM・imageを評価します。
 
 ```sh
-nix flake check --no-build 'path:.'
+# 本体のルートで（checkを1つずつ評価し、packagesも評価する）
+nix run 'path:.#attos-ci' -- check-flake
 # 利用側のルートで（HOSTは置換）
 nix eval --no-write-lock-file --override-input shared "path:$(realpath ../attos-nix-modules)" \
   --raw '.#nixosConfigurations.HOST.config.system.build.toplevel.drvPath'
@@ -55,4 +58,4 @@ git push
 ```
 
 Wikiの更新先は `master` です。本体リポジトリの `main` と取り違えず、Wikiのclone・pushには `master` を使います。
-実装変更時は、対応ページのoption・package/tag・例・注意を更新してください。過去の作業完了記録・成功ログをAPIリファレンスへ追加しません。
+option表はmarkerの間を手で直さず、moduleのdescription・型・既定値を直します（mainへのmerge後に `docs` workflowが書き換えます）。実装変更時は、対応ページのpackage/tag・例・注意を更新してください。過去の作業完了記録・成功ログをAPIリファレンスへ追加しません。
