@@ -2,7 +2,7 @@
 
 単独利用は `modules.searxng.enable = true`。以下の公開service固有入力を共用し、endpoint登録・gatewayを不要にします（`127.0.0.1:8081`でlisten）。条件と標準optionでの調整は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携説明は公開record経由の場合です。
 
-複数の検索エンジンをまとめるSearXNGをnative `services.searx`（unit `searx.service`）で配置します。NixOS scopeのみ、HMユーザー・Dockerは不要です。[Open WebUI](module-open-webui)のweb searchからも利用できます。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
+複数の検索エンジンをまとめるSearXNGをnative `services.searx`（unit `searx.service`）で配置します。NixOS scopeのみ、HMユーザー・Dockerは不要です。[Open WebUI](module-ollama)のweb searchからも利用できます。importは[共通設定](Home)、公開経路は[公開サービス](module-public-services)を参照してください。
 
 ## Packageとバージョン
 
