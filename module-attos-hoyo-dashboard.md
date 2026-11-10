@@ -10,8 +10,8 @@
 
 | コンテナー | image（ソースの既定値） | 固定状況 |
 | --- | --- | --- |
-| `attos-hoyo-dashboard` | `git.attodao.cc/attodao/attoshoyodashboard:1.0.0@sha256:0db8584f41ec047be21203ebbcbdb3b84f8af2737f4dd336578c2cdf4bb3c5e0` | v1.0.0、index digest固定 |
-| `attos-hoyo-dashboard-db` | `docker.io/library/postgres:18-alpine3.23@sha256:885cf05d376c7cf27afef02073e6bdac3841252537f16e244fd1c1e6a7c99fb1` | PostgreSQL 18、digest固定 |
+| `attos-hoyo-dashboard` | `git.attodao.cc/attodao/attoshoyodashboard` | version・index digest固定。値は[nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attos-hoyo-dashboard/nixos.nix)を参照 |
+| `attos-hoyo-dashboard-db` | `docker.io/library/postgres`（PostgreSQL 18 alpine） | digest固定。値は同じfileを参照 |
 
 DBはpostgres imageの`POSTGRES_USER`/`POSTGRES_DB`で空のvolumeの初回起動時に作成します。appはこのsuperuserロールで接続します（upstreamの非管理者role用`init-db.sql`は使いません）。
 
@@ -26,8 +26,9 @@ DBはpostgres imageの`POSTGRES_USER`/`POSTGRES_DB`で空のvolumeの初回起�
 | `environmentFile` | null または絶対runtime path文字列 | `null` | local配備時必須。appとPostgreSQLが共用するruntime env：`DB_PASSWORD`と同じ値の`POSTGRES_PASSWORD`、`HOYOLAB_COOKIE_KEY`（64桁hex）、初回の`INITIAL_ADMIN_PASSWORD`（12〜256 byte） |
 | `metricsEnvironmentFile` | null または絶対runtime path文字列 | `null` | 任意。`METRICS_TOKEN=…`（16文字以上）を含むdotenv。app containerだけへ追加で渡し、設定したときだけ`/metrics`が`Authorization: Bearer <METRICS_TOKEN>`付きで使える |
 | `initialAdminUsername` | ASCII英数字・`._-`の1〜64文字 | `"admin"` | ユーザー0人の初回起動時に作成する管理者名。後から変更しても既存ユーザー名は変わらない |
+| `timezoneOffset` | null または`[+-]HH:MM` | `null` | local配備時必須。日次resetの基準にする固定UTC offset（`TIMEZONE_OFFSET`）。Nixは`time.timeZone`からoffsetを導けない |
 
-moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME`/`DB_USER=attos_dashboard`、`BIND_ADDR=0.0.0.0:8080`、`PUBLIC_ORIGIN`（公開時`https://<FQDN>`）、`RP_ID`（FQDN）、`SESSION_TTL_DAYS=7`、`TIMEZONE_OFFSET=+09:00`、`INITIAL_ADMIN_USERNAME`（`initialAdminUsername`）、DBコンテナーの`POSTGRES_USER`/`POSTGRES_DB=attos_dashboard`。変更は標準`virtualisation.oci-containers.containers.attos-hoyo-dashboard.environment`で行います。
+moduleが設定する非秘密env（`mkDefault`）：`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME`/`DB_USER=attos_dashboard`、`BIND_ADDR=0.0.0.0:8080`、`PUBLIC_ORIGIN`（公開時`https://<FQDN>`）、`RP_ID`（FQDN）、`SESSION_TTL_DAYS=7`、`TIMEZONE_OFFSET`（`timezoneOffset`）、`INITIAL_ADMIN_USERNAME`（`initialAdminUsername`）、DBコンテナーの`POSTGRES_USER`/`POSTGRES_DB=attos_dashboard`。変更は標準`virtualisation.oci-containers.containers.attos-hoyo-dashboard.environment`で行います。
 
 ## 設定例
 
@@ -38,6 +39,7 @@ modules.public-services."hoyo.example.org".attos-hoyo-dashboard = {
   backendUrl = "http://10.250.0.2:8082";
   dataDir = "/srv/attos-hoyo-dashboard";
   environmentFile = "/run/secrets/attos-hoyo-dashboard/app.env";
+  timezoneOffset = "+09:00";
 };
 ```
 
