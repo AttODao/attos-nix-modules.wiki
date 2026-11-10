@@ -24,14 +24,13 @@ prefix: `modules.public-services."<FQDN>".code-server`。
 | `host` | null or non-empty string | null。有効時必須、所有OSの `networking.hostName` |
 | `deploy` | bool | **true**。falseは管理外endpointの登録のみ |
 | `private` | bool | false。公開CNAME除外・gateway allowlist制限 |
-| `backendUrl` | null or non-empty string | null。有効時必須、gatewayから到達可能なHTTP(S) URL |
+| `backendUrl` | null or non-empty string | null。有効時必須、gatewayから到達可能な `http://<address>:<port>`。所有OSはこのaddress:portでlisten |
 | `packageSource` | null or path | null。指定時は固定済み展開releaseを `attopkgs.code-server { src = …; }` で加工。未指定はホストpackage |
-| `user` / `group` | non-empty string | 各 `"code-server"`。既存のcustom account/groupはconsumerが用意 |
 | `environmentFile` | null or absolute runtime path string | null。localでpassword認証の場合必須（PASSWORDまたはHASHED_PASSWORD） |
 
 `enable && deploy && host == networking.hostName` のOSだけでnative serviceを有効化します。guestならguest自身のhostnameです。同一OSのlocal配備は1件まで。単独入口 `modules.code-server`（`host`/`deploy`/`private`/`backendUrl` なし、`hostname` 既定 `"localhost"`、listen `127.0.0.1`）と同じOSで公開local配備を併用すると拒否します。
 
-共通package source・実行identityは上記公開optionで指定します。ユーザー固有のpackage override・userDataDir/extensionsDir・host/port/authは標準 `services.code-server.*` で調整できます。公開値は上書き可能な既定値です。共有既定はlisten `0.0.0.0:4444`、auth `password`、telemetry/update check無効。`extraEnvironment.HOME` は実行ユーザーのNixOS homeへ追従します。
+共通package sourceは上記公開optionで指定します。実行account（`user`/`group`、既定 `code-server`）・package override・userDataDir/extensionsDir・host/port/authは標準 `services.code-server.*` で調整できます。共有側の値は上書き可能な既定値です。共有既定はlisten `backendUrl` のaddress:port（単独利用は `127.0.0.1:4444`）、telemetry/update check無効。authはupstream既定の `password` のままです。`extraEnvironment.HOME` は実行ユーザーのNixOS homeへ追従します。
 
 ## 設定例
 
@@ -45,10 +44,10 @@ prefix: `modules.public-services."<FQDN>".code-server`。
     private = true;
     backendUrl = "http://10.0.0.4:4444";
     environmentFile = "/run/secrets/code-server.env";
-    user = "developer";
-    group = "users";
   };
   services.code-server = {
+    user = "developer";
+    group = "users";
     userDataDir = "/srv/code/data";
     extensionsDir = "/srv/code/extensions";
   };
@@ -77,7 +76,7 @@ helperの公開引数は**srcだけ**です。fontを変える場合はhelper自
 - environmentFileは引用符付きの絶対パス文字列。Nix path literal・store path・colon/改行を拒否します。
 - native `auth = "none"` ではenvironmentFileは必須でなくなりますが、認証を無効化します。
 - serviceはUMask 0077、secretのConditionPathExists、secret/data/extensionsのRequiresMountsForを設定します。復号serviceへの依存は自動生成しません。既存のユーザー設定・認証・extensionsは可変stateとして保持します。
-- 既定listenは全interfaceです。private proxyだけではbackend直通を守れません。
+- listenは `backendUrl` のaddressだけで、`127.x` 以外ならfirewallはそのaddressのportだけを開けます。同じaddressへ届く他のclientはgatewayを経由せず接続できるので、backend側のnetworkはconsumerが限定します。
 - backendUrlはnative/guest/管理外endpointでも明示が必要です。gatewayの127.0.0.1はgateway host自身で、所有OSとは限りません。
 - HTTPS upstreamの証明書検証は維持します。公開optionにinsecureSkipVerifyはありません。
 - 無効・別host・`deploy = false` ではpackageSourceを読み取らず、local package・identity設定を作りません。
