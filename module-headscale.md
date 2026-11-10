@@ -23,7 +23,7 @@ Tailscale clientの制御サーバー（Headscale）を、公開service `modules
 共有側が固定する値:
 
 - `server_url = "https://<FQDN>"`、`listen_addr` は `backendUrl` のaddress:port。
-- `dns.magic_dns = true`、`dns.override_local_dns = false`。`nameservers` 以外の名前は端末自身のDNSで引く。
+- `dns.magic_dns`はupstream既定のtrue、`dns.override_local_dns = false`。`nameservers` 以外の名前は端末自身のDNSで引く。
 - `metrics_listen_addr` は `127.0.0.1:9098`（upstream既定の9090はPrometheusと重なるため）。
 - DERPはnixpkgs既定（Tailscale社の公開DERP map）、addressは100.64.0.0/10・fd7a:115c:a1e0::/48から登録順（sequential）。
 

@@ -28,7 +28,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `host` | `nullOr nonEmptyStr` | `null` | 有効時必須。配備所有者の`networking.hostName` |
 | `deploy` | `bool` | `true` | `false`は管理外endpointの登録のみ |
 | `private` | `bool` | `true` | 有効な公開recordでは`true`必須（assertion）。公開CNAMEから除外し、Traefikのallowlistで制限 |
-| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（assertion）。gatewayから届くdashboardのURL |
+| `backendUrl` | `nullOr nonEmptyStr` | `null` | 有効な公開recordで必須（public-servicesのassertion）。gatewayから届くdashboardのURL |
 | `apiServerBackendUrl` | `nullOr nonEmptyStr` | `null` | 任意。gatewayから届くAPI server（OpenAI互換、既定8642）のURL。指定すると同じhostnameの`/api-server/`を中継する（下記） |
 | `dataDir` | `nullOr absolutePath文字列` | `null` | local配置時必須。HOME（下記の配置） |
 | `sandbox` | `bool` | `true` | 両unitの既定拒否filesystem sandbox。falseはOS全体をHermes専用の信頼境界とするときだけ指定（下記参照） |
@@ -139,7 +139,7 @@ modules.hermes = {
 
 ## 実装
 
-- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・backendUrl・lingerのassertion。
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/default.nix): 公開option、private・lingerのassertion（backendUrl必須は[公開サービスAPI](module-public-services)のassertion）。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/hermes/nixos.nix): `services.hermes-agent`の設定、両unitのsandbox、`botDesktop`のpackage・環境変数・assertion。
 - [cua-driver/package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/cu/cua-driver/package.nix): cua-driverのprebuilt binaryの取得・autoPatchelf・install check。
 - [traefik/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/traefik/nixos.nix): `/api-server/`のrouter・service・`api-server-strip` middleware。

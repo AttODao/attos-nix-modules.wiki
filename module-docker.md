@@ -15,7 +15,7 @@ Docker daemonとOCI backendの共通設定です。scope: NixOS。依存なし�
 | --- | --- | --- |
 | `modules.docker.enable` | bool、false | 共通Docker設定を有効化 |
 | `virtualisation.docker.autoPrune.enable` | 標準bool、共有既定true | pruneを有効化 |
-| `virtualisation.docker.autoPrune.dates` | 標準schedule、共有既定 `"weekly"` | prune周期 |
+| `virtualisation.docker.autoPrune.dates` | 標準schedule、nixpkgs既定 `"weekly"` | prune周期 |
 | `virtualisation.oci-containers.backend` | 標準enum、共有既定 `"docker"` | OCI backend |
 
 保存先・daemon設定・packageは標準 `virtualisation.docker`、container設定は `virtualisation.oci-containers.containers` を使います。

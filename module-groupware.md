@@ -20,7 +20,7 @@ Roundcube WebmailとRadicale（CalDAV/CardDAV）をnative NixOSサービスで�
 | `host` | null または 非空文字列 | `null` | 有効時必須。サービスを所有するOSの`networking.hostName` |
 | `deploy` | bool | `true` | `false`は管理外endpoint登録のみ。local依存・secret・保存先は不要 |
 | `private` | bool | `false` | gateway HTTP allowlist（Roundcube・Radicaleとも）。同じFQDNのmailserverがpublicならCNAMEとSMTP/IMAPは公開のまま。backendへの直接アクセス制限は別途必要 |
-| `backendUrl` | null または 非空文字列 | `null` | Traefik有効時の有効な登録に必須。gatewayから到達可能なnative nginxのHTTP(S) URL |
+| `backendUrl` | null または 非空文字列 | `null` | 有効な登録に必須（[公開サービスAPI](module-public-services)のassertion）。gatewayから到達可能なnative nginxのHTTP(S) URL |
 | `dataDir` | null または runtime絶対パス文字列 | `null` | local必須。Radicaleの`collections`のroot |
 | `productName` | 非空文字列 | `"Mail"` | Roundcubeの表示名。PHP文字列として安全にescapeして生成 |
 
@@ -91,7 +91,7 @@ modules.public-services."webmail.example.org".groupware = {
 };
 ```
 
-native nginxへ元のhostnameのHost headerが届くことも確認する。Traefik有効時はlocal登録にも到達可能な`backendUrl`が必要。コンテナの`127.0.0.1`はnativeホストではない。
+native nginxへ元のhostnameのHost headerが届くことも確認する。有効な登録には、gatewayから到達可能な`backendUrl`が常に必要。コンテナの`127.0.0.1`はnativeホストではない。
 
 ## 設定の注意
 

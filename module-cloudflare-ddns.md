@@ -15,11 +15,9 @@ consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します
 | `enable` | bool、false | 標準`services.cloudflare-ddns`を有効化 |
 | `environmentFile` | null / runtime絶対path文字列、null | 有効時必須、`CLOUDFLARE_API_TOKEN=...`を含むenv |
 | `records` | 非空文字列のlist、`[]` | 有効時は非空必須。consumer所有のA-record名 |
-| `ttl` | 正整数、1 | 1はCloudflare automatic、それ以外は30〜86400 |
-| `proxied` | bool、false | Cloudflare proxy |
 | `comment` | 非空文字列、`"managed by attos cloudflare-ddns"` | recordへ書くcomment |
 
-`ttl`・`proxied`・`comment`は標準`services.cloudflare-ddns.{ttl,proxied,recordComment}`へ`mkDefault`で渡します。`provider.ipv6`は`mkDefault "none"`でAAAAを管理しません。IP取得元（既定`cloudflare.trace`）・更新間隔（既定`@every 5m`）などは標準`services.cloudflare-ddns.*`で調整します。
+`comment`は標準`services.cloudflare-ddns.recordComment`へ`mkDefault`で渡します。`provider.ipv6`は`mkDefault "none"`でAAAAを管理しません。TTL（既定1＝automatic）・proxy（既定`"false"`）・IP取得元（既定`cloudflare.trace`）・更新間隔（既定`@every 5m`）などは標準`services.cloudflare-ddns.*`で調整します。
 
 ## 設定例
 
@@ -29,8 +27,6 @@ consumerが指定したCloudflare A recordをpublic IPv4へ定期更新します
     enable = true;
     records = [ "example.org" ];
     environmentFile = "/run/secrets/cloudflare.env";
-    ttl = 1;
-    proxied = false;
   };
 }
 ```

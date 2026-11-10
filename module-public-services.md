@@ -18,7 +18,7 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManagerは既定true |
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | private HTTP routeだけの追加許可IP/CIDR。非空なら`private = true`必須。TCPは変更しない |
 
-Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。code-serverは有効時、Groupwareはgateway有効時に到達可能なURLが必要です。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNGは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。これらも、`backendUrl`を持つ全サービスと同じく有効時に到達可能なURLが必須です（共通のassertion）。local PaseoではHM側のproxy設定を使います。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |

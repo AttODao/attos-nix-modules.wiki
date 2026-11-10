@@ -69,7 +69,6 @@ host実行専用runnerのlabelには標準optionを使います。外部Forgejo�
 ## 設定の注意
 
 - runnerは有効化したOS（物理ホスト・VM guestのどちらでも可）でjobを動かします。信頼の境界はForgejo側のrunner登録範囲です。そのhostを任せられるworkflowのowner（例: 特定ユーザーのrunner）だけに登録してください。
-- `services.forgejo-runner` を持つnixpkgsが必要です。持たない古いnixpkgsでもimportはできますが、有効化するとassertionで拒否します。
 - 廃止された「登録トークン」による登録（`TOKEN=...` env・`--token-file`）には対応しません。Forgejoの「新しいランナーを作成」で得たUUIDとtokenを使います。既存登録を保つ場合は `.runner` の `uuid` とそのrunner自身のtokenを指定します。
 - `tokenFile` はtokenだけを含むfileです（`TOKEN=` 接頭辞なし）。
 - unitは `forgejo-runner-default.service`、stateはDynamicUser/StateDirectoryの `/var/lib/forgejo-runner/default` です。

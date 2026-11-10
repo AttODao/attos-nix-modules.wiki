@@ -38,7 +38,7 @@ simple-nixos-mailserverを使うnative SMTP・IMAP・ManageSieveサーバーのN
 
 標準optionで調整する主な項目:
 
-- `mailserver.{fqdn,systemDomain,systemName,systemContact,sendingFqdn}`: hostname、先頭domain、`"Mail system"`、`postmaster@<先頭domain>`、hostnameを`mkDefault`で設定。
+- `mailserver.{fqdn,systemDomain,systemName,systemContact}`: hostname、先頭domain、`"Mail system"`、`postmaster@<先頭domain>`を`mkDefault`で設定。`sendingFqdn`はupstream既定の`fqdn`に従う。
 - `mailserver.{enableImap,enableSubmission,enableManageSieve}`: 共有既定true。その他のprotocolやportはupstream標準optionで設定し、`tcpPorts`も合わせる。
 - `mailserver.openFirewall`: 共有既定false。直接公開する場合の`networking.firewall`は利用側。
 - `mailserver.storage.path` / `indexDir` / `dkim.keyDirectory`: 共有既定`<dataDir>/vmail` / `index` / `dkim`。owner/group等もupstream標準option。
