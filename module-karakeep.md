@@ -6,7 +6,7 @@ Karakeep・Meilisearch・Chromiumをnixpkgsのnative NixOS serviceで動かし�
 
 `services.karakeep.package`、`services.meilisearch.package`、Chromiumは利用ホストのnixpkgsを使います。versionは利用側の`flake.lock`を参照してください。CJK fontは`pkgs.noto-fonts-cjk-sans`をsystem fontconfigへ追加します。
 
-`attopkgs.karakeep-monolith`をworkersのPATH先頭へ追加し、nixpkgsのmonolithより優先します。静的binaryのversion/source/hashは[package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)を参照してください。SVGの参照とarchive内fragment navigationを保持するpatchがあり、packageのinstall checkで検査します。
+`attopkgs.karakeep-monolith`をworkersのPATH先頭へ追加し、nixpkgsのmonolithより優先します。利用ホストの`pkgs.monolith`へのoverrideで、versionはその`flake.lock`のnixpkgsに従います。patchとinstall checkは[package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/ka/karakeep-monolith/package.nix)を参照してください。patchはarchive内のfragment navigation（`#...` link）をarchiveのURLへ書き換えます。
 
 ## 公開API
 
