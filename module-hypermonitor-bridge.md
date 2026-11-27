@@ -7,6 +7,20 @@ Hermes の朝の Brief（`<hermesHome>/cache/morning-brief/<日付>/` の `facts
 ## 設定項目
 
 <!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.hypermonitor-bridge.categories.*.id` | string matching the pattern [A-Za-z0-9._:-]+ | — | News category id (the `<id>` of `news-<id>.json`). |
+| `modules.hypermonitor-bridge.categories.*.label` | non-empty string | — | Tab label shown for the category. |
+| `modules.hypermonitor-bridge.enable` | boolean | `false` | Whether to enable the HyperMonitor bridge: sends the Hermes morning Brief and the Kanban/cron summary to a HyperMonitor server's ingest listener (read-only access to the Hermes home). |
+| `modules.hypermonitor-bridge.hermesHome` | string | `"/var/lib/hermes/.hermes"` | Hermes home (HERMES_HOME) read by the bridge: `cache/morning-brief/<date>/`, `kanban.db`, `cron/jobs.json`. |
+| `modules.hypermonitor-bridge.package` | null or package | `null` | HyperMonitor package (bin/hypermonitor); null uses attopkgs.hypermonitor. |
+| `modules.hypermonitor-bridge.server` | string matching the pattern https?://[^/[:space:]]+/? | — | Base URL of the server's ingest listener (`modules.hypermonitor` `ingestListen`); that server must list this host in `ingestPeers`. |
+| `modules.hypermonitor-bridge.settleSeconds` | null or (positive integer, meaning &gt;0) | `null` | Seconds a day's Brief files must stay unchanged before they are sent; null keeps the bridge default (30). |
+| `modules.hypermonitor-bridge.stateDirectory` | string matching the pattern [a-z][a-z0-9-]* | `"hypermonitor-bridge"` | Name of the state directory under /var/lib (what was uploaded, so restarts send nothing again). |
+| `modules.hypermonitor-bridge.user` | non-empty string | `"hermes"` | Existing user the bridge runs as; it must be able to read the Hermes home. The unit mounts the file system read-only except its state directory. |
+
 <!-- attos-options:end -->
 
 生成されるもの:
