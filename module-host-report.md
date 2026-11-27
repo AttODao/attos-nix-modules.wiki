@@ -37,15 +37,27 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 `logChecks`は該当native serviceの有効時だけ既定checkを追加し、consumerが上書きできます。SSH認証失敗、SSH成功、sudoのuserと実行ファイル（引数なし）、Fail2ban Ban/Unban、Dovecot/Postfix/Forgejo/Vaultwarden認証失敗を扱います。SSH成功・sudo・Ban/Unbanは別項目で、認証失敗のしきい値に入りません。
 
+`alertWindow`（秒）を設定したcheckは件数のしきい値を使わず、1件の一致で`log/<name>`を通知します。journalのpriorityやunitの状態に現れない失敗（INFOで記録されるerror）用です。`modules.traefik.enable`のhostには`traefikAcme`（unit `traefik.service`、`Error renewing ACME certificate` / `Unable to obtain ACME certificate`、窓48時間）が既定で入ります。
+
+`journalctl -o json`はescape sequenceを含むMESSAGE（Traefikのような色付き出力）をbyte配列で返します。collectorはそれを文字列に戻し、色codeを取り除いてからpatternを照合します。
+
+## TLS証明書
+
+`certificates`に`host:port`を並べると、収集のたびにPython標準の`ssl`でそのhostのtrust storeを使って検証付きで接続し、証明書を読みます。最初からTLSで話すport（443、993、465等）だけが対象で、STARTTLSは扱いません。名前はそのhostから届くものを書きます（外向きIPへ解決される名前は、hairpinできない環境では接続を拒否されます）。SNIと検証する名前は`host`です。
+
+- 読めた場合: `endpoint`, `verified=true`, `subject`, `issuer`（commonName）, `not_before`, `not_after`（UTC）, `days_left`。残りが`alert.certificateDays`（既定20）未満で`cert/<host:port>`を通知します。ACME clientは期限の約30日前に更新するので、既定値は更新が約10日失敗し続けている状態です。peerのレポートは、通知するhostの`certificateDays`と現在時刻で判定します。
+- 検証に失敗した場合（期限切れ、名前不一致、未信頼の発行者）: `verified=false`と`verify_error`を記録し、`cert/<host:port>`を通知します。自己署名の内部endpointは常に失敗するので並べません。
+- 接続できない場合（名前解決、拒否、timeout 10秒）: 5秒後に1回だけ再試行し、それでも失敗すれば`errors`に`certificate <host> port <port>: <例外名>`を入れます（証明書の問題ではなく収集エラー）。serverの再起動と収集が重なっただけでは通知しません。
+
 ## 保存とJSON
 
-- `/var/lib/host-report/<host>.json`: schema=1、host、generated_at（UTC）、interval_start、system（current/booted/reboot_required・boot artifact差分）、uptime/load/memory、failed_units、containers/instances、disks/btrfs/smart、disk_writes/swap_io、wireguard、nft_dynamic_sets、security、security_24h、errors、fetch、problems。
+- `/var/lib/host-report/<host>.json`: schema=1、host、generated_at（UTC）、interval_start、system（current/booted/reboot_required・boot artifact差分）、uptime/load/memory、failed_units、containers/instances、disks/btrfs/smart、disk_writes/swap_io、wireguard、nft_dynamic_sets、certificates、security、security_24h、log_alerts、errors、fetch、problems。
 - `<peer>.json`: 最後に正常取得したpeerのJSON。4MiBまで、host/schemaとalert対象fieldを検証しatomic置換。失敗時は古いfileを残し、自ホストのfetch.ok=falseとunreachable/stale問題を更新。
-- `private/state.json`: journal cursor、ローリング24時間の件数（最大2048 interval）、I/Oカウンタ履歴（boot ID付き、最大2048 sample）、最後の送信時刻・問題キー。root専用0700 directory、0600 file。
+- `private/state.json`: journal cursor、ローリング24時間の件数（最大2048 interval）、`alertWindow`付きcheckの最初と最後の一致時刻・件数・一致した文、I/Oカウンタ履歴（boot ID付き、最大2048 sample）、最後の送信時刻・問題キー。root専用0700 directory、0600 file。
 - report directoryは0750。readerGroup指定時はroot:group・JSON 0640、未指定時はroot:root・JSON 0600。
 - publish時だけ`/var/lib/host-report-publish/<host>.json`（0644）へ複製。専用0755 directoryには自ホストfileだけを置き、DynamicUser・ProtectSystem=strict・書込権限なしのHTTP processへ渡します。private stateやpeer fileは配信しません。
 
-生ログ、healthcheckの出力、Docker環境変数、sudo引数、WireGuard秘密鍵/PSKはJSONへ出しません。短い例は許可したregex captureだけです。WireGuardは公開鍵・allowed IP・最終handshakeだけを選択します。
+生ログ、healthcheckの出力、Docker環境変数、sudo引数、WireGuard秘密鍵/PSKはJSONへ出しません。短い例は許可したregex captureだけです。`alertWindow`付きcheckは名前付きgroup `error`（無ければ一致部分）を制御文字を除いて300文字まで`log_alerts.<name>.error`へ入れるので、秘密を含む行に一致するpatternを書かないでください。WireGuardは公開鍵・allowed IP・最終handshakeだけを選択します。
 
 journalは前回cursor以降、初回は直近15分。cursor消失時は直近15分を再読してcoverage警告を出します。1回50001行を上限に読み、上限到達は異常として報告します。journal vacuumや長時間停止による履歴欠落は復元しません。24時間集計は取得できたintervalの合計です。
 
@@ -66,9 +78,11 @@ SMART形式の根拠は上流の[nvmeprint.cpp](https://github.com/smartmontools
 
 ## アラートと制約
 
-新しい問題キーを検出したら即送信し、継続はrepeatIntervalごと、解消はresolvedを送ります。送信失敗では送信状態を進めず、次回再試行します。メールは問題キー・unit名・件数・上位IPなどの短い要約です。対象はstale/unreachable、収集エラー、failed unit、disk、Btrfs error counter、SMART、停止container、Running/Stopped以外のIncus instance（Error等）、認証失敗です。reboot要否・WireGuardの非接続・Stoppedのinstance（Incusは前回の起動状態を復元するため、意図的な停止と区別できない）は状態情報で、単独では警報にしません。
+新しい問題キーを検出したら即送信し、継続はrepeatIntervalごと、解消はresolvedを送ります。送信失敗では送信状態を進めず、次回再試行します。メールは問題キー・unit名・件数・上位IPなどの短い要約です。対象はstale/unreachable、収集エラー、failed unit、disk、Btrfs error counter、SMART、停止container、Running/Stopped以外のIncus instance（Error等）、認証失敗、証明書（残り日数・検証失敗）、`alertWindow`付きlog checkの一致です。reboot要否・WireGuardの非接続・Stoppedのinstance（Incusは前回の起動状態を復元するため、意図的な停止と区別できない）は状態情報で、単独では警報にしません。
 
 SMART異常は `smart/<device>` とし、例えば `SMART /dev/nvme0 FAILED: critical_warning=0x04 (reliability degraded), percentage_used=225%, spare=100%, ...` のように原因と値を通知します。`smart-wear/<device>` はpercentage_usedが設定値以上、またはavailable_spareが機器のthreshold+10ポイント以下で警告します（spare判定は常時有効）。`disk-writes/<device>` は完全な履歴窓で観測書込量がdiskWritesPerDayGBを超過した場合だけ通知します。これらも既存の新規・継続・解消通知に従います。
+
+証明書は `cert/git.example.org:443: certificate git.example.org:443 expires 2026-12-07T03:45:57+00:00, 9.5 days left (alert below 20)`、検証失敗は `certificate ... failed verification: certificate has expired` のように通知します。log checkは `log/traefikAcme: traefikAcme: 3 log matches, last 2026-11-27T04:05:43+00:00: Error renewing ACME certificate: {Main:example.org SANs:[*.example.org]} error="cloudflare: invalid TTL, TTL (1) must be greater than 120" ...` のようにエラー文を含めます。`log/<name>`は最後の一致から`alertWindow`秒たつと解消します。再試行の間隔より短い窓にすると、再試行のたびに解消と再通知を繰り返します（Traefikの更新確認は24時間ごとなので既定は48時間）。原因を直した後も最大でその秒数は残ります。
 
 root collectorはjournal、管理socket、nft、disk deviceへアクセスしますが、readerへその権限は渡しません。collectorはProtectSystem=strict、StateDirectory、PrivateTmp、NoNewPrivileges、低CPU/IO優先度を使用します。alert有効時はPostfixのqueue（`/var/lib/postfix/queue`または`/var/spool/postfix`）だけを追加の書込先にします。別MTAのqueue/sandbox互換性は利用側で検証が必要です。
 
@@ -81,6 +95,7 @@ modules.host-report = {
   enable = true;
   readerGroup = "agent-reader"; # consumerが既存groupを用意する
   fetch.peer.url = "http://10.0.0.1:9180/peer.json";
+  certificates = [ "git.example.org:443" "mail.example.org:993" ];
   alert = {
     enable = true;
     to = "operator@example.org";
@@ -102,6 +117,7 @@ modules.public-services."agent.example.org".hermes.readOnlyPaths = [
 - [Postfix filter](https://github.com/fail2ban/fail2ban/blob/master/config/filter.d/postfix.conf): SASL authentication failed / [IP]。
 - [Forgejo auth.go](https://codeberg.org/forgejo/forgejo/src/branch/forgejo/routers/web/auth/auth.go): Failed authentication attempt ... from。
 - [Vaultwarden identity.rs](https://github.com/dani-garcia/vaultwarden/blob/main/src/api/identity.rs): Username or password is incorrect ... IP。
+- [Traefik acme provider](https://github.com/traefik/traefik/blob/master/pkg/provider/acme/provider.go): Error renewing ACME certificate / Unable to obtain ACME certificate（INFO/ERRORで記録、`error=`に原因）。
 - [Fail2ban actions](https://github.com/fail2ban/fail2ban/blob/master/fail2ban/server/actions.py): Ban / Unban。
 
 ## 実装
