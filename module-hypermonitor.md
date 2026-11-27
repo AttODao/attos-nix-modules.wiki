@@ -1,6 +1,6 @@
 # HyperMonitor
 
-ホスト・公開サービス・Forgejo/GitHub・AttOsHoYoDashboard・Hermes の状態をまとめて表示し、許可したサービス操作を行う dashboard（server と Web UI）です。公開サービス種類 `hypermonitor` として、`modules.public-services."<FQDN>".hypermonitor` で配備します。
+ホスト・公開サービス・Forgejo/GitHub・AttOsHoYoDashboard・Hermes の状態をまとめて表示し、許可したサービス操作を行う dashboard（server と Web UI）です。公開サービス種類 `hypermonitor` として、`modules.public-services."<FQDN>".hypermonitor` で配備します（同じ option を持つ単独入口 `modules.hypermonitor` もあります。条件は[localhost単独利用](module-public-services#localhost単独利用)参照）。
 
 **Scope:** NixOS のみ。Home Manager 設定はなく、Docker は使いません。
 
