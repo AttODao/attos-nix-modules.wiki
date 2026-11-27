@@ -166,6 +166,15 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 - HTTPS upstreamの証明書を検証します。`insecureSkipVerify`は公開optionではありません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
+## サービス一覧（service-catalog）
+
+`modules.service-catalog` は、registry の有効で `deploy = true` の項目から、hostname ごとに1つのサービス（題名・アイコンの種類・unit・許可する操作・probe・variant）を作ります。[HyperMonitor](module-hypermonitor) の `[[services]]` はこれから生成します。
+
+- 各サービス種類の module が `catalog.nix` で `modules.service-catalog.kinds.<kind>` を1か所だけ宣言します。同じ hostname に複数の種類があれば（`mailserver` と `groupware` など）unit・操作・variant をまとめます。
+- registry にない基盤の unit は `extraTargets` で足します。
+- attos-deck-agent が有効なホストでは、そのホストが所有するサービスの unit に `status` と許可した操作を `units.<unit>.allow` として足します（`agentAllow`、既定 true）。手で allow を書く必要はありません。
+- 評価 test `checks.service-catalog` が、registry に1件足すとサービスと allow が1つずつ増え、消すと戻ることを確かめます。
+
 ## option一覧
 
 <!-- attos-options:begin -->

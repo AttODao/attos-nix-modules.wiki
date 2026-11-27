@@ -72,6 +72,7 @@
 - [shutdown-hold（外部sessionの終了までshutdownを待つ）](module-shutdown-hold)
 - [attos-jobs（他hostが動かす作業の一覧・停止）](module-attos-jobs)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
+- [HyperMonitor（dashboard）](module-hypermonitor)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 - [Attic（Nix binary cache）](module-attic)
 
