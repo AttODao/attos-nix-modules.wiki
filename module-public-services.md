@@ -199,6 +199,27 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 | `modules.public-services.<name>.ssh.private` | boolean | `true` | Keep this endpoint out of public CNAME records. |
 | `modules.public-services.<name>.ssh.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
 | `modules.public-services.<name>.ssh.user` | null or non-empty string | `null` | SSH client login name; does not create a user or grant server access. |
+| `modules.service-catalog.agentAllow` | boolean | `true` | Add `status` and the permitted operations of every catalogued unit owned by this host to the attos-deck-agent allow-list (when the agent is enabled). |
+| `modules.service-catalog.extraTargets.*.host` | non-empty string | — | networking.hostName of the machine that runs the units (as `host` in the registry). |
+| `modules.service-catalog.extraTargets.*.id` | string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | — | Unique service id (registry services use their hostname). |
+| `modules.service-catalog.extraTargets.*.kind` | non-empty string | `"system"` | Icon kind for the dashboard. |
+| `modules.service-catalog.extraTargets.*.ops` | list of (one of "start", "stop", "restart") | `[ "restart" ]` | Permitted operations on the units (and on the variants' units). |
+| `modules.service-catalog.extraTargets.*.probe` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Reachability check URL; null for none. |
+| `modules.service-catalog.extraTargets.*.title` | non-empty string | — | Display title. |
+| `modules.service-catalog.extraTargets.*.units` | list of string matching the pattern [A-Za-z0-9@_.:-]+\.(service\|socket\|timer\|target\|path\|mount) | `[ ]` | systemd units whose state the dashboard shows and that the permitted operations act on. |
+| `modules.service-catalog.extraTargets.*.url` | null or string matching the pattern https?://[^[:space:]]+ | `null` | Link shown for the target; null for none. |
+| `modules.service-catalog.extraTargets.*.variants.*.id` | string matching the pattern [A-Za-z0-9_.-]+ | — | Stable identifier the dashboard sends back when starting this variant. |
+| `modules.service-catalog.extraTargets.*.variants.*.label` | non-empty string | — | Name shown in the start choice. |
+| `modules.service-catalog.extraTargets.*.variants.*.unit` | string matching the pattern [A-Za-z0-9@_.:-]+\.(service\|socket\|timer\|target\|path\|mount) | — | Unit that runs this variant (at most one variant runs at a time). |
+| `modules.service-catalog.kinds.<name>.<function body>.kind` | null or non-empty string | `null` | Icon kind for the dashboard; null uses the registry service kind name. |
+| `modules.service-catalog.kinds.<name>.<function body>.ops` | list of (one of "start", "stop", "restart") | `[ "restart" ]` | Permitted operations on the units (and on the variants' units). |
+| `modules.service-catalog.kinds.<name>.<function body>.order` | signed integer | `100` | When several kinds share one hostname they form one service: units, operations and variants are merged, and the title, icon and probe come from the kind with the lowest order. |
+| `modules.service-catalog.kinds.<name>.<function body>.probe` | null or string matching the pattern /[^[:space:]]* | `"/"` | Path on https://&lt;hostname&gt; fetched as the reachability check (status and certificate); null for none. Ignored when the hostname has no HTTP route. |
+| `modules.service-catalog.kinds.<name>.<function body>.title` | non-empty string | — | Display title. |
+| `modules.service-catalog.kinds.<name>.<function body>.units` | list of string matching the pattern [A-Za-z0-9@_.:-]+\.(service\|socket\|timer\|target\|path\|mount) | `[ ]` | systemd units whose state the dashboard shows and that the permitted operations act on. |
+| `modules.service-catalog.kinds.<name>.<function body>.variants.*.id` | string matching the pattern [A-Za-z0-9_.-]+ | — | Stable identifier the dashboard sends back when starting this variant. |
+| `modules.service-catalog.kinds.<name>.<function body>.variants.*.label` | non-empty string | — | Name shown in the start choice. |
+| `modules.service-catalog.kinds.<name>.<function body>.variants.*.unit` | string matching the pattern [A-Za-z0-9@_.:-]+\.(service\|socket\|timer\|target\|path\|mount) | — | Unit that runs this variant (at most one variant runs at a time). |
 
 <!-- attos-options:end -->
 
