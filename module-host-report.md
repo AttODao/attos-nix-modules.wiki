@@ -12,6 +12,7 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 | option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
 | `modules.host-report.alert.authFailures` | positive integer, meaning &gt;0 | `20` | Matching failure events per collection interval before alerting. |
+| `modules.host-report.alert.certificateDays` | positive integer, meaning &gt;0 | `20` | Days left on a certificate in `certificates` below which to alert. ACME clients renew about 30 days before expiry, so the default means renewal has been failing for about 10 days. |
 | `modules.host-report.alert.diskPercent` | integer between 1 and 100 (both inclusive) | `90` | Disk usage percentage triggering an alert. |
 | `modules.host-report.alert.diskWritesPerDayGB` | null or (positive integer, meaning &gt;0) | `null` | Disk writes in decimal GB per rolling 24h above which to warn; null disables. Requires a complete history window; partial intervals are not extrapolated. |
 | `modules.host-report.alert.enable` | boolean | `false` | Whether to enable deduplicated sendmail alerts and recovery notices. |
@@ -21,11 +22,13 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 | `modules.host-report.alert.smartPercentageUsed` | null or integer between 1 and 255 (both inclusive) | `80` | NVMe percentage used warning threshold; null disables this check. Spare at or below its threshold + 10 percentage points always warns. |
 | `modules.host-report.alert.staleAfter` | positive integer, meaning &gt;0 | `3600` | Maximum report age in seconds, including remote reports. |
 | `modules.host-report.alert.to` | null or string matching the pattern [^ ]+ | `null` | Recipient required when alerts are enabled. |
+| `modules.host-report.certificates` | list of string matching the pattern [A-Za-z0-9.-]+:[0-9]+ | `[ ]` | TLS endpoints (`host:port`, TLS from the first byte, no STARTTLS) whose certificate the collector reads on every run. The report lists expiry date and days left; a certificate that fails verification (expired, wrong name, untrusted issuer) or has fewer than `alert.certificateDays` days left is a problem. A connection failure (after one retry) is a collection error. Use a name this host can reach. |
 | `modules.host-report.enable` | boolean | `false` | Whether to enable root-collected, read-only host reports. |
 | `modules.host-report.fetch.<name>.url` | string matching the pattern https?://[^[:space:]]+ | — | URL of the peer's JSON report. |
+| `modules.host-report.logChecks.<name>.alertWindow` | null or (positive integer, meaning &gt;0) | `null` | When set, a single match is a problem, reported with its text until no further match arrives for this many seconds. Choose more than the interval at which the service retries, otherwise the alert resolves and reopens between retries. For errors the journal priority does not show (services that log failures at info level). |
 | `modules.host-report.logChecks.<name>.failure` | boolean | `true` | Count towards the authentication failure threshold; disable for successful logins, sudo and bans. |
 | `modules.host-report.logChecks.<name>.ipPattern` | null or non-empty string | `null` | Optional regex whose first capture is validated as an IP address. |
-| `modules.host-report.logChecks.<name>.pattern` | non-empty string | — | Event regex. Named user, command and action groups become bounded summaries. |
+| `modules.host-report.logChecks.<name>.pattern` | non-empty string | — | Event regex. Named user, command and action groups become bounded summaries. With `alertWindow`, the named group `error` (or the whole match) is kept, cut to 300 characters, so it must not capture secrets. |
 | `modules.host-report.logChecks.<name>.units` | list of non-empty string | `[ ]` | Journal system units to match. |
 | `modules.host-report.onCalendar` | non-empty string | `"*:0/15"` | systemd calendar for collection and remote fetches. |
 | `modules.host-report.publish.address` | null or non-empty string | `null` | Explicit local bind address, required when publishing; restrict access in the consumer firewall. |
