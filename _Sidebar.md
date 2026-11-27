@@ -73,6 +73,7 @@
 - [attos-jobs（他hostが動かす作業の一覧・停止）](module-attos-jobs)
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [HyperMonitor（dashboard）](module-hypermonitor)
+- [HyperMonitor bridge（Brief の送り元）](module-hypermonitor-bridge)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 - [Attic（Nix binary cache）](module-attic)
 

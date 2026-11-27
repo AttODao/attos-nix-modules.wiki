@@ -129,3 +129,10 @@ sudo hypermonitor passwd --config /etc/hypermonitor/config.toml
 - registry の項目（`host`・`private`・`backendUrl = "http://127.0.0.1:<port>"`）と、所有ホストの `hosts`・`agents`・情報源（`prometheusUrl`・`forgejo`・`github`・`ahd`・`hermes`）。
 - 各ホストの host-report を公開すると、再起動の要否・Incus guest・動いている設定の revision（`flake` の `main` との差）が出ます。
 - Forgejo・GitHub の token に通知の scope が無いと、通知の数だけが不明になります（他は表示します）。
+
+## Brief と bridge（ingest）
+
+- `ingestListen` は bridge 専用の listener です（UI とは別、session なし）。server は `ingestPeers` の address にだけ答え、他は 403 にします。
+- `ingestInterface` を書くと、その interface から来る `ingestPeers` にだけ、nftables の input で `ingestListen` の port を開けます（`networking.nftables` が必要）。
+- 送り元のホストでは [HyperMonitor bridge](module-hypermonitor-bridge) を有効にします。届いた朝の Brief は SQLite に日付ごとに保存し、`briefRetentionDays`（既定 365）より古い日付は消します。
+- 評価 test `checks.hypermonitor-ingest` が、生成した設定の `ingest_listen`・`ingest_peers`・`brief.retention_days` と firewall の rule を確かめます。
