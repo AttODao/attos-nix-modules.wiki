@@ -23,6 +23,7 @@ Forgejo release（tag `server-vX.Y.Z`）の x86_64 Linux 向け static musl tarb
 | `modules.hypermonitor.agents.<name>.ssh` | null or string matching the pattern [A-Za-z0-9_.-]+@[^[:space:]-][^[:space:]]* | `null` | user@address of the SSH account whose key is forced to `attos-deck-agent ssh` on another host. The dashboard's own key is generated in the state directory at first start and logged by the unit. |
 | `modules.hypermonitor.ahd.tokenFile` | null or string | `null` | Runtime file with an AHD API token (scope run), passed with LoadCredential; null shows only the unauthenticated health. |
 | `modules.hypermonitor.ahd.url` | string matching the pattern https?://[^[:space:]]+ | — | AttOsHoYoDashboard base URL. |
+| `modules.hypermonitor.briefRetentionDays` | null or (positive integer, meaning &gt;0) | `null` | Days the ingested morning Briefs are kept; null keeps the server default (365). |
 | `modules.hypermonitor.enable` | boolean | `false` | Whether to enable HyperMonitor dashboard (server and web UI). |
 | `modules.hypermonitor.forgejo.owners` | list of non-empty string | `[ ]` | Users or organisations whose repositories are listed. |
 | `modules.hypermonitor.forgejo.tokenFile` | null or string | `null` | Runtime token file passed with LoadCredential (never copied into the Nix store); null queries anonymously. |
@@ -43,7 +44,9 @@ Forgejo release（tag `server-vX.Y.Z`）の x86_64 Linux 向け static musl tarb
 | `modules.hypermonitor.hosts.*.suspendUnit` | null or string matching the pattern [A-Za-z0-9@_.:-]+\.service | `null` | Unit the host's agent starts to suspend the host (operations of a later version). |
 | `modules.hypermonitor.hosts.*.wol.broadcast` | string matching the pattern [^[:space:]]+:[0-9]+ | — | Broadcast address:port the dashboard host sends the packet to. |
 | `modules.hypermonitor.hosts.*.wol.mac` | string matching the pattern ([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2} | — | MAC address for the Wake-on-LAN magic packet. |
+| `modules.hypermonitor.ingestInterface` | null or non-empty string | `null` | Interface the bridges come in on: opens `ingestListen` in the nftables firewall for `ingestPeers` on it only; null opens nothing. |
 | `modules.hypermonitor.ingestListen` | null or string matching the pattern [^[:space:]]+:[0-9]+ | `null` | address:port of the bridge-only listener (Hermes bridge); null for none. |
+| `modules.hypermonitor.ingestPeers` | list of string matching the pattern [0-9a-fA-F.:]+ | `[ ]` | IP addresses of the bridges (modules.hypermonitor-bridge) that may call `ingestListen`; the server answers every other peer with 403. |
 | `modules.hypermonitor.package` | null or package | `null` | HyperMonitor package (bin/hypermonitor and share/hypermonitor/ui); null uses attopkgs.hypermonitor. |
 | `modules.hypermonitor.placement.<name>.agent` | null or string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | `null` | Agent that serves their units; null uses `host`. |
 | `modules.hypermonitor.placement.<name>.host` | string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | — | Dashboard host the services of this registry owner are shown under. |
@@ -57,6 +60,7 @@ Forgejo release（tag `server-vX.Y.Z`）の x86_64 Linux 向け static musl tarb
 | `modules.public-services.<name>.hypermonitor.ahd.tokenFile` | null or string | `null` | Runtime file with an AHD API token (scope run), passed with LoadCredential; null shows only the unauthenticated health. |
 | `modules.public-services.<name>.hypermonitor.ahd.url` | string matching the pattern https?://[^[:space:]]+ | — | AttOsHoYoDashboard base URL. |
 | `modules.public-services.<name>.hypermonitor.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.hypermonitor.briefRetentionDays` | null or (positive integer, meaning &gt;0) | `null` | Days the ingested morning Briefs are kept; null keeps the server default (365). |
 | `modules.public-services.<name>.hypermonitor.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
 | `modules.public-services.<name>.hypermonitor.enable` | boolean | `false` | Whether to enable HyperMonitor dashboard (server and web UI). |
 | `modules.public-services.<name>.hypermonitor.forgejo.owners` | list of non-empty string | `[ ]` | Users or organisations whose repositories are listed. |
@@ -78,7 +82,9 @@ Forgejo release（tag `server-vX.Y.Z`）の x86_64 Linux 向け static musl tarb
 | `modules.public-services.<name>.hypermonitor.hosts.*.suspendUnit` | null or string matching the pattern [A-Za-z0-9@_.:-]+\.service | `null` | Unit the host's agent starts to suspend the host (operations of a later version). |
 | `modules.public-services.<name>.hypermonitor.hosts.*.wol.broadcast` | string matching the pattern [^[:space:]]+:[0-9]+ | — | Broadcast address:port the dashboard host sends the packet to. |
 | `modules.public-services.<name>.hypermonitor.hosts.*.wol.mac` | string matching the pattern ([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2} | — | MAC address for the Wake-on-LAN magic packet. |
+| `modules.public-services.<name>.hypermonitor.ingestInterface` | null or non-empty string | `null` | Interface the bridges come in on: opens `ingestListen` in the nftables firewall for `ingestPeers` on it only; null opens nothing. |
 | `modules.public-services.<name>.hypermonitor.ingestListen` | null or string matching the pattern [^[:space:]]+:[0-9]+ | `null` | address:port of the bridge-only listener (Hermes bridge); null for none. |
+| `modules.public-services.<name>.hypermonitor.ingestPeers` | list of string matching the pattern [0-9a-fA-F.:]+ | `[ ]` | IP addresses of the bridges (modules.hypermonitor-bridge) that may call `ingestListen`; the server answers every other peer with 403. |
 | `modules.public-services.<name>.hypermonitor.package` | null or package | `null` | HyperMonitor package (bin/hypermonitor and share/hypermonitor/ui); null uses attopkgs.hypermonitor. |
 | `modules.public-services.<name>.hypermonitor.placement.<name>.agent` | null or string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | `null` | Agent that serves their units; null uses `host`. |
 | `modules.public-services.<name>.hypermonitor.placement.<name>.host` | string matching the pattern [A-Za-z0-9][A-Za-z0-9_.-]* | — | Dashboard host the services of this registry owner are shown under. |
