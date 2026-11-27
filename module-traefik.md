@@ -62,7 +62,7 @@ Forgejo SSH・mailのprivate TCP routeはglobalのみ、game TCP/UDPやendpoint-
 ## 設定の注意
 
 - static設定は`services.traefik.staticConfigFile`、dynamic設定は`/etc/traefik/dynamic.yml`（file provider、watch有効）に生成します。HTTPはHTTPSへredirect、証明書はCloudflare DNS-01です。
-- unitは`traefik.service`です。`environmentFile`の`CLOUDFLARE_API_TOKEN`を、起動wrapper（`ExecStart`）が`CF_DNS_API_TOKEN`としてexportします。tokenはファイルへ書き出しません。
+- unitは`traefik.service`です。`environmentFile`の`CLOUDFLARE_API_TOKEN`を、起動wrapper（`ExecStart`）が`CF_DNS_API_TOKEN`としてexportします。tokenはファイルへ書き出しません。同じwrapperが`CLOUDFLARE_TTL`と`CF_TTL`をunsetします。DDNSと共有するenv fileにCloudflareの自動TTL（1）があると、legoがそれをchallenge用TXT recordのTTLとして読み、120未満を拒否して証明書の更新が`invalid TTL`で失敗するためです。
 - 証明書stateは `${services.traefik.dataDir}/acme-wildcard.json`（既定`/var/lib/traefik`）です。再発行を避けるため既存ファイルを保持してください。
 - 80/443と、address限定でない登録TCP/UDP listener（mail/MCSManager game/Forgejo SSH）のfirewallを全体で開きます。address限定listener（Forgejo `sshAddresses`）はそのdestination addressだけを許可し（nftablesは`extraInputRules`、iptablesは`extraCommands`）、同じportの他addressのhost listener（sshd等）を露出しません。Traefikはnixpkgsのunitの既定どおり`network-online.target`後に起動し、address限定listenerのaddressを作るunit（`systemd-networkd.service`等）は`listenServices`でwants/afterへ足します。
 - Traefikはhost上で動くため、`backendUrl`の127.0.0.1はgateway host自身です。別OSのbackendはgatewayから到達できるaddressを指定してください。backend側のfirewallは利用側で管理します。
