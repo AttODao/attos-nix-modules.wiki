@@ -36,7 +36,8 @@ Hermes の朝の Brief（`<hermesHome>/cache/morning-brief/<日付>/` の `facts
 - 日付ごとの directory を5秒ごとに見て、ファイルが30秒（`settleSeconds`）変わらず、`facts.json`・`brief.json`・ニュースがそろったら送ります。変わるたびに送り直します。
 - 送った状態は state directory に残すので、初回の起動で過去の分を1回送り、再起動では何も送りません。server が止まっていても、5秒から最大5分の間隔で送り直します。
 - 60秒ごとに `kanban.db` と `cron/jobs.json` から集計を送ります。
-- 10秒ごとにイベントを送ります：Kanban の `task_events`（block・回答待ち・完了・失敗・comment。使う列があるかを毎回確かめ、無ければその部分だけ不明にする）、`cron/output` の新しい結果、`cache/update-review/*/result.json`（更新 PR のレビュー）。初回は `historyDays` 日前から読みます。
+- 10秒ごとにイベントを送ります：Kanban の `task_events`（block・回答待ち・完了・失敗・comment。使う列があるかを毎回確かめ、無ければその部分だけ不明にする）、`cron/output` の新しい結果（cron の `deliver` が `local` でも Hermes は書く）、`state.db`（読み取り専用）の終わった webhook の実行の最後の返答、`cache/hypermonitor/notices/*.txt`（cron でも webhook でもない script の結果）、`cache/update-review/*/result.json`（更新 PR のレビュー）。初回は `historyDays` 日前から読みます。
+- `results` で cron job（`cron:<job id>`）・webhook route（`webhook:<route>`）の結果の種類を決めます（`host_alert`・`pr_review`・`ci_failure`・`pr_merged`・`price_watch`・`brief`。無ければ `cron`）。`host_alert`・`ci_failure` は warn。失敗した実行は種類にかかわらず `job_failed`（error）。`[SILENT]` と空の出力はイベントになりません。Hermes の定期ジョブを Telegram へ送らず dashboard で読むための設定です。
 - `hermesPackage` があると、server の命令を long poll で受け、回答は `hermes kanban comment --author hypermonitor -- <card> <本文>` と `hermes kanban unblock -- <card>`、再開は `unblock` だけを固定の引数で実行します（shell なし、環境は最小、60秒で打ち切り、同じ命令は二度実行しない）。
 - `promptListen`・`chatUrl` があると、Hermes の `hooks.outbound`（`on_session_prompt`・`on_session_prompt_settled`、url `http://<promptListen>/prompt`）から chat の clarify・承認の問いを受け、chat への link 付きのイベントにします。chat の問いには dashboard から答えられません。
 
