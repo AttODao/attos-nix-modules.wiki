@@ -1,6 +1,6 @@
 # HyperMonitor bridge
 
-Hermes の朝の Brief（`<hermesHome>/cache/morning-brief/<日付>/` の `facts.json`・`brief.json`・`news-*.json`）と、Kanban の件数・blocked のカード・次の cron の実行時刻を、[HyperMonitor](module-hypermonitor) の server の ingest listener へ送る `hypermonitor bridge` を動かします。Hermes の home は読み取るだけです。
+Hermes の朝の Brief（`<hermesHome>/cache/morning-brief/<日付>/` の `facts.json`・`brief.json`・`news-*.json`）、Kanban の件数・blocked のカード・次の cron の実行時刻、Hermes のイベント（Kanban・cron・更新 PR のレビュー・chat の質問）を、[HyperMonitor](module-hypermonitor) の server の ingest listener へ送る `hypermonitor bridge` を動かします。`hermesPackage` を書くと、dashboard からの回答とカードの再開を Hermes の CLI で行います。それ以外では Hermes の home は読み取るだけです。
 
 **Scope:** NixOS のみ。Home Manager 設定はなく、Docker は使いません。
 
@@ -28,16 +28,21 @@ Hermes の朝の Brief（`<hermesHome>/cache/morning-brief/<日付>/` の `facts
 <!-- attos-options:end -->
 
 生成されるもの:
-- unit `hypermonitor-bridge.service`：`user`（既定 `hermes`。Hermes の home を読める既存の user）で動き、`ProtectSystem=strict` で state directory（既定 `/var/lib/hypermonitor-bridge`）以外は読み取りだけです。
-- 設定（`server`・`hermes_home`・`state_dir`・`timezone`・`categories`）を option から生成し、build 時に `hypermonitor check-config --bridge` で検証します。
+- unit `hypermonitor-bridge.service`：`user`（既定 `hermes`。Hermes の home を読める既存の user）で動き、`ProtectSystem=strict` で state directory（既定 `/var/lib/hypermonitor-bridge`）以外は読み取りだけです。`hermesPackage` を書いたときだけ Hermes の home を書けるようにし（CLI が `kanban.db` に書く）、`MemoryDenyWriteExecute` を外します（Python）。bridge 自身は `kanban.db` を読み取りでしか開きません。
+- 設定（`server`・`hermes_home`・`state_dir`・`timezone`・`categories`・`history_days`、`hermes_bin`・`prompt_listen`・`chat_url`）を option から生成し、build 時に `hypermonitor check-config --bridge` で検証します。
 
 動き:
 - 日付ごとの directory を5秒ごとに見て、ファイルが30秒（`settleSeconds`）変わらず、`facts.json`・`brief.json`・ニュースがそろったら送ります。変わるたびに送り直します。
 - 送った状態は state directory に残すので、初回の起動で過去の分を1回送り、再起動では何も送りません。server が止まっていても、5秒から最大5分の間隔で送り直します。
 - 60秒ごとに `kanban.db` と `cron/jobs.json` から集計を送ります。
+- 10秒ごとにイベントを送ります：Kanban の `task_events`（block・回答待ち・完了・失敗・comment。使う列があるかを毎回確かめ、無ければその部分だけ不明にする）、`cron/output` の新しい結果、`cache/update-review/*/result.json`（更新 PR のレビュー）。初回は `historyDays` 日前から読みます。
+- `hermesPackage` があると、server の命令を long poll で受け、回答は `hermes kanban comment --author hypermonitor -- <card> <本文>` と `hermes kanban unblock -- <card>`、再開は `unblock` だけを固定の引数で実行します（shell なし、環境は最小、60秒で打ち切り、同じ命令は二度実行しない）。
+- `promptListen`・`chatUrl` があると、Hermes の `hooks.outbound`（`on_session_prompt`・`on_session_prompt_settled`、url `http://<promptListen>/prompt`）から chat の clarify・承認の問いを受け、chat への link 付きのイベントにします。chat の問いには dashboard から答えられません。
 
 ## 利用側が用意するもの
 
 - server 側の `ingestListen`・`ingestPeers`（このホストの address）・必要なら `ingestInterface`。
 - `server` に ingest listener の URL（例 `http://10.0.0.1:8651`）。
 - `categories`：ニュースの分類の表示名（並び順）。書かない分類は id のまま後ろに並びます。
+- 回答・再開を使うなら `hermesPackage`（例 `config.services.hermes-agent.package`）。
+- chat の質問を出すなら `promptListen`・`chatUrl` と、Hermes の設定 `hooks.outbound`（`url = "http://<promptListen>/prompt"`、`events = [ "on_session_prompt" "on_session_prompt_settled" ]`）。
