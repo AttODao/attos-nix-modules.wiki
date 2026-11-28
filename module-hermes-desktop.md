@@ -47,7 +47,7 @@ modules.hermes-desktop = {
 Desktop plugin（sidebarのpage・pane・commandなど）を置く場合は、pluginごとに未compileのESM fileを渡します。
 
 ```nix
-modules.hermes-desktop.plugins.morning-brief = ./hermes-desktop-plugins/morning-brief.js;
+modules.hermes-desktop.plugins.my-page = ./hermes-desktop-plugins/my-page.js;
 ```
 
 ## 設定の注意
