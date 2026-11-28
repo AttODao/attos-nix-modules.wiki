@@ -7,6 +7,13 @@
 ## 設定項目
 
 <!-- attos-options:begin -->
+<!-- attos-ci docsがnixosModules.defaultのoption宣言から生成します。直すときはmoduleのdescription・型・既定値を直してください。 -->
+
+| option | 型 | 既定値 | 説明 |
+| --- | --- | --- | --- |
+| `modules.hypermonitor-power.enable` | boolean | `false` | Whether to enable the units a HyperMonitor dashboard starts (through attos-deck-agent) to suspend or power off this host, `hypermonitor-suspend.service` and `hypermonitor-poweroff.service`; the dashboard checks the host's running jobs first. |
+| `modules.hypermonitor-power.publishJobs` | boolean | `true` | Publish the attos-jobs status (`/run/attos-jobs/status.json`: running jobs and local logins) as `attos-jobs.json` next to the host report (modules.host-report publish), where the dashboard reads it before suspending or powering off (`[[hosts]] jobs`). Needs modules.attos-jobs and the host-report publisher. |
+
 <!-- attos-options:end -->
 
 生成されるもの:
