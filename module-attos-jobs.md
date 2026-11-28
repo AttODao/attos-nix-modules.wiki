@@ -45,7 +45,7 @@ attos-jobs leave                # shutdown待ちの間に、local sessionを今�
 
 ## 動作
 
-- `attos-jobs-agent.service`（root）が5秒ごとに、procfs（`heavy run`のprocessと`/run/heavy/owner`）、`loginctl`、`docker ps`（名前が`FORGEJO-ACTIONS-TASK-`・`GITEA-ACTIONS-TASK-`で始まるもの）、`systemctl show`（`units`）を読み、各scopeの`memory.current`と`PreparingForShutdown`を添えて`/run/attos-jobs/status.json`（0644）へ書く。
+- `attos-jobs-agent.service`（root）が5秒ごとに、procfs（`heavy run`のprocessと`/run/heavy/owner`）、`loginctl`、`docker ps`（名前が`FORGEJO-ACTIONS-TASK-`・`GITEA-ACTIONS-TASK-`で始まるもの）、`systemctl show`（`units`）を読み、各scopeの`memory.current`と`PreparingForShutdown`を添えて`/run/attos-jobs/status.json`（0644）へ書く。0.2.0から`localSessions`にclosingでないローカルのuser session（seat・tty・type・desktop・開始時刻）も入る。作業ではないので停止の対象ではなく、[HyperMonitor power](module-hypermonitor-power)のようにホストを止める側が「人がいる」と判断するのに使う。
 - `stop`・`pause`・`resume`・`leave`はsocketで受け、要求者をSO_PEERCREDでjournalへ記録する。`stop`のIDはその場で集め直した一覧と照合し、clientから受けた値でprocessやunitを選ばない。`leave`はshutdownが要求されているときだけ受け付ける。
 - 権限: socketのgroupに入れたuserはroot相当の範囲（他userのprocess・Docker container・system unitの停止）を、この用途に限って使える。groupの追加は再ログインまで効かない。
 

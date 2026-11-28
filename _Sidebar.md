@@ -74,6 +74,7 @@
 - [attos-deck（Stream Deck MK.2）](module-attos-deck)
 - [HyperMonitor（dashboard）](module-hypermonitor)
 - [HyperMonitor bridge（Brief の送り元）](module-hypermonitor-bridge)
+- [HyperMonitor power（スリープ・シャットダウンの unit）](module-hypermonitor-power)
 - [Forgejo Actions runner](module-forgejo-actions-runner)
 - [Attic（Nix binary cache）](module-attic)
 

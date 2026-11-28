@@ -123,6 +123,7 @@ sudo hypermonitor passwd --config /etc/hypermonitor/config.toml
 ## 遠隔の agent と SSH 鍵
 
 - 他のホストの操作は、attos-deck と同じ `attos-deck` SSH account（鍵に `restrict,command="…attos-deck-agent ssh"`）を使います。
+- ホストのスリープ・シャットダウンは、そのホストの [HyperMonitor power](module-hypermonitor-power) の unit を start します。`hosts.*.jobs`（attos-jobs の状態）が必須で、作業かローカルの login がある・読めない間は server が断ります。
 - サービスは初回起動時に `<state directory>/ssh/id_ed25519` を作り、起動のたびに公開鍵を `journalctl -u hypermonitor` に `hypermonitor SSH public key: …` として出します。
 - 利用側は、その公開鍵を各 agent ホストの `attos-deck` account の `authorizedKeys` に、attos-deck の鍵の隣に足します。state directory を消したときだけやり直します。
 
