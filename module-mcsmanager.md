@@ -8,8 +8,8 @@
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| `attopkgs.mcsmanager` | `https://github.com/MCSManager/MCSManager/releases/download/v10.21.2/mcsmanager_linux_release.tar.gz` | version 10.21.2、`sha256-TBmmTGjWNcxuPC6ZJw+/53+Txiiyu1U7Y2Iq1aJDVsY=` |
-| Node.js・JRE等の実行package | `pkgs.nodejs`、daemonのpathに`pkgs.jre_headless` | 利用ホストのnixpkgsに依存 |
+| `attopkgs.mcsmanager` | MCSManager公式release `mcsmanager_linux_release.tar.gz` | version・hashは`packages/by-name/mc/mcsmanager/package.nix`を参照 |
+| Node.js・JRE等の実行package | `pkgs.nodejs`、daemonのpathに`pkgs.jre_headless`（`java`）と`javaPackages`の各`java<name>` | 利用ホストのnixpkgsに依存 |
 
 公式release tarballの同梱済み`app.js`を使い、npm installは行いません。`autoPatchelfHook`でbinaryを修正し、`x86_64-linux`・`aarch64-linux`向けの`pty`・`file_zip`・`7z` helperのみinstallします。postPatchでdaemonの認証keyのstdout/log出力、packaged helperへの`chmodSync`、upload writer停止失敗時のkeyを含むerror出力を除去します。installCheckは`node --check`とkey出力の残存検査を行います。同梱releaseの起動確認（web asset・daemon prefix・認証済みlocal node・key非出力）は`attopkgs.mcsmanager-init`のGo testが一時state・偽credentialで行います。
 
@@ -66,7 +66,7 @@
 
 `absolutePath`は引用符付き絶対文字列で、Nix path literal、store内、colon、改行を拒否します。account/groupは`users.users`・`users.groups`に宣言済みで、UID/GIDが0でないことをassertionで検査します。
 
-関連する標準optionは`systemd.services.{mcsmanager-web,mcsmanager-daemon}`の`path`と`serviceConfig`の大半（`User`・`Group`・`ExecStart`・`LoadCredential`・sandbox設定等、`mkDefault`）です。上書き後の`User`/`Group`も非root・非Docker・web/daemon別accountであることを検査します。`InaccessiblePaths`のDocker socketは`mkDefault`ではありません。
+関連する標準optionは`systemd.services.{mcsmanager-web,mcsmanager-daemon}`の`path`（listなので利用側の追加はmergeされる）と`serviceConfig`の大半（`User`・`Group`・`ExecStart`・`LoadCredential`・sandbox設定等、`mkDefault`）です。上書き後の`User`/`Group`も非root・非Docker・web/daemon別accountであることを検査します。`InaccessiblePaths`のDocker socketは`mkDefault`ではありません。
 
 ## 設定例
 
@@ -97,6 +97,7 @@
     group = "mcsmanager";
     tcpPorts = [ 25565 ];
     udpPorts = [ 19132 ];
+    javaPackages."25" = pkgs.jdk25_headless; # daemonのPATHに java25
   };
 }
 ```
@@ -112,7 +113,7 @@ gateway自身でゲームを動かす場合、server-nixは`tcpPorts`/`udpPorts`
 - `initialAdminFile`は`data/User`に`.json`が1つも無い場合だけ使います。`passWord`は`$2a$`/`$2b$`/`$2y$`形式のbcrypt hashに限ります。nullなら公式の初期化UIを使います。
 - moduleはfirewallを開けません。`listenAddress`をgateway専用interfaceにする場合、gateway以外からの直接接続は利用側firewallで拒否します。[Traefik](module-traefik)はhost上で動き、`backendUrl`・`daemonBackendUrl`へ直接接続するため、gatewayからの接続をこのaddressで許可します。
 - Traefikは管理routerとHost+`PathPrefix(/daemon/)`のdaemon routerを常に`private` middleware付きで生成し、daemon側のprefixを除去しません。ゲームportは`minecraft-<port>`（TCP）/`minecraft-bedrock-<port>`（UDP）entryPointとして`backendAddress`へ転送し、private制限をかけません。複数のmcsmanager recordでport・`backendAddress`が異なる構成は拒否されます。
-- daemonのpathには`jre_headless`を含みます（`mkDefault`）。ゲームはdaemonと同じUIDで動くため、ゲームの侵害はdaemon state/keyに及び得ます。
+- daemonのpathには`jre_headless`を含み、`java`はそのJava（nixpkgsの既定、現在21）です。別のJava versionが必要なinstance（Minecraft 26.xはJava 25）は`javaPackages`に`{ "25" = pkgs.jdk25_headless; }`のように追加し、MCSManagerの起動コマンドで`java25 -jar …`のように指定します。名前は`[A-Za-z0-9._+-]+`に限ります。ゲームはdaemonと同じUIDで動くため、ゲームの侵害はdaemon state/keyに及び得ます。
 - unitは`Restart = "on-failure"`、`UMask = "0077"`、`ProtectSystem = "strict"`、`ProtectHome = true`、`CapabilityBoundingSet = []`等。webはdaemonの後に起動し`wants`します。
 - local配置は各所有hostで1件のみで、単独利用と公開local配置の同時有効化は不可です。
 
