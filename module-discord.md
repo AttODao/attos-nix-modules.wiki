@@ -6,7 +6,9 @@ Discordクライアントを全Home Manager（HM）ユーザーへ導入し、�
 
 ## Packageとバージョン
 
-- HMの`programs.discord.package`（標準では`pkgs.discord`）。利用ホストのnixpkgsに依存。
+- HMの`programs.discord.package`（`lib.mkDefault`）。利用ホストのnixpkgsの`pkgs.discord`に依存。
+- Discord 1.0.171以降のhostは、`resources/build_info.json`に`disableUpdater`と`localModulesRoot`がないと同梱moduleを読まず、`Cannot find module 'discord_desktop_core'`で起動直後に終了します。nixpkgsの該当修正（nixpkgs#596428）が入っていない`pkgs.discord`では、この機能がunwrapped packageの`postInstall`へ同じ2 keyを足したpackageを既定にします。修正済みのnixpkgsでは`pkgs.discord`をそのまま使います（`postInstall`に`localModulesRoot`があるかで判定）。
+- `programs.discord.package`を利用側で`pkgs.discord.override { ... }`に置き換えると、この補正は外れます。
 - Discordのunfree許可は利用側が設定します。
 
 ## 設定項目
@@ -57,4 +59,4 @@ Fcitx5のenableを別途指定する必要はありません。
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/discord/default.nix): enable、Fcitx5依存、HM接続。
-- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/discord/home.nix): package、settings.jsonのmerge、user service。
+- [home.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/discord/home.nix): package（build_info.jsonの補正）、settings.jsonのmerge、user service。
