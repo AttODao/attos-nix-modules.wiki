@@ -12,6 +12,7 @@
 | `modules.heavy.enable` | boolean | `false` | Whether to enable the heavy command: per-host serialization and memory limits for heavy jobs, with dispatch to a larger host. |
 | `modules.heavy.memoryHigh` | string matching the pattern [0-9]+[KMGT]?\|infinity | `"4G"` | MemoryHigh of the scope that runs a local heavy job. |
 | `modules.heavy.memoryMax` | string matching the pattern [0-9]+[KMGT]?\|infinity | `"6G"` | MemoryMax of the scope that runs a local heavy job. |
+| `modules.heavy.pruneAfterDays` | unsigned integer, meaning &gt;=0 | `14` | Days after which a copy that clients unpacked into `~/.cache/heavy/<client host>/` on this host for a remote run is deleted, counted from the last run that used it (the copy directory's ctime; every remote run replaces the copy). A daily user timer (`heavy-prune.timer`, every user with a `~/.cache/heavy`) runs `heavy prune`, which keeps the copy of the job running at that moment; it is also the default of `heavy prune --days`. `0` disables the timer and the default.  |
 | `modules.heavy.remotes.*.name` | string matching the pattern [a-z0-9][a-z0-9-]* | — | Name used by --remote and HEAVY_HOST. |
 | `modules.heavy.remotes.*.ssh` | non-empty string | — | SSH destination; the calling user's SSH configuration and keys are used. |
 
