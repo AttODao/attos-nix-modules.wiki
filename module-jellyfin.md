@@ -27,13 +27,15 @@ Jellyfinメディアサーバーを標準NixOS `services.jellyfin`（native syst
 | `modules.jellyfin.dataDir` | null or string | `null` | Service root in the official image layout: cache, config, fonts, music and video directories (created when missing); required when deployed locally. |
 | `modules.jellyfin.enable` | boolean | `false` | Whether to enable Jellyfin media server. |
 | `modules.jellyfin.hostname` | string matching the pattern [a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])? | `"localhost"` | Hostname advertised by the standalone service; does not register DNS or a proxy route. |
-| `modules.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; required for a public deployment, optional standalone. |
+| `modules.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; a public deployment with it also enables modules.ytdl-sub. null for none. |
+| `modules.jellyfin.mediaDirs` | list of string | `[ ]` | Media directories visible read-only at the same path inside the service (libraries then use the real host paths), each required to be mounted before the service starts. |
 | `modules.public-services.<name>.jellyfin.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
 | `modules.public-services.<name>.jellyfin.dataDir` | null or string | `null` | Service root in the official image layout: cache, config, fonts, music and video directories (created when missing); required when deployed locally. |
 | `modules.public-services.<name>.jellyfin.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
 | `modules.public-services.<name>.jellyfin.enable` | boolean | `false` | Whether to enable Jellyfin media server. |
 | `modules.public-services.<name>.jellyfin.host` | null or non-empty string | `null` | Owner's networking.hostName, required when enabled. Every fleet configuration imports the same registry; only this host deploys the service. |
-| `modules.public-services.<name>.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; required for a public deployment, optional standalone. |
+| `modules.public-services.<name>.jellyfin.mediaDir` | null or string | `null` | ytdl-sub media root (normally modules.ytdl-sub.dataDir), visible read-only at /ytdl-sub; a public deployment with it also enables modules.ytdl-sub. null for none. |
+| `modules.public-services.<name>.jellyfin.mediaDirs` | list of string | `[ ]` | Media directories visible read-only at the same path inside the service (libraries then use the real host paths), each required to be mounted before the service starts. |
 | `modules.public-services.<name>.jellyfin.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
 | `modules.public-services.<name>.jellyfin.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
 
