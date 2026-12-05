@@ -1,0 +1,86 @@
+# AttOTube
+
+単独利用は `modules.attotube.enable = true`（localhost既定: 8660、`public_origin = http://localhost:8660`）。条件は[localhost単独利用](module-public-services#localhost単独利用)参照。以下のFQDN連携の説明は公開record経由の場合です。
+
+YouTube・niconico・Twitchの動画をyt-dlpで保存し、購読・キュー・Jellyfinの更新をWeb UIで扱うサーバー [AttOTube](https://git.attodao.cc/AttODao/AttOTube)（serverとWeb UI）を動かします。公開サービス種類 `attotube` として `modules.public-services."<FQDN>".attotube` で配備します。
+
+**Scope:** NixOSのみ。Home Manager設定はなく、Dockerは使いません。
+
+公開名とgatewayの設定は[公開サービス](module-public-services)を参照してください。有効な公開登録では `backendUrl = "http://<address>:<port>"`（port明示）が必須で、所有hostはそのaddress:portでlistenし、`127.x`以外ならfirewallをその宛先とportだけ開けます。
+
+## Package
+
+Forgejo release（tag `vX.Y.Z`）のx86_64 Linux向けstatic musl tarballを `attopkgs.attotube` として使います（`bin/attotube`、`share/attotube/ui`、`share/attotube/extension/attotube-extension-<版>.zip`）。
+- version・取得URL・hashは `packages/by-name/at/attotube/package.nix` にあります。`update-packages` がreleaseを更新します。
+- sourceのbuild・test・releaseは [AttOTube repo](https://git.attodao.cc/AttODao/AttOTube) のCIで行います。設定の形と画面の仕様はその repo の `docs/design.md` にあります。
+- Firefox拡張のzipは同梱するだけで、どのブラウザにも入れません（署名なし）。
+
+## 設定項目
+
+<!-- attos-options:begin -->
+<!-- attos-options:end -->
+
+## 生成されるもの
+
+- `config.toml` をoptionから生成し、build時に `attotube check-config` で検証します。同じファイルを `/etc/attotube/config.toml` にも置きます（`passwd`・`ctl` で使います）。`environment.systemPackages` に `attotube` を入れます。
+- `[tools]`：`ytdlpPackage`（null＝利用ホストの `pkgs.yt-dlp`）の `bin/yt-dlp`、その `dependencies` と `optional-dependencies.default`（YouTubeのJS challengeを解く yt-dlp-ejs を含む）入りの `python3`（`selfUpdate` で取った公式の zipapp を動かす）、`ffmpeg-headless.bin`、subprocessのPATHにdeno。
+- unit `attotube.service`：`user`:`group`（既定 `attotube` のときだけsystem user・groupを作る。既存のaccountを渡すとそのaccountで動く）、`StateDirectory`（0700、既定 `/var/lib/attotube`：SQLite、Cookie、API key、更新版のyt-dlp）、`ReadWritePaths = [ saveRoot ]`、`RequiresMountsFor = [ saveRoot ]`、`UMask=0022`（Jellyfinが読めるように。秘密のファイルはserverが0600で作る）、`Restart=always`。sandboxは[ytdl-sub](module-ytdl-sub)のunitと同じ（`PrivateUsers`、`ProtectSystem=strict`、`ProtectHome`、`PrivateTmp`、`PrivateDevices`、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`ProtectProc=invisible`、`ProcSubset=pid`、`RestrictNamespaces`、`RestrictRealtime`、`RestrictSUIDSGID`、`LockPersonality`、`SystemCallArchitectures=native`、`CapabilityBoundingSet=`、`RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`、`NoNewPrivileges`）。denoのJITのため `MemoryDenyWriteExecute` は付けません。`selfUpdate`（既定true）にはGitHub（`api.github.com`・`github.com`・`objects.githubusercontent.com`）へのHTTPSが要ります。
+- tmpfiles：`saveRoot` と、その下の `libraryFolders`（既定 `YouTube`・`Twitch`・`niconico`）を `user`:`group` の0755で作ります。
+- `jellyfinApiKeyFile`：runtime pathを `LoadCredential` で渡し、設定の `api_key_file = /run/credentials/attotube.service/jellyfin-api-key` にします（画面で入れたkeyより優先）。値はNix storeに入りません。
+- `controlSocketGroup`：`RuntimeDirectory=attotube` を `ExecStartPre=+` でそのgroup・`2750`（setgid）にし、serverが作るsocket `/run/attotube/control.sock`（0660）がそのgroupを継ぎます。そのgroupのuserは `attotube ctl --config /etc/attotube/config.toml <status|add|check|queue|refresh>` を使えます（削除・設定・Cookie・tokenは扱えません）。groupは存在する必要があります（評価で確かめます）。
+
+パスワード：配備したホストで次を実行します（未設定の間は誰もログインできません）。
+
+```sh
+sudo attotube passwd --config /etc/attotube/config.toml
+```
+
+## Jellyfin
+
+`saveRoot` を[Jellyfin](module-jellyfin)の `mediaDirs` に入れると、Jellyfinから同じpathで見えるので `jellyfinPathMap` は空のままでよいです。Jellyfinの「ホームビデオと写真」のライブラリを `saveRoot/<フォルダ>` に作り、AttOTubeの画面でAPI keyを入れる（または `jellyfinApiKeyFile`）と、ライブラリの一覧が保存先になり、ダウンロードのあとにJellyfinを更新します。
+
+## ytdl-subからの移行
+
+`migrateFrom`（ytdl-subの出力の根。`YouTube/`・`Twitch/` を含む）を書くと、手動でだけ始めるoneshotのunitを2つ作ります（どのtargetにもwantされません）。
+
+- `attotube-migrate-dry-run.service`：`attotube migrate-ytdl-sub --config … --source <migrateFrom> [--subscription <フォルダ>=<URL>]… [--cookie-file …]`。計画をjournalにJSONと要約で出し、何も書きません。
+- `attotube-migrate.service`：同じ引数に `--apply`。動画とサムネイルを `rename` で `saveRoot/<サイトのフォルダ>` へ移し、DBに記録します。再実行しても同じ結果です。
+- `migrateSubscriptions`（ytdl-subのフォルダ名 → URL）が `--subscription` に、`migrateCookieFile`（YouTubeのCookie、runtime path）が `LoadCredential` と `--cookie-file %d/migrate-cookie` になります。YouTubeのchannelは `/channel/UC…` のURLで書きます。
+- `rename(2)` は同じfile systemでもmount pointをまたぐと `EXDEV` で失敗し、`ReadWritePaths` の各項目は別々のbind mountになります。そのため2つのunitは `saveRoot` と `migrateFrom` の**共通の親directory**を書けるようにします（例：`/mnt/disk02/attotube` と `/mnt/disk02/ytdl-sub` なら `/mnt/disk02`）。両方が同じfile systemにあり、共通の親が `/` でないことが条件です（評価で確かめます）。
+- 移行が終わったら `migrateFrom`・`migrateCookieFile`・`migrateSubscriptions` を外します。元の `.nfo` などは元の場所に残ります。
+
+```sh
+sudo systemctl start attotube-migrate-dry-run.service
+journalctl -u attotube-migrate-dry-run.service -o cat | tail
+```
+
+## 設定例
+
+```nix
+{
+  networking.hostName = "server";
+  modules.public-services."tube.example.org".attotube = {
+    enable = true;
+    host = "server";
+    backendUrl = "http://10.0.0.2:8660";
+    saveRoot = "/srv/media/attotube";
+    trustedProxies = [ "10.0.0.1" ]; # gateway（Traefik）の送信元
+    jellyfinWebUrl = "https://media.example.org";
+    controlSocketGroup = "operators";
+  };
+  modules.public-services."media.example.org".jellyfin.mediaDirs = [ "/srv/media/attotube" ];
+}
+```
+
+## 設定の注意
+
+- local配置は各所有hostで1件までです。
+- `trustedProxies`（既定 `[]`）にgatewayのaddressを書かないと、全員のログイン試行がgatewayのaddressとして数えられます。
+- gatewayのTraefikで `fail2ban.enable` のとき、`POST /api/v1/auth/login` の401（パスワード違い）を数えます（[Traefik](module-traefik)）。
+- HyperMonitorには `attotube.service` と `/api/v1/health` のprobeで出ます（`modules.service-catalog`）。
+
+## 実装
+
+- [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/default.nix)：公開option、assertion。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/nixos.nix)：設定の生成と検証、unit、tmpfiles、移行unit。
+- [catalog.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/catalog.nix)：HyperMonitorとattos-deck-agentへの宣言。

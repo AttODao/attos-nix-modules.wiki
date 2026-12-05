@@ -91,6 +91,7 @@
 
 - [Immich](module-immich)
 - [Jellyfin](module-jellyfin)
+- [AttOTube（動画の保存・購読）](module-attotube)
 - [ytdl-sub](module-ytdl-sub)
 - [Karakeep](module-karakeep)
 - [AttOsHoYoDashboard](module-attos-hoyo-dashboard)
