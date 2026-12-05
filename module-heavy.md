@@ -28,7 +28,8 @@ heavy hosts                                         # 各hostの空きメモリ�
 ```
 
 - local実行: host共通のlockを待ち（`--no-wait`なら終了75）、自分の`oom_score_adj`を1000にしてから`systemd-run [--user] --scope -p MemoryHigh -p MemoryMax`で実行する。メモリが尽きたとき、kernelはdbus・user managerより先にこの処理を止める。
-- remote実行: `.git`・`target`・`result`・`node_modules`・`.direnv`・`.devenv`を除いて`~/.cache/heavy/<送信元host>/<path>`へ写し、そこで`heavy run --local`する。成果物はremoteに残る。
+- remote実行: `.git`・`target`・`result`・`node_modules`・`.direnv`・`.devenv`を除いて`~/.cache/heavy/<送信元host>/<path>`へ写し、そこで`heavy run --local`する。写しはrunごとに消して作り直すので、成果物は同じdirからの次のrunまでremoteに残る。
+- 写しの掃除: 受け側では日次のuser timer `heavy-prune.timer`（`~/.cache/heavy`があるuserだけ、`Persistent=true`、Nice 19・IO idle）が`heavy prune`を実行し、`pruneAfterDays`日（既定14）どのrunにも使われなかった写しを消す。最後の利用は写しのdirのctimeで見る（tarがmtimeを送信元の値に戻すため）。lock保持中のjobの写しは残し、symlinkは辿らない。`heavy prune -n`で消える対象を一覧でき、`--days N`で日数を変えられる。`pruneAfterDays = 0`でtimerを止める。SSHだけで入るuser（hermes）はlingerしないので、timerはそのuserがloginしている間に動き、溜まった実行は次のloginで取り戻す。
 - 受付停止: `/run/heavy/paused`があるhostでは`heavy run --local`がlock待ちの後も含めて75で終わり、`heavy status --json`も75で終わる。そのため送る側の`--auto`はそのhostを飛ばし、次のremoteかlocalで実行する。`heavy status`・`heavy hosts`は`paused (<理由>)`と表示する。
 - 実行中のjobは、受け側hostの[attos-jobs](module-attos-jobs)で一覧・停止できる。停止されたjobは送った側で143（SIGTERM）か137で終わる。
 - 終了コード: 処理のもの（signalは128+N）、2は使い方の誤り、75はlock保持中または受付停止中、255はSSHの失敗。
