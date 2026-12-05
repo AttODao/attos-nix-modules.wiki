@@ -18,7 +18,7 @@ StrataのAMD向けAPI専用Docker containerを、greeterの`Strata (API only)`�
 | `enable` | bool、false | 機能を有効化。boot時のAPI自動起動ではない |
 | `flavor` | null / enum、null | ローカル必須。`rocm-gfx110x` / `rocm-gfx120x` / `rocm-gfx1151`からGPUに合うimageを選ぶ |
 | `dataDir` | null / runtime絶対path文字列、null | ローカル必須。containerの`/data`へmountする永続保存先 |
-| `models` | 非空の文字列list、`[ "IQ3_S" ]` | Strataの`MODEL`識別子。先頭がcountdown時・CLI省略時の既定 |
+| `models` | 非空list（文字列または`{ family; model; }`）、`[ "IQ3_S" ]` | 1要素1unit。文字列はStrata既定familyの`MODEL`（`FAMILY`は渡さない）。`{ family; model; }`は`FAMILY`も渡し、id `<family>-<model>`がunit名・preset名・`strata-headless start`の選択名になる。先頭がcountdown時・CLI省略時・wake起動時の既定 |
 | `context` | null / 非空文字列、null | `CONTEXT`として渡す。例`"32k"`。nullならStrataに任せる |
 | `apiKeyFile` | null / runtime絶対path文字列、null | ローカル必須。root:root 0400の通常fileにAPI keyだけを格納 |
 | `user` | null / 非空文字列、null | ローカル必須。sessionとモデルunit操作を許可する既存account |
@@ -29,7 +29,7 @@ StrataのAMD向けAPI専用Docker containerを、greeterの`Strata (API only)`�
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | 公開のみ。private HTTPの追加許可範囲。非空ならprivate=true必須 |
 | `wake.*` | 下記[オンデマンド起動](#オンデマンド起動wake) | 公開のみ。POSTでの起動・WoL・idle停止 |
 
-pathは引用符付き文字列で渡し、Nix path・store内・colon・改行は使いません。`models`の各識別子は`[A-Za-z0-9][A-Za-z0-9_.-]*`に一致し、小文字化と`_`・`.`→`-`の置換後のunit名が一意である必要があります。
+pathは引用符付き文字列で渡し、Nix path・store内・colon・改行は使いません。`models`の文字列と`family`・`model`は`[A-Za-z0-9][A-Za-z0-9_.-]*`に一致し、id（文字列そのもの、または`<family>-<model>`）を小文字化して`_`・`.`→`-`に置換したunit名が一意である必要があります。presetは`headless-<小文字のid>`です。
 
 remote record・`deploy = false`ではlocalの必須入力・Docker・unit・sessionを作りません。単独利用と同じOSの公開local配置は併用できません。
 
@@ -49,7 +49,11 @@ remote record・`deploy = false`ではlocalの必須入力・Docker・unit・ses
     flavor = "rocm-gfx110x";
     dataDir = "/srv/strata";
     apiKeyFile = "/run/secrets/strata-api-key";
-    models = [ "IQ3_S" "IQ3_XXS" "Q2_0" ];
+    models = [
+      "IQ3_S"
+      # Qwen4-35B-A3B（FAMILYが必要なfamily）
+      { family = "qwen4-35b-a3b"; model = "Compact"; }
+    ];
     context = "32k";
   };
 }
@@ -75,7 +79,7 @@ modules.public-services."ai.example.org".strata = {
 
 - greeterで`user`のaccountとして`Strata (API only)`を選びます。Wayland session entryとして登録しますが、実行するのはcompositorでなくVT programです。実際のgreeter/VT接続はconsumerで用意します。
 - モデル番号＋Enterで開始し、操作がなければ10秒後に先頭モデルを開始します。unit状態と直近のconsole出力を表示します。
-- unit名は`strata-headless-<正規化したmodel>.service`（例`strata-headless-iq3-s.service`）。boot時のWantedByはなく、異常終了時の自動restartもありません。同じhostで[attos-jobs](module-attos-jobs)を有効にすると、これらのunitを`modules.attos-jobs.units`へ足し、稼働中のmodelを一覧・停止できます。
+- unit名は`strata-headless-<正規化したid>.service`（例`strata-headless-iq3-s.service`、`{ family = "qwen4-35b-a3b"; model = "Compact"; }`は`strata-headless-qwen4-35b-a3b-compact.service`）。boot時のWantedByはなく、異常終了時の自動restartもありません。同じhostで[attos-jobs](module-attos-jobs)を有効にすると、これらのunitを`modules.attos-jobs.units`へ足し、稼働中のmodelを一覧・停止できます。
 - 全モデルunitは互いにConflictsを持ち、旧containerの停止後に次を開始する順序を設定します。container名は共通の`strata-headless`です。
 - readinessは認証なしの`/health`を直接pollし、`service = strata`かつ`loaded = true`を確認します。unitのactiveだけではreadyではありません。keyをargvへ渡すupstream Docker healthcheckは無効にします。
 - ready後はLinux consoleにblank 1分・powerdown 2分を設定します。実際の画面消灯はdriver/console環境にも依存します。
@@ -184,6 +188,7 @@ owner を電源オフにして、gateway から `strata-wake wol --mac <MAC> --b
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/default.nix): schema・Docker依存。
 - [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/nixos.nix): モデルunit・image・mount・polkit。
+- [lib.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/lib.nix): `models`の1要素からfamily・model・id・unit名を導く（nixos.nix・catalog.nixが共用）。
 - [session.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/session.py) / [prepare.py](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/prepare.py): VT session・デスクトップからのstart/health待機・status/stop CLI・secret検査。
 - [package.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/packages/by-name/st/strata-headless-session/package.nix): session builder。
 - [gateway.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/strata/gateway.nix): gatewayの`strata-wake-gate`。ownerの`strata-wake-control`とpolkitは`nixos.nix`。
