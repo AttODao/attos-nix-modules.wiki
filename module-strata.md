@@ -18,7 +18,7 @@ StrataのAMD向けAPI専用Docker containerを、greeterの`Strata (API only)`�
 | `enable` | bool、false | 機能を有効化。boot時のAPI自動起動ではない |
 | `flavor` | null / enum、null | ローカル必須。`rocm-gfx110x` / `rocm-gfx120x` / `rocm-gfx1151`からGPUに合うimageを選ぶ |
 | `dataDir` | null / runtime絶対path文字列、null | ローカル必須。containerの`/data`へmountする永続保存先 |
-| `models` | 非空list（文字列または`{ family; model; }`）、`[ "IQ3_S" ]` | 1要素1unit。文字列はStrata既定familyの`MODEL`（`FAMILY`は渡さない）。`{ family; model; }`は`FAMILY`も渡し、id `<family>-<model>`がunit名・preset名・`strata-headless start`の選択名になる。先頭がcountdown時・CLI省略時・wake起動時の既定 |
+| `models` | 非空list（文字列または`{ family; model; settings; }`）、`[ "IQ3_S" ]` | 1要素1unit。文字列はStrata既定familyの`MODEL`（`FAMILY`は渡さない）。`{ family; model; settings; }`は`FAMILY`も渡し、id `<family>-<model>`がunit名・preset名・`strata-headless start`の選択名になる。`settings`（既定`[]`、例`[ "vram-reserve=2048" ]`）は`STRATA_SET`（`strata launch --set`）として渡し、Strataがpresetへ保存する（ここから消してもdataDirのpresetには残る）。先頭がcountdown時・CLI省略時・wake起動時の既定 |
 | `context` | null / 非空文字列、null | `CONTEXT`として渡す。例`"32k"`。nullならStrataに任せる |
 | `apiKeyFile` | null / runtime絶対path文字列、null | ローカル必須。root:root 0400の通常fileにAPI keyだけを格納 |
 | `user` | null / 非空文字列、null | ローカル必須。sessionとモデルunit操作を許可する既存account |
@@ -52,7 +52,8 @@ remote record・`deploy = false`ではlocalの必須入力・Docker・unit・ses
     models = [
       "IQ3_S"
       # Qwen4-35B-A3B（FAMILYが必要なfamily）
-      { family = "qwen4-35b-a3b"; model = "Compact"; }
+      # 12GB cardではMTP draft layerの分のVRAMを残す
+      { family = "qwen4-35b-a3b"; model = "Compact"; settings = [ "vram-reserve=2048" ]; }
     ];
     context = "32k";
   };
