@@ -66,7 +66,7 @@ journalは前回cursor以降、初回は直近15分。cursor消失時は直近15
 
 ## SMARTとI/O
 
-`smartctl --json -H -A -i`の選択fieldだけを保存します（`-i`はmodel取得用）。未提供値はnull、serialは保存しません。schema=1の追加fieldとして扱い、旧peerのレポートも通知処理で読めます。
+対象deviceと`-d`の種類は`smartctl --scan-open --json`で決めます（各deviceを開いて判定するので、libata配下のSATA diskは`-d sat`になります。`--scan`は開かずに`-d scsi`を返し、ATAのSMARTが読めません）。開けなかったdeviceも`open_error`付きで一覧に残るので、scanの種類のまま読みに行き、読めなければCHECKとして報告します。各deviceは`smartctl --json -H -A -i -d <type>`の選択fieldだけを保存します（`-i`はmodel取得用）。未提供値はnull、serialは保存しません。schema=1の追加fieldとして扱い、旧peerのレポートも通知処理で読めます。
 
 - 共通: `device`, `model`, `passed`, `exit_status`, `exit_status_meanings`, `temperature`（℃）, `power_on_hours`。
 - `exit_status_meanings`: bit 0はcommand line parse、1はopen/identify失敗または低電力、2はSMART command/checksum、3はdisk failing、4はprefail属性threshold以下、5は過去のthreshold超過、6はerror log、7はself-test log。後半は主にATA用で、非zeroをすべて故障と断定せずFAILED/CHECKと詳細で区別します。
