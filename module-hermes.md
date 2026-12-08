@@ -62,7 +62,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 | `<dataDir>/.hermes` | `HERMES_HOME`（`config.yaml`、`.env`、`auth.json`、`state.db`、memory・skills・cron・sessions・logs等） |
 | `<dataDir>/workspace` | 作業directory（`terminal.cwd`）。devenvのprojectを置く |
 
-関連する標準optionは`services.hermes-agent.*`（`backend.host`・`backend.port`・`backend.waitFor`・`extraPackages`・`settings`等）と`systemd.services.{hermes-agent,hermes-backend}`です。moduleは`enable`・`createUser = false`・`user`/`group`・`stateDir = dataDir`・`extraPackages = [ nix devenv nodejs ripgrep ffmpeg-headless ]`（後の3つはupstreamの実行時toolで、terminalの`bash -l`がpackage wrapperのPATHを外すため）を設定し、`backend.mode`（既定`"dashboard"`）と`backend.host`（既定は単独時`127.0.0.1`、公開時`0.0.0.0`）は`lib.mkDefault`です。
+関連する標準optionは`services.hermes-agent.*`（`backend.host`・`backend.port`・`backend.waitFor`・`extraPackages`・`settings`等）と`systemd.services.{hermes-agent,hermes-backend}`です。moduleは`enable`・`createUser = false`・`user`/`group`・`stateDir = dataDir`・native modeでは`extraArgs`の先頭に`run --replace`（gatewayは`hermes gateway run --replace`で起動します。Hermesのclient（Kanban worker・cron・chat）はupstreamのunit名`hermes-gateway.service`しか探さず、gatewayの再起動中にunit外のidle終了付きgatewayを自動起動するので、unitがそれを引き継ぎます。利用側の`extraArgs`はこの後ろに付きます）・`extraPackages = [ nix devenv nodejs ripgrep ffmpeg-headless ]`（後の3つはupstreamの実行時toolで、terminalの`bash -l`がpackage wrapperのPATHを外すため）を設定し、`backend.mode`（既定`"dashboard"`）と`backend.host`（既定は単独時`127.0.0.1`、公開時`0.0.0.0`）は`lib.mkDefault`です。
 
 ## 設定例
 
