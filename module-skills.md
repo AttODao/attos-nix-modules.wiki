@@ -23,20 +23,20 @@ repoのrevision・hashは`modules/skills/sources.nix`、packageの版は各`pack
 
 | option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.skills.ctx-doctor.enable` | boolean | `true` | Install the shared skill ctx-doctor for pi and claude-code when those agents are enabled. |
-| `modules.skills.ctx-stats.enable` | boolean | `true` | Install the shared skill ctx-stats for pi and claude-code when those agents are enabled. |
-| `modules.skills.ctx-upgrade.enable` | boolean | `true` | Install the shared skill ctx-upgrade for pi when those agents are enabled. |
-| `modules.skills.enable` | boolean | `false` | Whether to enable shared agent skills for Pi and Claude Code. |
-| `modules.skills.find-skills.enable` | boolean | `true` | Install the shared skill find-skills for pi when those agents are enabled. |
-| `modules.skills.grilling.enable` | boolean | `true` | Install the shared skill grilling for pi and claude-code when those agents are enabled. |
-| `modules.skills.improve-codebase-architecture.enable` | boolean | `true` | Install the shared skill improve-codebase-architecture for pi and claude-code when those agents are enabled. |
-| `modules.skills.pi-mermaid-studio.enable` | boolean | `true` | Install the shared skill pi-mermaid-studio for pi when those agents are enabled. |
-| `modules.skills.ponytail.enable` | boolean | `true` | Install the shared skill ponytail for pi and claude-code when those agents are enabled. |
-| `modules.skills.ponytail-audit.enable` | boolean | `true` | Install the shared skill ponytail-audit for pi and claude-code when those agents are enabled. |
-| `modules.skills.ponytail-debt.enable` | boolean | `true` | Install the shared skill ponytail-debt for pi and claude-code when those agents are enabled. |
-| `modules.skills.ponytail-gain.enable` | boolean | `true` | Install the shared skill ponytail-gain for pi and claude-code when those agents are enabled. |
-| `modules.skills.ponytail-help.enable` | boolean | `true` | Install the shared skill ponytail-help for pi and claude-code when those agents are enabled. |
-| `modules.skills.ponytail-review.enable` | boolean | `true` | Install the shared skill ponytail-review for pi and claude-code when those agents are enabled. |
+| `modules.skills.ctx-doctor.enable` | boolean | `true` | Install the shared skill ctx-doctor for Pi when modules.pi is enabled. |
+| `modules.skills.ctx-stats.enable` | boolean | `true` | Install the shared skill ctx-stats for Pi when modules.pi is enabled. |
+| `modules.skills.ctx-upgrade.enable` | boolean | `true` | Install the shared skill ctx-upgrade for Pi when modules.pi is enabled. |
+| `modules.skills.enable` | boolean | `false` | Whether to enable shared agent skills for Pi. |
+| `modules.skills.find-skills.enable` | boolean | `true` | Install the shared skill find-skills for Pi when modules.pi is enabled. |
+| `modules.skills.grilling.enable` | boolean | `true` | Install the shared skill grilling for Pi when modules.pi is enabled. |
+| `modules.skills.improve-codebase-architecture.enable` | boolean | `true` | Install the shared skill improve-codebase-architecture for Pi when modules.pi is enabled. |
+| `modules.skills.pi-mermaid-studio.enable` | boolean | `true` | Install the shared skill pi-mermaid-studio for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail.enable` | boolean | `true` | Install the shared skill ponytail for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail-audit.enable` | boolean | `true` | Install the shared skill ponytail-audit for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail-debt.enable` | boolean | `true` | Install the shared skill ponytail-debt for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail-gain.enable` | boolean | `true` | Install the shared skill ponytail-gain for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail-help.enable` | boolean | `true` | Install the shared skill ponytail-help for Pi when modules.pi is enabled. |
+| `modules.skills.ponytail-review.enable` | boolean | `true` | Install the shared skill ponytail-review for Pi when modules.pi is enabled. |
 
 <!-- attos-options:end -->
 
