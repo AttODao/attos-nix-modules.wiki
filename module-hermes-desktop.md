@@ -6,7 +6,7 @@ Hermes Agent公式のデスクトップアプリ（Hermes Desktop）を、local 
 
 ## Packageとバージョン
 
-- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（release tagは`flake.nix`、revisionは`flake.lock`を参照。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgsで構築します。ElectronとNodeは利用ホストのpkgs（`electron`・`nodejs_26`）、npmはupstreamのpinを使います。upstreamの`nix/lib.nix`が使う`pmPackages.node`に`nodejs_26`を渡します。pm由来のprebuilt Nodeをpatchelf 0.19.xで加工するとsegfaultするため、`nix/pm-packages.nix`は呼びません。
+- `attopkgs.hermes-desktop`。共有flakeの`hermes-agent` input（mainブランチを追い、revisionは`flake.lock`を参照。versionはupstreamのroot `package.json`から読む。[Hermes](module-hermes)のupstream NixOS moduleと共用）のupstream `nix/desktop.nix`を利用ホストのpkgsで構築します。ElectronとNodeは利用ホストのpkgs（`electron`・`nodejs_26`）、npmはupstreamのpinを使います。upstreamの`nix/lib.nix`が使う`pmPackages.node`に`nodejs_26`を渡します。pm由来のprebuilt Nodeをpatchelf 0.19.xで加工するとsegfaultするため、`nix/pm-packages.nix`は呼びません。
 - install stampは`payload = "light"`（runtimeなし）。agent本体（Python venv）はclosureに含めず、`HERMES_DESKTOP_HERMES`は起動時に外します。
 - versionは[Hermes](module-hermes)と同じinputで揃います。更新は共有repoの`flake.nix`でinputのtagを書き換えてから、`nix flake update hermes-agent`でlockを更新します。
 

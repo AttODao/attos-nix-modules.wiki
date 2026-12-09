@@ -6,7 +6,7 @@ Focusrite Scarlett Solo 4th Gen（USB `1235:8218`）のユーザー空間ドラ�
 
 ## Package
 
-`flake.nix` の `scarlett-driver` input（release tag、`flake = false`）の root 直下 `package.nix` を `attopkgs.scarlett-driver` として利用ホストの pkgs で build します（gpui GUI を含むため source build）。version は `flake.nix` の tag と `flake.lock` を参照してください。更新は tag を上げて `nix flake update scarlett-driver` します。wrapper が PipeWire のコマンド・RNNoise / swh の LADSPA plugin path・GUI の Wayland / Vulkan library を渡します。desktop entry `cc.attodao.scarlett-driver` と icon も入ります。
+`flake.nix` の `scarlett-driver` input（既定branchを追う、`flake = false`）の root 直下 `package.nix` を `attopkgs.scarlett-driver` として利用ホストの pkgs で build します（gpui GUI を含むため source build）。revision は `flake.lock` を参照してください。週次の `update/flake-inputs` PRで進みます。wrapper が PipeWire のコマンド・RNNoise / swh の LADSPA plugin path・GUI の Wayland / Vulkan library を渡します。desktop entry `cc.attodao.scarlett-driver` と icon も入ります。
 
 firmware file（Focusrite の再配布 licence）は同梱しません。
 

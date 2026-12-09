@@ -8,7 +8,7 @@ Hermes Agentの公式gatewayとdashboard（Chat/PTYを含むAgent全体）を、
 
 | 対象 | sourceの既定値 | 固定状況 |
 | --- | --- | --- |
-| Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（release tagは`flake.nix`を参照） | revisionは`flake.lock`を参照。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
+| Hermes Agent・NixOS module | 共有flakeの`hermes-agent` input（mainブランチを追う） | revisionは`flake.lock`を参照。upstreamのPython環境・nixpkgsはupstreamのlockに従う（followsしない） |
 | nix・devenv・nodejs・ripgrep・ffmpeg-headless（Hermesの`PATH`） | 利用ホストのnixpkgs | 利用側のlockに従う |
 | cua-driver（`botDesktop`時） | `attopkgs.cua-driver`（upstreamのprebuilt Linux binary） | version・hashは共有repoの`packages/by-name/cu/cua-driver/package.nix`を参照。HermesのPM lockのpinと揃える |
 | TigerVNC・Xfce core・X11 tool・at-spi・DejaVu／Noto CJK font（`botDesktop`時） | 利用ホストのnixpkgs | 利用側のlockに従う |
