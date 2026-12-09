@@ -28,7 +28,7 @@
 
 <!-- attos-options:end -->
 
-runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamは各登録の`backendUrl`です。Docker・nativeのHTTPサービス（Forgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG等）は有効時に`http://<address>:<port>`形式の`backendUrl`が必須で、所有OSはそのaddress/portでlisten（Dockerはcontainerをpublish）します。native Groupware / code-server / MCSManagerも到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
+runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。HTTP upstreamは各登録の`backendUrl`です。Docker・nativeのHTTPサービス（Forgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG等）は有効時に`http://<address>:<port>`形式の`backendUrl`が必須で、所有OSはそのaddress/portでlisten（Dockerはcontainerをpublish）します。native Groupware / MCSManagerも到達可能な`backendUrl`を指定します（MCSManagerは`daemonBackendUrl`・game用`backendAddress`も）。登録には共通の`enable`（既定false）、`host`（有効時必須）、`deploy`（既定true）、`private`（既定false）を使い、`enable && deploy && host == networking.hostName`のOSだけがlocal実体を作ります。gatewayは配備先にかかわらず有効な全登録を参照します。
 
 Forgejo SSHはTCP 22で受け、Forgejoの`backendUrl`のaddressの2222へ転送します。`sshAddresses`を指定するとaddressごとにentrypointを作ってそのaddressだけでlistenし、`[]`なら全addressでlistenします。
 
@@ -42,13 +42,13 @@ Forgejo SSH・mailのprivate TCP routeはglobalのみ、game TCP/UDPやendpoint-
 
 ```nix
 {
-  modules.public-services."code.example.org".code-server = {
+  modules.public-services."search.example.org".searxng = {
     enable = true;
     host = "development"; # backendを所有するOS
     deploy = false; # この例は管理外endpoint登録のみ
     private = true;
     privateExtraNetworks = [ "192.168.50.0/24" ]; # このHTTPサービスだけに追加
-    backendUrl = "http://10.88.0.10:4444";
+    backendUrl = "http://10.88.0.10:8081";
   };
   modules.traefik = {
     enable = true;

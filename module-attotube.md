@@ -73,7 +73,7 @@ Forgejo release（tag `vX.Y.Z`）のx86_64 Linux向けstatic musl tarballを `at
 
 - `config.toml` をoptionから生成し、build時に `attotube check-config` で検証します。同じファイルを `/etc/attotube/config.toml` にも置きます（`passwd`・`ctl` で使います）。`environment.systemPackages` に `attotube` を入れます。
 - `[tools]`：`ytdlpPackage`（null＝利用ホストの `pkgs.yt-dlp`）の `bin/yt-dlp`、その `dependencies` と `optional-dependencies.default`（YouTubeのJS challengeを解く yt-dlp-ejs を含む）入りの `python3`（`selfUpdate` で取った公式の zipapp を動かす）、`ffmpeg-headless.bin`、subprocessのPATHにdeno。
-- unit `attotube.service`：`user`:`group`（既定 `attotube` のときだけsystem user・groupを作る。既存のaccountを渡すとそのaccountで動く）、`StateDirectory`（0700、既定 `/var/lib/attotube`：SQLite、Cookie、API key、更新版のyt-dlp）、`ReadWritePaths = [ saveRoot ]`、`RequiresMountsFor = [ saveRoot ]`、`UMask=0022`（Jellyfinが読めるように。秘密のファイルはserverが0600で作る）、`Restart=always`。sandboxは[ytdl-sub](module-ytdl-sub)のunitと同じ（`PrivateUsers`、`ProtectSystem=strict`、`ProtectHome`、`PrivateTmp`、`PrivateDevices`、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`ProtectProc=invisible`、`ProcSubset=pid`、`RestrictNamespaces`、`RestrictRealtime`、`RestrictSUIDSGID`、`LockPersonality`、`SystemCallArchitectures=native`、`CapabilityBoundingSet=`、`RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`、`NoNewPrivileges`）。denoのJITのため `MemoryDenyWriteExecute` は付けません。`selfUpdate`（既定true）にはGitHub（`api.github.com`・`github.com`・`objects.githubusercontent.com`）へのHTTPSが要ります。
+- unit `attotube.service`：`user`:`group`（既定 `attotube` のときだけsystem user・groupを作る。既存のaccountを渡すとそのaccountで動く）、`StateDirectory`（0700、既定 `/var/lib/attotube`：SQLite、Cookie、API key、更新版のyt-dlp）、`ReadWritePaths = [ saveRoot ]`、`RequiresMountsFor = [ saveRoot ]`、`UMask=0022`（Jellyfinが読めるように。秘密のファイルはserverが0600で作る）、`Restart=always`。sandboxは（`PrivateUsers`、`ProtectSystem=strict`、`ProtectHome`、`PrivateTmp`、`PrivateDevices`、`ProtectKernel*`、`ProtectControlGroups`、`ProtectClock`、`ProtectHostname`、`ProtectProc=invisible`、`ProcSubset=pid`、`RestrictNamespaces`、`RestrictRealtime`、`RestrictSUIDSGID`、`LockPersonality`、`SystemCallArchitectures=native`、`CapabilityBoundingSet=`、`RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`、`NoNewPrivileges`）。denoのJITのため `MemoryDenyWriteExecute` は付けません。`selfUpdate`（既定true）にはGitHub（`api.github.com`・`github.com`・`objects.githubusercontent.com`）へのHTTPSが要ります。
 - tmpfiles：`saveRoot` と、その下の `libraryFolders`（既定 `YouTube`・`Twitch`・`niconico`）を `user`:`group` の0755で作ります。
 - `jellyfinApiKeyFile`：runtime pathを `LoadCredential` で渡し、設定の `api_key_file = /run/credentials/attotube.service/jellyfin-api-key` にします（画面で入れたkeyより優先）。値はNix storeに入りません。
 - `controlSocketGroup`：tmpfilesで `/run/attotube` を `user`:そのgroup・`2750`（setgid）で作り（unitの`ReadWritePaths`。`RuntimeDirectory`にはしません：systemdがExec*のたびに持ち主とmodeを戻すため）、serverが作るsocket `/run/attotube/control.sock`（0660）がそのgroupを継ぎます。そのgroupのuserは `attotube ctl --config /etc/attotube/config.toml <status|add|check|queue|refresh>` を使えます（削除・設定・Cookie・tokenは扱えません）。groupは存在する必要があります（評価で確かめます）。
@@ -88,20 +88,6 @@ sudo attotube passwd --config /etc/attotube/config.toml
 
 `saveRoot` を[Jellyfin](module-jellyfin)の `mediaDirs` に入れると、Jellyfinから同じpathで見えるので `jellyfinPathMap` は空のままでよいです。Jellyfinの「ホームビデオと写真」のライブラリを `saveRoot/<フォルダ>` に作り、AttOTubeの画面でAPI keyを入れる（または `jellyfinApiKeyFile`）と、ライブラリの一覧が保存先になり、ダウンロードのあとにJellyfinを更新します。
 
-## ytdl-subからの移行
-
-`migrateFrom`（ytdl-subの出力の根。`YouTube/`・`Twitch/` を含む）を書くと、手動でだけ始めるoneshotのunitを2つ作ります（どのtargetにもwantされません）。
-
-- `attotube-migrate-dry-run.service`：`attotube migrate-ytdl-sub --config … --source <migrateFrom> [--subscription <フォルダ>=<URL>]… [--cookie-file …]`。計画をjournalにJSONと要約で出し、何も書きません。
-- `attotube-migrate.service`：同じ引数に `--apply`。動画とサムネイルを `rename` で `saveRoot/<サイトのフォルダ>` へ移し、DBに記録します。再実行しても同じ結果です。
-- `migrateSubscriptions`（ytdl-subのフォルダ名 → URL）が `--subscription` に、`migrateCookieFile`（YouTubeのCookie、runtime path）が `LoadCredential` と `--cookie-file %d/migrate-cookie` になります。YouTubeのchannelは `/channel/UC…` のURLで書きます。
-- `rename(2)` は同じfile systemでもmount pointをまたぐと `EXDEV` で失敗し、`ReadWritePaths` の各項目は別々のbind mountになります。そのため2つのunitは `saveRoot` と `migrateFrom` の**共通の親directory**を書けるようにします（例：`/mnt/disk02/attotube` と `/mnt/disk02/ytdl-sub` なら `/mnt/disk02`）。両方が同じfile systemにあり、共通の親が `/` でないことが条件です（評価で確かめます）。
-- 移行が終わったら `migrateFrom`・`migrateCookieFile`・`migrateSubscriptions` を外します。元の `.nfo` などは元の場所に残ります。
-
-```sh
-sudo systemctl start attotube-migrate-dry-run.service
-journalctl -u attotube-migrate-dry-run.service -o cat | tail
-```
 
 ## 設定例
 
@@ -131,5 +117,5 @@ journalctl -u attotube-migrate-dry-run.service -o cat | tail
 ## 実装
 
 - [default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/default.nix)：公開option、assertion。
-- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/nixos.nix)：設定の生成と検証、unit、tmpfiles、移行unit。
+- [nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/nixos.nix)：設定の生成と検証、unit、tmpfiles。
 - [catalog.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/attotube/catalog.nix)：HyperMonitorとattos-deck-agentへの宣言。

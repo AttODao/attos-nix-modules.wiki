@@ -58,7 +58,7 @@ Microsoft版の代わりにVSCodiumを使うなら`home-manager.users.alice.prog
 - Microsoft VS Codeを選ぶ場合のunfree許可は利用側です。共有moduleは許可しません。
 - Ctrl+Spaceの既定割当を複数解除しているため、入力メソッドや独自extensionのkeybindingとの衝突を確認してください。
 - suggestが既に表示中の場合に使うfocus/details bindingをこのmoduleが新たに追加するわけではありません。実際の条件は`home.nix`の`when`を確認します。
-- 拡張・言語環境・認証・workspace・remote接続先は共有側では管理しません。[公開サービス](module-public-services)の`code-server`登録とも別機能です。
+- 拡張・言語環境・認証・workspace・remote接続先は共有側では管理しません。
 
 ## 実装
 

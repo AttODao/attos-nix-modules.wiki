@@ -67,8 +67,7 @@ VMはguest RAMをhostに確保し、guestが解放したページは既定では
 
 ```sh
 guest worker passwd developer
-guest worker push-file developer /private/server.env code-server/server.env --system-unit code-server.service
-guest worker push-file developer /private/paseo.env paseo/daemon.env --user-unit paseo-daemon.service
+guest worker push-file developer /private/app.env app/app.env --system-unit app.service
 guest worker push-file developer /private/pi-auth.json .pi/agent/auth.json
 ```
 

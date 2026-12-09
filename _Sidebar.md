@@ -21,13 +21,11 @@
 - [User directories](module-userDirs)
 - [Wallpaper Engine（旧service・W Engineとの排他）](module-linux-wallpaperengine)
 - [attos-mouse（MX Master 4・リングメニュー）](module-attos-mouse)
-- [Solaar](module-solaar)
 
 ## アプリ・クライアント
 
 - [Foot](module-foot)
 - [Yazi](module-yazi)
-- [PCManFM](module-pcmanfm)
 - [Floorp](module-floorp)
 - [Discord](module-discord)
 - [Hermes Desktop](module-hermes-desktop)
@@ -46,10 +44,7 @@
 - [Zed](module-zed)
 - [AtCoder Go](module-atcoder-go)
 - [Pi](module-pi)
-- [Claude Code](module-claude-code)
 - [Skills](module-skills)
-- [Paseo](module-paseo)
-- [CC Pocket](module-ccpocket)
 
 ## オーディオ
 
@@ -85,14 +80,12 @@
 - [OpenCloud](module-opencloud)
 - [Mailserver](module-mailserver)
 - [Groupware](module-groupware)
-- [code-server](module-code-server)
 
 ## メディア・ゲーム・保存
 
 - [Immich](module-immich)
 - [Jellyfin](module-jellyfin)
 - [AttOTube（動画の保存・購読）](module-attotube)
-- [ytdl-sub](module-ytdl-sub)
 - [Karakeep](module-karakeep)
 - [AttOsHoYoDashboard](module-attos-hoyo-dashboard)
 - [Steam](module-steam)
@@ -102,7 +95,6 @@
 
 - [Ollama / Open WebUI](module-ollama)
 - [Strata API専用session](module-strata)
-- [Open Terminal](module-open-terminal)
 - [SearXNG](module-searxng)
 - [Hermes](module-hermes)
 - [bot-screen-host（Bot Screenを受けるhost）](module-bot-screen-host)

@@ -16,7 +16,7 @@ Zed editorを全Home Managerユーザーへ設定します。**Scope:** HM。自
 
 `installEditor = false` はZedのSSH接続先としてだけ使うホスト向けです。接続先でZedが起動するremote serverも管理する`settings.json`を読むため、agent等の設定は接続先にも必要です。
 
-[claude-code](module-claude-code)が有効なホストでは、Claude Agent（`agent_servers.claude-acp`）にNixの `claude` を使わせます（`env.CLAUDE_CODE_EXECUTABLE`）。claude-agent-acpに同梱されるgeneric Linux向けbinaryはNixOSで起動できないためです。各leafは `mkDefault` で、ユーザー側の `programs.zed-editor.userSettings` と結合されます。
+各leafは `mkDefault` で、ユーザー側の `programs.zed-editor.userSettings` と結合されます。
 
 ## 設定例
 

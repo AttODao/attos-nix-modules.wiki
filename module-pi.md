@@ -1,6 +1,6 @@
 # pi
 
-Pi coding agentにcontext-mode、session連携、review・usage・継続支援のextensionを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHMです。自動依存は[skills](module-skills)（skillの選択・固定はそちらを参照）で、[paseo](module-paseo)からは自動有効化されます。
+Pi coding agentにcontext-mode、session連携、review・usage・継続支援のextensionを組み込み、全Home Manager（HM）ユーザーへ適用します。scopeはHMです。自動依存は[skills](module-skills)（skillの選択・固定はそちらを参照）です。
 
 ## Packageとバージョン
 

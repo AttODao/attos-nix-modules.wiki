@@ -17,7 +17,7 @@
 
 ## バージョンの読み方
 
-- moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#claude-code` 等）専用です。
+- moduleは通常の `pkgs.*`・HM・`attopkgs` を **利用ホストのnixpkgs** で構築し、overlay・package上書きに依存します。共有flakeが固定するnixpkgsは `packages` / `legacyPackages` 出力（`nix shell attos-nix-modules#pi` 等）専用です。
 - custom packageの固定version・hashとOCI imageのtag・digestは各ページから実装の`package.nix` / moduleへ案内します。具体値は実装を参照してください。
 - Home Managerのsourceは`flake.nix` / `flake.lock`で固定します。stateVersionとは別です。
 - 各ページのoption表（`<!-- attos-options:begin -->`〜`<!-- attos-options:end -->`）はmoduleのoption宣言から生成され、mainへのmergeごとに更新されます。

@@ -44,8 +44,7 @@ HMの`programs.yazi.package`（標準では`pkgs.yazi`）を使用します。Pa
 - desktop entryと`SUPER + E`（[Hyprland](module-hyprland)）は`footclient`を使うため、Foot serverが起動している必要があります。Foot serverは[Foot](module-foot)が有効化します。
 - 共有設定は全HMユーザーへ適用します。
 - GVFS、udisks、mount権限等はこのmodule単独では設定しません。
-- MIME既定はリスト全体が`mkDefault`です。例えば`home-manager.users.alice.xdg.mimeApps.defaultApplications."inode/directory" = [ "pcmanfm.desktop" ];`という通常代入で置換できます。
-- [PCManFM](module-pcmanfm)のmoduleは残っており、`modules.pcmanfm.enable = true;`で併用できます。両方を有効にするとMIME既定が連結されるため、優先するentryを明示してください。
+- MIME既定はリスト全体が`mkDefault`です。例えば`home-manager.users.alice.xdg.mimeApps.defaultApplications."inode/directory" = [ "org.gnome.Nautilus.desktop" ];`という通常代入で置換できます。
 
 ## 実装
 

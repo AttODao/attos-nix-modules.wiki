@@ -114,12 +114,12 @@ attos-mouse probe
 attos-mouse probe --hidraw /dev/hidraw3
 ```
 
-`ctl demo` は機器なしでもoverlayを2秒間表示し、コマンド実行・hapticは行いません。`ctl status` で解決後のdesktop/icon/execとwarningsを確認できます。`probe` は通常read-onlyで、`--haptic SHARP_COLLISION` を付けた場合だけ振動を再生します。probe前はdaemon・Solaar/logiopsを停止してください。
+`ctl demo` は機器なしでもoverlayを2秒間表示し、コマンド実行・hapticは行いません。`ctl status` で解決後のdesktop/icon/execとwarningsを確認できます。`probe` は通常read-onlyで、`--haptic SHARP_COLLISION` を付けた場合だけ振動を再生します。probe前はdaemon・logiops等を停止してください。
 
 ## 制約
 
 - standalone Home Managerでは使えません。HM設定がNixOSの`programs.uwsm.package`を読むためです（[導入手順の7](getting-started#7-standalone-home-manager)）。
 - 対象は **MX Master 4のみ、Wayland/Hyprlandのみ**。他機器・compositorの動作保証はありません。
-- [Solaar](module-solaar)とは同じbuttonをdivertするため排他で、同時enableはassertionで失敗します。logiops等も同時起動しないでください。
+- 同じbuttonをdivertするSolaar・logiops等は同時起動しないでください。
 - 有効な全HMユーザーにdevice設定が配布されます。同一機器を複数sessionから操作しないでください。
 - Bolt/Bluetoothのbutton・SmartShift・hapticは実機で確認が必要です。設定buildの成功は実機動作の確認ではありません。

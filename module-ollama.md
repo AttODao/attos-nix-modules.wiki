@@ -42,7 +42,7 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 
 <!-- attos-options:end -->
 
-backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker/Terminal・UI secret・検索登録・`backendUrl`は不要です。
+backendは`enable && deploy && host一致`、UIはさらに`webui`がtrueの場合だけ配備します。無効・remote・deploy=falseでlocal unitや依存・必須pathを要求しません。backend-onlyではDocker・検索登録・`backendUrl`は不要です。
 
 `webui=false`ではHTTP proxy routeを作らず、Ollama APIを自動的にHTTP proxyへ公開しません。enabled backendのDNS/CNAME登録とprivate制約は通常の公開サービス契約に従います。native listenerのfirewallとアクセス制限はconsumerの責務です。
 
@@ -56,7 +56,7 @@ modules.ollama = {
 };
 ```
 
-APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。公開record・Terminal・検索は必須ではありません。Terminal/searchを使う場合は各moduleを明示設定します。Terminal接続URL/API認証はUIのAdmin Settings等で設定し、単独時の接続先は`http://127.0.0.1:8001`です。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。
+APIは既定127.0.0.1:11434（firewallを開けない）、WebUIはhost network＋loopback listenerでlocalhost:8080から使用します。ollamaUrl未指定ならlocal APIへ接続します。公開record・検索は必須ではありません。検索を使う場合はSearXNGを明示設定します。既存DBを上書きしたり接続設定を自動移行しません。Pyodide/RAG/context compactionの独立した既定は共通で、embeddinggemma/lfm2.5等の必要モデルは既存`loadModels`やnative OCI environmentで選択してください。
 
 ## 設定例
 
@@ -77,14 +77,13 @@ modules.public-services."llm.example.org".ollama = {
 };
 ```
 
-UIを使う場合は[Open Terminal](module-open-terminal)の`dataDir/environmentFile/uid/gid`と、有効な[SearXNG](module-searxng) recordが必要です（配置hostは問わない）。runtime envはTerminalと共用し、secretは引用符付きの復号済みpathで供給します。検索先はSearXNG recordの`<backendUrl>/search`なので、`backendUrl`はcontainerから届くaddress（`127.x`以外）にします。同じhostにSearXNGを配備する場合は`searx.service`の後に起動します。WebUIはlocal Docker bridge `backend-ollama`・`backend-open-terminal`（[Docker](module-docker)が自動作成）だけに接続し、Terminalへは後者で接続します。`backend-ollama`のinterface名は`br-open-webui`固定で、hostのOllamaへの到達はconsumerのfirewallでこのinterfaceに許可します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
+UIを使う場合は有効な[SearXNG](module-searxng) recordが必要です（配置hostは問わない）。検索先はSearXNG recordの`<backendUrl>/search`なので、`backendUrl`はcontainerから届くaddress（`127.x`以外）にします。同じhostにSearXNGを配備する場合は`searx.service`の後に起動します。WebUIはlocal Docker bridge `backend-ollama`（[Docker](module-docker)が自動作成）だけに接続します。Open WebUIのterminal機能は使いません（`terminal = false`）。`backend-ollama`のinterface名は`br-open-webui`固定で、hostのOllamaへの到達はconsumerのfirewallでこのinterfaceに許可します。private proxyは[Traefik](module-traefik)の非空privateNetworksを必要とします。
 
 ## Packageとruntime既定
 
 | 対象 | 既定 |
 | --- | --- |
 | Open WebUI | tag・digest固定のimage。値は[ollama/default.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/ollama/default.nix)を参照 |
-| Open Terminal | tag・digest固定のimage。値は[open-terminal/nixos.nix](https://git.attodao.cc/AttODao/attos-nix-modules/src/branch/main/modules/open-terminal/nixos.nix)を参照 |
 
 Ollamaは`OLLAMA_NO_CLOUD=1`、context32768、parallel1、keepalive10mを共有既定とします（公開record・単独利用共通）。`syncModels`・`openFirewall`はupstream既定のfalseのままで、宣言外のモデルを消さず、firewallも開けません。env公開入力はkeyごとにmergeします。無認証APIを外部へ露出させず、必要な到達はsource/interface別firewallで許可してください。
 
@@ -96,7 +95,7 @@ UIはSearXNG web search、embeddinggemma/hybrid RAG、Pyodide code実行、lfm2.
 
 - webui切替で既存モデル・認証・DB・保存先・pairingは移動・削除しません。UI無効化は可変データの削除ではありません。
 - containerのloopbackではhost Ollamaへ届きません。listenAddress、ollamaUrl、routing/firewallを揃えます。
-- container名は`open-webui`・`open-terminal`で、Terminalにhost全体・Docker socketをmountしません。
+- container名は`open-webui`です。
 - 同じ所有OSに同種local deploymentは1件までです。
 
 ## 実装

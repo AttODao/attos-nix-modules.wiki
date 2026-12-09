@@ -2,7 +2,7 @@
 
 Wayland shell・bar・dock・calendarをNoctaliaで設定し、Everforest palette、スクリーンショット、idle、任意の録画・Headroom・systemd unit launcher・W Engineを提供します。
 
-**Scope:** Home Manager（HM）のみ。独自moduleの自動依存なし。[Hyprland](module-hyprland)・[Solaar](module-solaar)から有効化されます。
+**Scope:** Home Manager（HM）のみ。独自moduleの自動依存なし。[Hyprland](module-hyprland)から有効化されます。
 
 ## Packageとバージョン
 

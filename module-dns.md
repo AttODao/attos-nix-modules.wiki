@@ -28,11 +28,11 @@ SSH登録は `ssh.address`、Headscaleは `headscaleAddress`（Tailscale client�
 
 ```nix
 {
-  modules.public-services."code.example.org".code-server = {
+  modules.public-services."search.example.org".searxng = {
     enable = true;
     host = "attofort";
     private = true;
-    backendUrl = "http://10.250.0.1:4444"; # code-serverでは必須
+    backendUrl = "http://10.250.0.1:8081"; # HTTPサービスでは必須
   };
   modules.dns = {
     enable = true;

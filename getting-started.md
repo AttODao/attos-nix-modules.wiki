@@ -51,15 +51,15 @@
   };
   home-manager.users.alice.home.stateVersion = "26.05";
   nixpkgs.config.allowUnfreePredicate =
-    pkg: builtins.elem (lib.getName pkg) [ "claude-code" "context-mode" ];
+    pkg: builtins.elem (lib.getName pkg) [ "context-mode" ];
   modules.zsh.enable = true;
 }
 ```
 
 - `networking.hostName` は公開サービスの `host` 照合に使うため、各ホストで明示します。
 - ユーザー作成・group/sudo・shell・lingerは利用側で宣言します。`modules.home-manager.users` は宣言済みのユーザーだけを受け付けます。
-- HM設定は全HMユーザーへ適用されます。固定port（Paseo 6767等）や固定account/deviceを使うmoduleは、ユーザーが複数のホストで競合しないようにします。
-- unfreeは使うmoduleが必要とするlicenseだけ許可します（例: Pi・Claude Codeの `context-mode`、`claude-code`）。
+- HM設定は全HMユーザーへ適用されます。固定portや固定account/deviceを使うmoduleは、ユーザーが複数のホストで競合しないようにします。
+- unfreeは使うmoduleが必要とするlicenseだけ許可します（例: Piの `context-mode`）。
 
 ## 3. 機能と公開サービスの配置
 
@@ -73,15 +73,14 @@
 
 - 秘密は復号後のruntime絶対パス文字列（例: `"/run/secrets/..."`）で渡します。復号・owner/mode・読取権限・rotation時の再起動は利用側で用意します。
 - SOPSの既定はactivation時の復号です。`sops-install-secrets.service` は `sops.useSystemdActivation = true` のときだけ存在するため、それ以外で依存unitに指定しません。
-- `ConditionPathExists` / `LoadCredential` を使うunitは、ファイルが揃うまでskipされるだけで復号はしません。Hermes・Paseo・code-server等は初回に手動でruntime fileを置きます。
-- Pi・Claude Code・Paseoの認証と履歴、各サービスの `dataDir` は利用側でbackupします。Incusのguest・storageも利用側でbackupします。
+- `ConditionPathExists` / `LoadCredential` を使うunitは、ファイルが揃うまでskipされるだけで復号はしません。Hermes等は初回に手動でruntime fileを置きます。
+- Piの認証と履歴、各サービスの `dataDir` は利用側でbackupします。Incusのguest・storageも利用側でbackupします。
 
 ## 5. サービス固有の前提
 
 - Groupwareは同じホストのMailserverを有効にします。受信accountにはruntime bcryptの `hashedPasswordFile` が必要です。
 - MailserverのRspamdは `127.0.0.1:53` の `kresd@1.service` を前提にします。`modules.dns` はdnsmasqでkresdを作らないため、Knot Resolverを別に用意するか、Rspamdのresolverを合わせます。
 - Incusの `launchConfig` とimageはstoreへ入るため秘密を含めません。preseedは指定poolが既にあると全体をskipし、guest（VM・container）の作成・起動・停止・OS更新は `guest` CLIで行います（[Incus](module-incus)）。
-- Paseoは毎起動 `~/paseo/config.json` を置換し、env fileとlingerは利用側で用意します。
 - SSH clientの生成configはactivationで置換されます。追加設定は標準HMへ書きます。
 
 - [Strata](module-strata)はboot時には起動せず、greeterの`Strata (API only)`か、デスクトップのターミナルの`strata-headless start`から起動します。GPU・VT・既存account、power button用の`input` group、root:root 0400の`apiKeyFile`、`/data`へmountする保存先をconsumerが用意します。Dockerのport publishはhost firewallを迂回するため、backendへの到達性も別途制限します。

@@ -1,10 +1,10 @@
 # public-services
 
-FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS（local Paseo・CC PocketはHM）。別のホスト台帳は使いません。
+FQDNをキーに公開サービスを登録する共通APIです。DNS・CNAME・Traefikを同じnamespaceから導出します。scope: NixOS。別のホスト台帳は使いません。
 
 ## Packageとバージョン
 
-このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のcode-server / remote SSHは、そのbackendホストの管理・versionに従います。
+このmodule自体にpackageはありません。各サービスのpackage / OCI imageはそれぞれのページに記載しています。外部管理のremote SSH等は、そのbackendホストの管理・versionに従います。
 
 ## 設定項目
 
@@ -18,17 +18,14 @@ namespace: `modules.public-services."<FQDN>".<service>`。rootはattrs、既定 
 | `private` | bool、通常false | そのサービスのgateway HTTP/TCP routeをallowlist対象にする。有効なサービスがすべてprivateのhostnameは公開CNAMEから除外。SSH・Hermes・MCSManager・[Attic](module-attic)は既定true |
 | `privateExtraNetworks` | 非空文字列のlist、`[]` | private HTTP routeだけの追加許可IP/CIDR。非空なら`private = true`必須。TCPは変更しない |
 
-Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG・Atticは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのcode-server・Groupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。これらも、`backendUrl`を持つ全サービスと同じく有効時に到達可能なURLが必須です（共通のassertion）。local PaseoではHM側のproxy設定を使います。
+Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とnativeのForgejo・Immich・Vaultwarden・OpenCloud・Jellyfin・SearXNG・Atticは`backendUrl`（null既定）を持ち、有効時に`http://<address>:<port>`（port明示）が必須です。gatewayのHTTP upstreamであると同時に、Dockerサービスでは所有OSがcontainerをpublishするaddress/port（`-p <address>:<port>:<containerPort>`）です。nativeサービスはこのaddress/portで直接listenし（Jellyfinはportの8096固定だけを検査し、listen addressは既存のJellyfin設定に従う）、`127.x`以外ならfirewallを宛先address・portだけ開けます（ForgejoはSSHの2222も同じaddressで開ける）。固定のOCI DNS名は使いません。native/guestのGroupware・MCSManagerは独自の`backendUrl`を持ちます（MCSManagerは`daemonBackendUrl`も）。これらも、`backendUrl`を持つ全サービスと同じく有効時に到達可能なURLが必須です（共通のassertion）。
 
 | このmoduleで定義するservice固有option | 型・既定値 | 条件 |
 | --- | --- | --- |
 | `ssh.address` | null / 非空文字列、null | 有効時必須。local DNSのaddress |
 | `ssh.user` | null / 非空文字列、null | [SSH client](module-ssh)有効時にFQDNのHost blockへ反映。ユーザー作成・権限付与はしない |
-| `paseo.environmentFile` | null / runtime絶対path文字列、null | nullは各ユーザーの `~/paseo/daemon.env` |
 
-`ccpocket`は[ccpocket](module-ccpocket)が型を定義します。同じhostnameの`ssh` recordが必須で、DNSの答えとbridgeのlisten addressに`ssh.address`を使います。
-
-対応: [Attic](module-attic)、Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、[Headscale](module-headscale)、Paseo、CC Pocket、SSH、code-server。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
+対応: [Attic](module-attic)、Forgejo、Immich、Karakeep、Vaultwarden、OpenCloud、MCSManager、Hermes、Jellyfin、Open WebUI、[Strata](module-strata)、SearXNG、Mailserver、Groupware、[Headscale](module-headscale)、SSH。その他のoptionはsidebarのサービスページを参照してください。各実体は以下の単独利用入口でも有効化できます。
 
 ## サービス別private HTTP追加許可
 
@@ -37,13 +34,13 @@ Dockerサービス（AttOsHoYoDashboard・Karakeep・Open WebUI・Strata）とna
 Traefikは指定recordのprivate HTTP routeだけにhostname/service別の`ipAllowList`を生成し、許可範囲を`modules.traefik.privateNetworks ++ privateExtraNetworks`にします。追加指定のないrouteは従来の共通baselineを使い、他サービスやpublic routeは広げません。baselineの非空要件もなくなりません。MCSManagerの管理Webと`/daemon/`の両HTTP経路には同じ追加許可を使います。
 
 ```nix
-modules.public-services."code.example.org".code-server = {
+modules.public-services."search.example.org".searxng = {
   enable = true;
   host = "development";
   deploy = false; # この例は管理外endpoint登録
   private = true;
   privateExtraNetworks = [ "192.168.50.0/24" ];
-  backendUrl = "http://10.88.0.10:4444";
+  backendUrl = "http://10.88.0.10:8081";
 };
 ```
 
@@ -77,18 +74,15 @@ modules.vaultwarden = {
 | `strata` | HTTP8080（greeterか`strata-headless start`でon-demand起動） |
 | `attos-hoyo-dashboard` | HTTP8082 |
 | `ollama` | API11434、任意WebUI8080 |
-| `code-server` | HTTP4444 |
 | `mailserver` | loopbackの既存SMTP/IMAP/Sieve port |
 | `groupware` | loopback nginx HTTP80、local Mailserver連携 |
 | `headscale` | native `services.headscale`、HTTP8080 |
-| `paseo` | 既存HM user daemon、127.0.0.1:6767 |
-| `ccpocket` | HM user service、127.0.0.1:8765 |
 | `ssh.server.enable` | loopback OpenSSH（`modules.ssh.enable`は既存clientのまま） |
 
 - 同種の単独有効化＋同じOSの公開local配置は拒否します。remote recordやdeploy=false登録は単独配置と併用できます。
 - OCIは通常Docker bridgeと127.0.0.1へのport publishを使い、DB/APIは内部のみです。native Forgejo・Immich・Vaultwarden・OpenCloud・SearXNGは127.0.0.1へbindします（Jellyfinは既存設定に従い、firewallは開けません）。WebUIだけはhost network＋loopback listenerでhostのloopback Ollamaへ接続します。
 - dataDir/environmentFile/stateVersion/account/認証等の既存必須入力はcallerが供給します。secret生成やstate移行はしません。localhostでも認証は省略しません。
-- WebUIの検索/TerminalとJellyfinのdownloaderは単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
+- WebUIの検索は単独時に必須にしません。必要なら対応moduleを明示設定します。public branchの連携は変更しません。
 - Mailserverは単独時にACMEを暗黙要求せず、native `mailserver.x509.certificateFile/privateKeyFile`をruntime pathで用意します。Groupwareにはこのlocal mail設定も必要です。TLS検証・credential保護は省略しません。
 - port/package/listenやURLは既存の標準NixOS/OCI optionで調整でき、広告URLのportも合わせます。任意config/network passthroughは追加しません。
 
@@ -109,12 +103,12 @@ Groupwareの暗黙Mailserver依存も同じhostを継承します。
 ```nix
 {
   modules.public-services = {
-    "code.example.org".code-server = {
+    "search.example.org".searxng = {
       enable = true;
       host = "development";
       deploy = false;
       private = true;
-      backendUrl = "http://10.88.0.10:4444";
+      backendUrl = "http://10.88.0.10:8081";
     };
     "ssh.example.org".ssh = {
       enable = true;
@@ -162,7 +156,7 @@ package・保存layout等は[Vaultwarden](module-vaultwarden)および各サー�
 - `deploy = false` はlocal依存・unit・保存先・秘密を要求しません。ただしgateway/DNSに必要なendpoint値は設定してください。
 - privateは認証そのものではありません。Traefikでは `privateNetworks` が必須です。
 - SSHの`deploy = true`は[OpenSSH](module-openssh)を有効にします。`user`はclient設定用で、server側のユーザー作成・権限付与は行いません。portの調整は標準SSH client / OpenSSH optionを使います。
-- code-serverの管理外endpoint登録だけなら`deploy = false`を明示します。
+- 管理外endpointの登録だけなら`deploy = false`を明示します。
 - HTTPS upstreamの証明書を検証します。`insecureSkipVerify`は公開optionではありません。
 - local PaseoにはHMユーザーが正確に1名必要です。秘密pathはNixパスリテラルではなく文字列で指定します。
 
