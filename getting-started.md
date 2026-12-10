@@ -79,7 +79,7 @@
 ## 5. サービス固有の前提
 
 - Groupwareは同じホストのMailserverを有効にします。受信accountにはruntime bcryptの `hashedPasswordFile` が必要です。
-- MailserverのRspamdは `127.0.0.1:53` の `kresd@1.service` を前提にし、moduleがKnot Resolver（`services.kresd`）を既定で有効にします。`modules.dns`（dnsmasq）は同じportを使うため、同じホストでは併用できません。
+- MailserverのRspamdは `127.0.0.1:53` の `kresd@1.service` を前提にし、moduleがKnot Resolver（`services.kresd`）を既定で有効にします。`modules.dns`（dnsmasq）は同じportを使うため、同じホストでは併用できません。mailserverを置くホストでは`services.resolved.enable = false`にし、`/etc/resolv.conf`をkresd（`127.0.0.1`・`::1`）へ向けます（[Mailserver](module-mailserver#systemd-resolvedとsystemのresolver)）。
 - Incusの `launchConfig` とimageはstoreへ入るため秘密を含めません。preseedは指定poolが既にあると全体をskipし、guest（VM・container）の作成・起動・停止・OS更新は `guest` CLIで行います（[Incus](module-incus)）。
 - SSH clientの生成configはactivationで置換されます。追加設定は標準HMへ書きます。
 

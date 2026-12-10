@@ -125,11 +125,23 @@ modules.public-services."mail.example.org".mailserver = {
 - 共通registryを全OSでimportし、所有OSだけをlocal deploymentする。他OSの登録や`deploy = false`にはlocal秘密・保存先を要求しない。local deploymentは各OS・サービスごとに1件まで。remote登録は追加可能。FQDNは小文字の有効なDNS label。`private`は同一hostnameの他サービス（Groupware等）と別に指定できる。
 - `backendUrl`はこのサービスにない。SMTP/IMAPはHTTP proxyではなくTCP転送で、TLSはnative mailserver側で終端する。Traefikはmail登録間のbackend・port・visibility不一致やlistener衝突を拒否する。
 - 保存先は利用側所有。共有tmpfilesはdirectoryを作るが、既存mail/index/DKIMを移行しない。native保存先を上書きしてもtmpfiles・mount条件は`dataDir`由来のため、実効保存先と両方を照合する。`stateVersion`はNixOSの`system.stateVersion`とは別物。
-- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。Knot Resolverは`services.kresd.enable`を`mkDefault true`で有効化する（upstreamは`localDnsResolver`を廃止し、resolverが無いとassertionで止める）。別resolverを使う場合はfalseにしてDNS設定と依存unitを合わせる。共有`modules.dns`はdnsmasqでありkresdを作らず、同じ`127.0.0.1:53`を取り合うため、同一ホストで`modules.dns.enable = true`とmailserverのlocal配備を併用するとassertionで拒否される（別ホストへ分ける）。別resolverへ変更する場合は、DNS設定と依存unitを両方整合させる。
+- RspamdのDNSを`127.0.0.1:53`へ向け、`kresd@1.service`への依存を追加する。Knot Resolverは`services.kresd.enable`を`mkDefault true`で有効化する（upstreamは`localDnsResolver`を廃止し、resolverが無いとassertionで止める）。kresdはDNSSECを検証する再帰resolverとして`127.0.0.1`・`::1`の53番で応答する。別resolverを使う場合はfalseにしてDNS設定と依存unitを合わせる。共有`modules.dns`はdnsmasqでありkresdを作らず、同じ`127.0.0.1:53`を取り合うため、同一ホストで`modules.dns.enable = true`とmailserverのlocal配備を併用するとassertionで拒否される（別ホストへ分ける）。
+- mailserverを置くホストでは`services.resolved.enable = false`にする（下記「systemd-resolvedとsystemのresolver」）。共有moduleはresolvedを止めないので、利用側のホスト設定で行う。
 - optional relayはruntime mapをPostfixへ渡し、SMTP TLSを`encrypt`に固定する。
 - upstreamの静的import自体は有効/無効に関係なく存在する。
 
 公開recordの`privateExtraNetworks`はHTTP専用なので、MailserverのTCP allowlistを広げません。private mail TCPはglobalの`modules.traefik.privateNetworks`だけを使います。GroupwareのHTTPに追加許可が必要なら、同じFQDNでも`groupware.privateExtraNetworks`へ指定します（[公開サービスAPI](module-public-services)）。
+
+## systemd-resolvedとsystemのresolver
+
+upstreamの`mail-server/assertions.nix`は、`services.resolved.enable`が有効なmailserverホストで警告「NixOS Mailserver requires a robust, recursive DNSSEC validating DNS」を出す。CIの`.forgejo/known-warnings`へ載せて黙らせず、ホスト側でresolvedを止めて原因を消す。
+
+- resolvedが有効だと`/etc/resolv.conf`はresolvedのstub（`127.0.0.53`、DNSSECを検証しない）になり、NixOSのresolved moduleは`networking.resolvconf.enable = false`にする。kresdが既定で入れる`networking.resolvconf.useLocalResolver`はresolvconf経由で効くため、resolvedがあるとkresdはRspamd専用になり、system（Postfixなど`/etc/resolv.conf`を読むもの）は検証しないstubを使い続ける。
+- resolvedを止めると、`/etc/resolv.conf`はresolvconfが書き、kresdを指す（`nameserver 127.0.0.1`、`nameserver ::1`、`options edns0 trust-ad`）。kresdは`127.0.0.1`・`::1`の53番で応答する。`networking.nameservers`は空のままにする。systemd-networkdはlinkの管理に使い続けられるが、resolvedが無いとnetworkの`DNS=`は誰も読まないので外す。`/etc/nsswitch.conf`の`hosts`から`resolve`も外れる。
+- 公開DNSに無い内部名や、内部addressで引くべき自分のzoneがある場合は、kresdの`policy.STUB`でそのzoneだけを内部DNSへ検証なしで転送する（`services.kresd.extraConfig`）。公開zoneが署名済みだと、内部の答えはDNSSEC検証に通らないため。
+- container: Dockerのuser-defined networkのembedded DNSは、hostのnetwork namespaceからloopbackのkresdへ問い合わせるので、追加設定は要らない。既定の`docker0` bridgeは`/etc/resolv.conf`をcopyし、loopbackのnameserverを除くと公開DNSへfallbackするため、名前解決が必要なcontainerはuser-defined networkに置くか、`--dns`等で明示する。
+
+attoboxの例（[server-nix#178](https://git.attodao.cc/AttODao/server-nix/pulls/178)、`hosts/attobox/network.nix`）: `services.resolved.enable = false`、enp4s0の`DNS=`を削除、`attodao.cc.`をattofortのdnsmasq（`192.168.0.100`）へ`policy.STUB`で転送する。AttOsHoYoDashboardはDockerのuser-defined networkでembedded DNS経由にkresdを使い、container側にDNSを明示しない。`docker0`は使わず、Podmanは無効。これに合わせてserver-nix#178と[attos-nix-modules#224](https://git.attodao.cc/AttODao/attos-nix-modules/pulls/224)が両repoの`.forgejo/known-warnings`からDNSSEC警告の行を外した。
 
 ## 実装
 
