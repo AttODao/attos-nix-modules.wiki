@@ -7,8 +7,8 @@ Discordクライアントを全Home Manager（HM）ユーザーへ導入し、�
 ## Packageとバージョン
 
 - HMの`programs.discord.package`（`lib.mkDefault`）。利用ホストのnixpkgsの`pkgs.discord`に依存。
-- Discord 1.0.171以降のhostは、`resources/build_info.json`に`disableUpdater`と`localModulesRoot`がないと同梱moduleを読まず、`Cannot find module 'discord_desktop_core'`で起動直後に終了します。nixpkgsの該当修正（nixpkgs#596428）が入っていない`pkgs.discord`では、この機能がunwrapped packageの`postInstall`へ同じ2 keyを足したpackageを既定にします。修正済みのnixpkgsでは`pkgs.discord`をそのまま使います（`postInstall`に`localModulesRoot`があるかで判定）。
-- `programs.discord.package`を利用側で`pkgs.discord.override { ... }`に置き換えると、この補正は外れます。
+- packageはnixpkgsの`pkgs.discord`をそのまま使います。Discord 1.0.171以降のhostは`resources/build_info.json`に`disableUpdater`と`localModulesRoot`がないと同梱moduleを読まず`Cannot find module 'discord_desktop_core'`で終了しますが、この2 keyはnixpkgs#596428以降のnixpkgsが設定します。
+- 利用側で`programs.discord.package`を`pkgs.discord.override { disableUpdates = false; }`にすると、nixpkgsはこの2 keyを書かず、Discordは起動直後に終了します。
 - Discordのunfree許可は利用側が設定します。
 
 ## 設定項目
