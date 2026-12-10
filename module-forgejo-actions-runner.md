@@ -32,7 +32,7 @@ nixpkgs標準 `services.forgejo-runner.instances.default` で、Forgejoに作成
 
 標準 `services.forgejo-runner.instances.default.settings` の `server.connections.default.url` と `runner.name` は`mkDefault`。`runner.name`は`networking.hostName`です。`url`は、`url` optionを指定すればその値、なければ同じOSで単独入口`modules.forgejo`が有効なら`http://<modules.forgejo.hostname>:3000`、それ以外は有効なForgejo registryがちょうど1件なら`https://<FQDN>`を導出します（local配備でなくても可）。0件・複数件なら`url` optionを指定してください。
 
-`docker = true` の既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`docker_host`の既定は`"-"`です。`dockerHost = "automount"`にするとrunner hostのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。`jobLimits`を指定すると`container.options`にDockerの`--cpus`・`--memory`・`--memory-swap`を`mkDefault`で入れます。`docker = false` ではDocker・label・`docker_host`を設定しないため、`settings.runner.labels`（例: `[ "nix:host" ]`）を利用側で指定します。
+`docker = true` の既定labelは `ubuntu-latest`（上記Ubuntu act image）と `docker`（上記Node image）です。`extraDockerLabels`（例: `[ "docker-large" ]`）を指定すると、同じ固定Node imageへ紐づくlabelを追加でき、大容量メモリが必要なworkflow（`cache-closure` 等）を対応runnerだけへ向けられます。`docker_host`の既定は`"-"`です。`dockerHost = "automount"`にするとrunner hostのDocker socketをjob containerの`/var/run/docker.sock`へmountし、`docker login` / `docker buildx`を使うworkflowを実行できます。`jobLimits`を指定すると`container.options`にDockerの`--cpus`・`--memory`・`--memory-swap`を`mkDefault`で入れます。`docker = false` ではDocker・label・`docker_host`を設定しないため、`settings.runner.labels`（例: `[ "nix:host" ]`）を利用側で指定します。
 
 runtime pathには引用符付きの絶対文字列を使い、Nix path・store内・colon・改行は渡しません。
 
