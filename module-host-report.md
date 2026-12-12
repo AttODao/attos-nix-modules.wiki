@@ -11,12 +11,14 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 | option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
+| `modules.host-report.alert.authAlertWindow` | positive integer, meaning &gt;0 | `86400` | Seconds an authentication-failure alert stays open after the last interval that met authFailures, preventing flapping notifications during intermittent brute-force bursts. |
 | `modules.host-report.alert.authFailures` | positive integer, meaning &gt;0 | `20` | Matching failure events per collection interval before alerting. |
 | `modules.host-report.alert.certificateDays` | positive integer, meaning &gt;0 | `20` | Days left on a certificate in `certificates` below which to alert. ACME clients renew about 30 days before expiry, so the default means renewal has been failing for about 10 days. |
 | `modules.host-report.alert.diskPercent` | integer between 1 and 100 (both inclusive) | `90` | Disk usage percentage triggering an alert. |
 | `modules.host-report.alert.diskWritesPerDayGB` | null or (positive integer, meaning &gt;0) | `null` | Disk writes in decimal GB per rolling 24h above which to warn; null disables. Requires a complete history window; partial intervals are not extrapolated. |
 | `modules.host-report.alert.enable` | boolean | `false` | Whether to enable deduplicated sendmail alerts and recovery notices. |
 | `modules.host-report.alert.from` | null or string matching the pattern [^ ]+ | `null` | Optional From address; otherwise root@host. |
+| `modules.host-report.alert.ignoreContainerPatterns` | list of non-empty string | `[ ]` | Python regex patterns matched against Docker container names (with or without leading `/`) to exclude ephemeral containers from non-running container alerts. Matched containers stay in the report. |
 | `modules.host-report.alert.repeatInterval` | positive integer, meaning &gt;0 | `86400` | Seconds between reminders for ongoing problems. |
 | `modules.host-report.alert.sendmail` | non-empty string | `"/run/wrappers/bin/sendmail"` | Absolute sendmail-compatible executable; the consumer supplies an MTA. Postfix queue paths are writable in the collector sandbox. |
 | `modules.host-report.alert.smartPercentageUsed` | null or integer between 1 and 255 (both inclusive) | `80` | NVMe percentage used warning threshold; null disables this check. Spare at or below its threshold + 10 percentage points always warns. |
