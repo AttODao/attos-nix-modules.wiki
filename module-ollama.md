@@ -11,6 +11,8 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 
 | option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
+| `modules.ollama.customModels.<name>.from` | non-empty string | — | Base model of the Modelfile (FROM). List it in loadModels so it is pulled before the model is created. |
+| `modules.ollama.customModels.<name>.parameters` | attribute set of (signed integer or floating point number or non-empty string) | `{ }` | Modelfile PARAMETER lines (name = value). |
 | `modules.ollama.dataDir` | null or string | `null` | Open WebUI root whose data/ directory holds its database and secret key; required when webui is enabled. |
 | `modules.ollama.enable` | boolean | `false` | Whether to enable Ollama with optional Open WebUI. |
 | `modules.ollama.environmentVariables` | attribute set of string | `{ }` | Set arbitrary environment variables for the ollama service.<br><br>Be aware that these are only seen by the ollama server (systemd service), not normal invocations like `ollama run`. Since `ollama run` is mostly a shell around the ollama server, this is usually sufficient.  |
@@ -22,8 +24,15 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 | `modules.ollama.ollamaUrl` | null or non-empty string | `null` | Ollama URL that Open WebUI calls. Standalone defaults to http://127.0.0.1:&lt;services.ollama.port&gt; (the container uses host networking); a public WebUI requires an address reachable from the container's Docker bridge. Routing and firewall stay with the consumer. |
 | `modules.ollama.package` | package | `pkgs.ollama` | The ollama package to use. Different packages use different hardware acceleration.<br><br>- `ollama`: default behavior; usually equivalent to `ollama-cpu` - if `nixpkgs.config.rocmSupport` is enabled, is equivalent to `ollama-rocm` - if `nixpkgs.config.cudaSupport` is enabled, is equivalent to `ollama-cuda` - otherwise defaults to `ollama-cpu` - `ollama-cpu`: disable GPU; only use CPU - `ollama-rocm`: supported by most modern AMD GPUs - may require overriding gpu type with `services.ollama.rocmOverrideGfx` if rocm doesn't detect your AMD gpu - `ollama-cuda`: supported by most modern NVIDIA GPUs - `ollama-vulkan`: supported by most GPUs  |
 | `modules.ollama.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `11434` | Which port the ollama server listens to.  |
+| `modules.ollama.resources.cpuWeight` | null or integer between 1 and 10000 (both inclusive) | `null` | CPUWeight= of ollama.service; null keeps the systemd default (100). |
+| `modules.ollama.resources.memoryHigh` | null or string matching the pattern [0-9]+[KMGT]?\|infinity | `null` | MemoryHigh= of ollama.service (throttle and reclaim above it); null sets none. |
+| `modules.ollama.resources.memoryMax` | null or string matching the pattern [0-9]+[KMGT]?\|infinity | `null` | MemoryMax= of ollama.service (OOM-kill inside the unit above it); null sets none. iGPU carve-out VRAM is not charged to the unit. |
+| `modules.ollama.resources.nice` | null or integer between -20 and 19 (both inclusive) | `null` | Nice= of ollama.service; null keeps the systemd default. |
+| `modules.ollama.resources.oomScoreAdjust` | null or integer between -1000 and 1000 (both inclusive) | `null` | OOMScoreAdjust= of ollama.service, so the kernel OOM killer picks it before other work on a shared host; null keeps 0. |
 | `modules.ollama.webui` | boolean | `false` | Also run the Open WebUI frontend in Docker. A public deployment then needs an enabled SearXNG registry entry. False runs only Ollama and creates no HTTP proxy route. |
 | `modules.public-services.<name>.ollama.backendUrl` | null or non-empty string | `null` | HTTP upstream reachable by the gateway, with an explicit port (for example http://10.250.0.2:3000); required when enabled. The owner publishes the service on this address and port. |
+| `modules.public-services.<name>.ollama.customModels.<name>.from` | non-empty string | — | Base model of the Modelfile (FROM). List it in loadModels so it is pulled before the model is created. |
+| `modules.public-services.<name>.ollama.customModels.<name>.parameters` | attribute set of (signed integer or floating point number or non-empty string) | `{ }` | Modelfile PARAMETER lines (name = value). |
 | `modules.public-services.<name>.ollama.dataDir` | null or string | `null` | Open WebUI root whose data/ directory holds its database and secret key; required when webui is enabled. |
 | `modules.public-services.<name>.ollama.deploy` | boolean | `true` | Deploy on the owner host when enabled. False explicitly registers an externally managed endpoint without creating local dependencies or units. |
 | `modules.public-services.<name>.ollama.enable` | boolean | `false` | Whether to enable Ollama with optional Open WebUI. |
@@ -38,6 +47,11 @@ namespaceは`modules.public-services."<FQDN>".ollama`です。`enable=true`で�
 | `modules.public-services.<name>.ollama.port` | 16 bit unsigned integer; between 0 and 65535 (both inclusive) | `11434` | Which port the ollama server listens to.  |
 | `modules.public-services.<name>.ollama.private` | boolean | `false` | Restrict this service's gateway HTTP/TCP routes to the configured private networks. The hostname is excluded from public CNAMEs only when every enabled service on it is private. |
 | `modules.public-services.<name>.ollama.privateExtraNetworks` | list of non-empty string | `[ ]` | Additional source ranges admitted to this service's private HTTP gateway routes on top of modules.traefik.privateNetworks; requires private = true. Does not change TCP routes. |
+| `modules.public-services.<name>.ollama.resources.cpuWeight` | null or integer between 1 and 10000 (both inclusive) | `null` | CPUWeight= of ollama.service; null keeps the systemd default (100). |
+| `modules.public-services.<name>.ollama.resources.memoryHigh` | null or string matching the pattern [0-9]+[KMGT]?\|infinity | `null` | MemoryHigh= of ollama.service (throttle and reclaim above it); null sets none. |
+| `modules.public-services.<name>.ollama.resources.memoryMax` | null or string matching the pattern [0-9]+[KMGT]?\|infinity | `null` | MemoryMax= of ollama.service (OOM-kill inside the unit above it); null sets none. iGPU carve-out VRAM is not charged to the unit. |
+| `modules.public-services.<name>.ollama.resources.nice` | null or integer between -20 and 19 (both inclusive) | `null` | Nice= of ollama.service; null keeps the systemd default. |
+| `modules.public-services.<name>.ollama.resources.oomScoreAdjust` | null or integer between -1000 and 1000 (both inclusive) | `null` | OOMScoreAdjust= of ollama.service, so the kernel OOM killer picks it before other work on a shared host; null keeps 0. |
 | `modules.public-services.<name>.ollama.webui` | boolean | `false` | Also run the Open WebUI frontend in Docker. A public deployment then needs an enabled SearXNG registry entry. False runs only Ollama and creates no HTTP proxy route. |
 
 <!-- attos-options:end -->
