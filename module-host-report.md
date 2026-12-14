@@ -11,7 +11,8 @@ NixOS専用。`modules.host-report.enable = true`でrootが状態を収集し、
 
 | option | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
-| `modules.host-report.alert.authAlertWindow` | positive integer, meaning &gt;0 | `86400` | Seconds an authentication-failure alert stays open after the last interval that met authFailures, preventing flapping notifications during intermittent brute-force bursts. |
+| `modules.host-report.alert.authAlertClearIntervals` | null or (positive integer, meaning &gt;0) | `2` | Consecutive clean collection intervals (below authFailures) required to clear an open authentication-failure alert; null disables interval-based clearing. |
+| `modules.host-report.alert.authAlertWindow` | positive integer, meaning &gt;0 | `86400` | Maximum seconds an authentication-failure alert stays open after the last interval that met authFailures; the alert clears as soon as either authAlertClearIntervals consecutive clean intervals pass or this window elapses. |
 | `modules.host-report.alert.authFailures` | positive integer, meaning &gt;0 | `20` | Matching failure events per collection interval before alerting. |
 | `modules.host-report.alert.certificateDays` | positive integer, meaning &gt;0 | `20` | Days left on a certificate in `certificates` below which to alert. ACME clients renew about 30 days before expiry, so the default means renewal has been failing for about 10 days. |
 | `modules.host-report.alert.diskPercent` | integer between 1 and 100 (both inclusive) | `90` | Disk usage percentage triggering an alert. |
